@@ -1,0 +1,12 @@
+{
+  "schema": "agents-feature-history-index/v1",
+  "entries": [
+    {
+      "id": "FT-006",
+      "name": "Atualizacao da governanca do consumidor",
+      "path": ".ia.rules/state/history/FT-006.ia",
+      "sha256": "272ebcfe5de90645162272405d4f6a1b5ff75d7c82b8947c944f2ed482dcc24a",
+      "state": "pendente-validacao"
+    }
+  ]
+}
