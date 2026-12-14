@@ -1,0 +1,7 @@
+{
+  "role": "consumer",
+  "candidateRepository": "Axiotrel/agents.md",
+  "timeoutMs": 120000,
+  "retries": 2,
+  "maxBytes": 1048576
+}

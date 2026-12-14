@@ -1,3 +1,7 @@
+// Autor: JeanCarloEM (https://jeancarloem.com)
+// Repositório: https://github.com/jcempro/sitemath
+// Licença: Mozilla Public License 2.0 — https://www.mozilla.org/MPL/2.0/
+// Uso, cópia, modificação e distribuição conforme a MPL-2.0.
 /** Prepara e envia o único gatilho de release autorizado para a automação remota. */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -21,7 +25,7 @@ if (pkg.version !== version) {
   run("git", ["commit", "-m", `chore: prepara release v${version}`]);
   run("git", ["push", "origin", "dev"]);
 }
-run(process.execPath, [join(root, ".agents", "core", "runtime", "scripts", "repo-tools.js"), "agent:release:trigger", version]);
+run(process.execPath, [join(root, ".ia.rules", "core", "runtime", "scripts", "repo-tools.js"), "agent:release:trigger", version]);
 run("git", ["add", "--", "release"]);
 run("git", ["commit", "-m", `chore: aciona release v${version}`]);
 run("git", ["push", "origin", "dev"]);

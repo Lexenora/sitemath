@@ -18,6 +18,7 @@ O projeto requer Node.js 24 ou superior. A fonte de produto, automação e teste
 - `npm run validate:package`
 - `npm run release:publish <versão>`
 - `npm run agent:setup`
+- `npm run update:agents -- check` verifica a versão da governança. `npm run update:agents` aplica a atualização e publica o commit na branch atual.
 - `npm run agent:doctor`
 - `npm run agent:handoff`
 - `npm run agent:status`

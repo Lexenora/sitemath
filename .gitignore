@@ -244,3 +244,22 @@ tests/targets/jekyll/_site/
 /.ia.rules/agents-update.lock.json
 /agents-governance-backups/
 # END agents-governance managed
+
+# Estado do SiteMath e evidências de upstream versionadas pelo consumidor.
+!/.ia.rules/continue.ia
+!/.ia.rules/upstream.json
+!/.ia.rules/state/
+!/.ia.rules/state/FT.implementados.md
+!/.ia.rules/state/history/
+!/.ia.rules/state/history/FT-*.ia
+!/.ia.rules/state/history/index.json
+!/.ia.rules/state/fix.md
+!/.ia.rules/state/index.json
+!/.ia.rules/state/memory.md
+!/.ia.rules/state/surfaces.json
+!/.ia.rules/local/
+!/.ia.rules/local/upstream/
+!/.ia.rules/local/upstream/records.jsonl
+!/.ia.rules/local/upstream/evidence/
+!/.ia.rules/local/upstream/evidence/npm-release-hooks.json
+!/.ia.rules/local/upstream/evidence/npm-release-hooks.assessment.json

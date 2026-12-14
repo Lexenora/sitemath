@@ -1,0 +1,12 @@
+# Memória operacional do SiteMath
+
+FT-006|nome=Atualizacao da governanca do consumidor|escopo=Tecnico|status=em andamento|inicio=20261214
+objetivo=Aplicar a distribuicao oficial pelo atualizador, preservar as extensoes SiteMath e verificar o resultado.
+1/3 Diagnostico [concluido]
+  1/1 Conferir origem, release, branches e falha do atualizador legado [concluido]
+2/3 Migracao [concluido]
+  1/2 Aplicar a ponte oficial e completar a instalacao v0.1.21 [concluido]
+  2/2 Alinhar os pontos de integracao locais aos caminhos instalados [concluido]
+3/3 Validacao [em andamento]
+  1/2 Conferir idempotencia, testes, pacote e handoff [concluido]
+  2/2 Publicar as alteracoes e conferir a convergencia autorizada [em andamento]

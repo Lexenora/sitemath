@@ -31,7 +31,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         run: |
-          TRIGGER="$(node .agents/scenarios/release/scripts/release-workflow.js detect "$BEFORE" "$AFTER")"
+          TRIGGER="$(node .ia.rules/scenarios/release/scripts/release-workflow.js detect "$BEFORE" "$AFTER")"
           echo "$TRIGGER"
           echo "$TRIGGER" | grep -q '"triggered":true'
           test -f release
@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p .tmp/release
-          TARBALL="$(npm pack --pack-destination .tmp/release)"
+          TARBALL="$(npm pack --foreground-scripts=false --pack-destination .tmp/release)"
           echo "path=.tmp/release/$TARBALL" >> "$GITHUB_OUTPUT"
       - name: Publicar no NPM
         run: npm publish "${{ steps.pack.outputs.path }}" --access public
@@ -62,7 +62,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          node .agents/scenarios/release/scripts/release-workflow.js finalize "${{ steps.release.outputs.version }}" release
+          node .ia.rules/scenarios/release/scripts/release-workflow.js finalize "${{ steps.release.outputs.version }}" release
           git push origin HEAD:dev
           git fetch origin main
           git checkout main
