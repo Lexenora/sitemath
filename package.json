@@ -158,7 +158,12 @@
     "agent:visual": "node .ia.rules/core/runtime/scripts/visual-evidence.js",
     "agent:state": "node .ia.rules/core/runtime/scripts/state-manager.js",
     "agent:editorial": "node .ia.rules/core/runtime/scripts/editorial-authoring.js",
-    "agent:spoken": "node .ia.rules/core/runtime/scripts/spoken-normalization.js"
+    "agent:spoken": "node .ia.rules/core/runtime/scripts/spoken-normalization.js",
+    "dev-live": "npm run shared:dev-live --",
+    "prepare": "npm run agent:setup",
+    "publish": "npm run shared:lifecycle:publish --",
+    "release": "npm run shared:lifecycle:release --",
+    "release:trigger": "npm run agent:release:trigger"
   },
   "sitemath": {
     "schemaVersion": 1,
@@ -205,8 +210,29 @@
     "managedScripts": [
       "update:agents"
     ],
+    "installableScripts": [
+      "build",
+      "check",
+      "clean",
+      "dev-live",
+      "lint",
+      "prepare",
+      "publish",
+      "release",
+      "release:publish",
+      "release:trigger",
+      "test"
+    ],
     "dependencies": [],
-    "optionalDependencies": []
+    "optionalDependencies": [],
+    "installedScripts": {
+      "dev-live": "8bc6d63e385074cd4d5b816c6d4d3fed16cfa4cf830be2ef2b73c0e3e890cc7f",
+      "prepare": "47a5905078e3d737740738c917b423ff1055ca83fe38f2bb726486fab73b4c17",
+      "publish": "c62c41631b1c8f5e8885670cd36f1505a85bf817b321774621a5919dd9bcdddd",
+      "release": "24aed21cc487891b67bec9c3d870dd5611151c2735f1c2d42e929c9237b6d5ec",
+      "release:trigger": "7f2e16a3a8b363258724b8523a6c5bb057e68728a6e5675a5581281faaa9e238"
+    },
+    "repositoryProfile": "consumer"
   },
   "browserslist": [
     "baseline widely available with downstream"
@@ -222,5 +248,13 @@
     "react-dom": "^19.2.7",
     "typescript": "^7.0.2",
     "vite": "^6.4.3"
+  },
+  "agentsUpstream": {
+    "schema": 1,
+    "upstreamRepository": "Axiotrel/agents.md",
+    "predecessorRepositories": [
+      "jcempro/agents.md",
+      "JeanCarloEM/agents.md"
+    ]
   }
 }
