@@ -1,5 +1,9 @@
 # RCF — SiteMath
 
+**Português (Brasil)** · [English (US)](i18n/RCF.en-US.md) · [Español](i18n/RCF.es.md)
+
+[README](README.md)
+
 ## 1. Escopo e precedência
 
 Este RCF define o produto SiteMath; `AGENTS.md` define o processo da IA. O produto é uma linguagem declarativa embutível em conteúdo gerenciado, com runtime obrigatório no navegador e integração opcional de detecção no build. Código, sintaxe e adaptador Node v0.1 existem; extensão semântica não registrada não deve ser inferida.
@@ -99,3 +103,11 @@ O workflow autentica a publicação normal por Trusted Publishing OIDC, com `id-
 ## 17. FT-004 — Bootstrap NPM e Trusted Publishing
 
 O pacote inicial `@jeancarloem/sitemath@0.0.1` será publicado localmente após validação integral, exclusivamente para criar o recurso no registro. `package.json.publishConfig` DEVE fixar o registro público e o acesso `public`, enquanto o comando de bootstrap mantém `npm publish --access public` como confirmação explícita. Em seguida, o mantenedor configura a relação OIDC com GitHub Actions pelo repositório `jcempro/sitemath`, workflow `release.yml` e permissão de publicação. A CI passa a usar `id-token: write`, sem segredo `NPM_TOKEN`. A FT valida identidade no registro, relação confiável e inexistência de credenciais persistidas no repositório.
+
+## 18. FT-007 e FT-008 — Idiomas da documentação
+
+Somente o README e o RCF DEVEM ter versões integrais em português do Brasil (`pt-BR`), inglês dos Estados Unidos (`en-US`) e espanhol (`es`). O PT-BR permanece o idioma principal do projeto. `README.md` e `RCF.md` na raiz prevalecem em caso de divergência. As traduções em `i18n/` preservam a autoridade do original. A governança fica fora deste requisito. [PENDENTE-CODIGO]
+
+Cada versão DEVE oferecer links diretos para o mesmo documento nos outros idiomas e para o documento complementar no idioma em uso. O GitHub Pages DEVE abrir em `en-US`, gerar HTML estático a partir dessas fontes e permitir a troca por teclado, sem JavaScript. [PENDENTE-CODIGO]
+
+Toda inclusão, alteração ou remoção DEVE ser refletida na mesma revisão nos três idiomas e nas partes correspondentes do outro documento. A revisão DEVE conferir equivalência de sentido, obrigações, exceções, exemplos, identificadores e links. A validação local e a CI DEVEM bloquear a publicação com traduções ausentes, desatualizadas ou estruturalmente incompatíveis. A verificação automática não substitui a revisão de sentido. [PENDENTE-CODIGO]

@@ -3,5 +3,4 @@
 
 Resumo operacional gerado de `.ia.rules/continue.ia`.
 
-- **FT-007** — Contrato dos idiomas do README e RCF. em andamento.
-- **FT-008** — Internacionalização documental do SiteMath. pendente.
+- **FT-008** — Internacionalização documental do SiteMath. em andamento.

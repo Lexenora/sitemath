@@ -1,5 +1,6 @@
-FT-007|nome=Contrato dos idiomas do README e RCF|escopo=Normativo|status=em_andamento|inicio=20261219|autorizacao=humana
+FT-007|nome=Contrato dos idiomas do README e RCF|escopo=Normativo|status=concluida|validacao=pendente_desenvolvedor|inicio=20261219|autorizacao=humana
 origem=Chat do usuário em 2026-12-19, pedido repetido sem alteração, .ia.rules/state/requests/FT-007/request.md|sha256=17c74eee9a4020ee0352e6a0fee72cce679b5f390f5eb53d9e1f990068788c75
 base=882c6d5, original vigente, README.md e RCF.md para leitores do repositório, Pages e ferramentas. Acervo de recusas vazio.
 plano=1/3 registrar FT-007 e FT-008. 2/3 normatizar no RCF.md §18 sem mover §§1–17. 3/3 validar precedência, escopo e rastreabilidade antes de FT-008.
 aceite=PT-BR principal, en-US inicial no Pages, espanhol geral (es), troca de idioma e equivalência em cada inclusão, alteração e remoção. Governança fora do escopo.
+resultado=§18 e navegação incorporados, §§1–17 idênticos. Uma leitura por idioma. Base 14067 bytes, atual 15273 bytes (estimativa de tokens por 4 bytes). Acréscimo restrito à regra e links, sem triplicar a leitura. Assinatura após FT-008.

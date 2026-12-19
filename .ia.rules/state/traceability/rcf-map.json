@@ -1,0 +1,57 @@
+{
+  "format": "agents-rcf-trace/v1",
+  "schema": 1,
+  "entries": [
+    {
+      "artifacts": [
+        ".github/workflows/pages.yml",
+        "README.md",
+        "i18n/RCF.en-US.md",
+        "i18n/RCF.es.md",
+        "scripts/documentation.ts"
+      ],
+      "commit": "",
+      "ft": "FT-008",
+      "id": "daa9818d5e885f4cf7d8d582",
+      "line": 109,
+      "rcf": "RCF.md",
+      "sentenceSha256": "f8e9ca2356dee9b94c1581e5ff7b276713d797827a9f479d24b754b73352cba6",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        ".github/workflows/pages.yml",
+        "README.md",
+        "i18n/RCF.en-US.md",
+        "i18n/RCF.es.md",
+        "scripts/documentation.ts"
+      ],
+      "commit": "",
+      "ft": "FT-008",
+      "id": "7d862ad013427edf6fa3ab69",
+      "line": 111,
+      "rcf": "RCF.md",
+      "sentenceSha256": "bcc0335953391a495789b9edccd921dffde1e38373e0b354c4b21e8d52dc4d73",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        ".github/workflows/pages.yml",
+        "README.md",
+        "i18n/RCF.en-US.md",
+        "i18n/RCF.es.md",
+        "scripts/documentation.ts"
+      ],
+      "commit": "",
+      "ft": "FT-008",
+      "id": "6fa93c7d13734807e9c99f3b",
+      "line": 113,
+      "rcf": "RCF.md",
+      "sentenceSha256": "2d7d46f62475935fbb9e11b7af0416a273910012435e1067eb94392394566516",
+      "state": "pending",
+      "syncCommit": ""
+    }
+  ]
+}
