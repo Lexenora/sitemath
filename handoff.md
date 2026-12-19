@@ -3,4 +3,4 @@
 
 Resumo operacional gerado de `.ia.rules/continue.ia`.
 
-- **FT-008** — Internacionalização documental do SiteMath. em andamento.
+Nenhuma FT em andamento.

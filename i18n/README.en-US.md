@@ -1,0 +1,89 @@
+# SiteMath
+
+[Português (Brasil)](../README.md) · **English (US)** · [Español](README.es.md)
+
+SiteMath is a TypeScript library for building forms and calculations in the browser. A content management system can detect valid blocks at build time and load the runtime only on pages that need it. The content stays readable even if the runtime fails.
+
+The [RCF](RCF.en-US.md) defines the language contract. [AGENTS.md](../AGENTS.md) governs AI operations and [handoff.md](../handoff.md) summarizes work in progress. The v0.1 runtime ships as UMD/CommonJS with no production dependencies.
+
+## Getting started
+
+Include `dist/sitemath.js` and declare a Markdown block with the exact language `sitemath` or an HTML `script[type="text/x-sitemath"]` element. Start the runtime with `SiteMath.mount(document)`.
+
+```sitemath
+field nome: text = { label: "Nome", placeholder: "Informe o nome" };
+field aceite: checkbox = { label: "Aceito os termos", required: true };
+on.change([nome], () => { if (nome != "") { notify.info(nome); } });
+```
+
+In HTML, this form recalculates the total when the quantity changes.
+
+```html
+<script src="dist/sitemath.js"></script>
+<script type="text/x-sitemath">
+field quantidade: number = { label: "Quantidade", value: 1, min: 1 };
+field total: number = { label: "Total", readonly: true };
+on.change([quantidade], () => { total = quantidade * 12; });
+</script>
+<script>SiteMath.mount(document);</script>
+```
+
+## Language and API
+
+The available types are `text`, `textarea`, `number`, `checkbox`, `radio`, `select`, `date` and `hidden`. Visible fields require a `label`. Use `placeholder` only in text fields. The accessible `tip` supplements the label and error message.
+
+The syntax resembles TypeScript. Use `on.init`, `on.change`, `on.submit` and `on.error`, conditions, C++-style `for` and `for...of limit()`. The language disallows arbitrary JavaScript, `eval`, networking and unrestricted DOM access. Each instance queues actions. The default limit of 500 iterations stops only the action that exceeded it and emits a structured diagnostic.
+
+```js
+SiteMath.configure({
+  maxIterations: 500,
+  onNotify: ({ level, message }) => console.info(level, message)
+});
+```
+
+## Build integration
+
+For build integration, `require("@jeancarloem/sitemath").createNodeAdapter()` exposes Markdown and HTML detectors without executing the scripts they find. The package includes `dist/sitemath.d.ts` for typed use. The CMS supplies `markdown` and `includeRuntime`.
+
+```js
+const adapter = require("@jeancarloem/sitemath").createNodeAdapter();
+const result = adapter.detectMarkdown(markdown);
+if (result.valid > 0) includeRuntime();
+```
+
+## Local development
+
+Use Node.js 24 or later and install dependencies with `npm ci`. Product code, automation and tests use strict TypeScript. Only fixtures that test JavaScript contain JavaScript source.
+
+- `npm run build`
+- `npm test`
+- `npm run check`
+- `npm run dev`
+- `npm run test:targets:web`
+- `npm run test:targets:jekyll`
+- `npm run test:targets`
+- `npm run validate:package`
+- `npm run release:publish 1.2.3`
+- `npm run agent:setup`
+- `npm run update:agents -- check` checks the governance version. `npm run update:agents` applies the update and pushes the commit to the current branch.
+- `npm run agent:doctor`
+- `npm run agent:handoff`
+- `npm run agent:status`
+
+Development takes place on `dev`. The release command creates the sole standard trigger, `release`. The workflow validates and publishes the tarball to NPM before creating the GitHub Release. Automated releases use Trusted Publishing via OIDC without `NPM_TOKEN`. An authenticated maintainer publishes the initial package locally with `npm publish --access public`. The npm client may open a browser to complete public key authentication. The manifest specifies the public NPM registry and `public` access. Once the registry confirms publication, link the package to the repository and the `release.yml` workflow on NPM.
+
+## Development matrix
+
+The fixtures in `tests/targets/` test `dist/sitemath.js` in static HTML, Vite JavaScript, Vite TypeScript, Vite React, Vite Preact and Jekyll with Markdown. Each target has a page declaring SiteMath and a control page without a declaration. Vite, TypeScript, React, Preact and their plugins stay in `devDependencies`. Jekyll and gems compatible with the local Ruby version belong only in the fixture’s `Gemfile`.
+
+## Browser baseline
+
+Each build resolves the Browserslist query `baseline widely available with downstream` and uses ES2022 as the syntax floor without automatic polyfills. This policy follows the 30-month interoperability window of the Web Platform Baseline.
+
+## Public documentation
+
+Brazilian Portuguese is the primary language. Only the README and RCF require versions in all three languages. GitHub Pages opens in US English. Use the language links at the top to switch versions. Governance remains in Portuguese.
+
+For every addition, change or removal, update all three versions and check related passages in the other document. Review meaning, rules, examples and links before running `npm run docs:sync` to record the review and generate `docs/index.html` and the other pages. Run `npm run docs:check` to check parity. The `pages.yml` workflow publishes `docs/` on `main` independently of releases.
+
+[GitHub repository](https://github.com/jcempro/sitemath) · [JeanCarloEM](https://jeancarloem.com) · [NPM package](https://www.npmjs.com/package/@jeancarloem/sitemath) · [MPL-2.0](https://www.mozilla.org/MPL/2.0/)

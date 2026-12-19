@@ -1,22 +1,48 @@
+# SiteMath · JeanCarloEM https://jeancarloem.com · https://github.com/jcempro/sitemath
+# Uso e distribuição conforme a MPL-2.0 https://www.mozilla.org/MPL/2.0/ · RCF §§14,18
 name: Documentação Pages
 
 on:
   push:
-    branches: [main]
-    paths: [docs/**, README.md, RCF.md, .github/workflows/pages.yml]
+    paths: &sources
+      - README.md
+      - RCF.md
+      - i18n/**
+      - docs/**
+      - scripts/documentation.ts
+      - tests/documentation.test.ts
+      - package*.json
+      - tsconfig*.json
+      - .github/workflows/pages.yml
+      - .ia.rules/core/runtime/scripts/document-markdown.js
+  pull_request:
+    paths: *sources
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run docs:check
+
   publish-pages:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

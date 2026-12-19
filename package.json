@@ -31,7 +31,9 @@
   },
   "scripts": {
     "build": "npm run compile:tools && node .tmp/tools/scripts/sitemath-build.js",
-    "check": "npm run lint && npm run test && npm run test:targets",
+    "check": "npm run lint && npm run docs:check && npm run test && npm run test:targets",
+    "docs:check": "npm run compile:tools && node .tmp/tools/scripts/documentation.js && node --test .tmp/tools/tests/documentation.test.js",
+    "docs:sync": "npm run compile:tools && node .tmp/tools/scripts/documentation.js --sync",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true});require('fs').rmSync('.tmp',{recursive:true,force:true})\"",
     "compile:tools": "tsc --project tsconfig.tools.json",
     "dev": "npm run compile:tools && node .tmp/tools/scripts/sitemath-serve.js",
@@ -243,6 +245,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "browserslist": "^4.28.6",
     "browserslist-to-esbuild": "^2.1.1",
+    "markdown-it": "14.3.4",
     "preact": "^10.29.7",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

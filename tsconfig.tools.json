@@ -7,5 +7,5 @@
     "rootDir": ".",
     "sourceMap": false
   },
-  "include": ["scripts/**/*.ts", "tests/sitemath.test.ts"]
+  "include": ["scripts/**/*.ts", "tests/sitemath.test.ts", "tests/documentation.test.ts"]
 }

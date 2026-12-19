@@ -1,52 +1,97 @@
 <!doctype html>
-<html lang="pt-BR">
+<!-- SiteMath · JeanCarloEM https://jeancarloem.com · MPL-2.0 https://www.mozilla.org/MPL/2.0/
+     https://github.com/jcempro/sitemath · RCF §§14,18 · i18n/README.en-US.md → npm run docs:sync -->
+<html lang="en-US">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SiteMath: linguagem declarativa segura para formulários, cálculos e interatividade em conteúdo gerenciado.">
-  <title>SiteMath — documentação</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteMath — README (en-US)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="alternate" hreflang="pt-BR" href="index-pt-BR.html">
+<link rel="alternate" hreflang="en-US" href="index.html">
+<link rel="alternate" hreflang="es" href="index-es.html">
 </head>
-<body>
-  <a class="skip-link" href="#conteudo">Ir ao conteúdo</a>
-  <header class="hero">
-    <nav aria-label="Navegação principal">
-      <a class="brand" href="#inicio">Site<span>Math</span></a>
-      <div class="links"><a href="#primeiros-passos">Começar</a><a href="#linguagem">Linguagem</a><a href="#integracao">Integração</a></div>
-    </nav>
-    <section id="inicio" class="hero-copy">
-      <p class="eyebrow">jcem.pro/sitemath</p>
-      <h1>Interatividade declarativa para conteúdo que precisa continuar legível.</h1>
-      <p>SiteMath cria campos, cálculos e reações no navegador sem executar JavaScript arbitrário. O conteúdo permanece semântico e a detecção no build só carrega o runtime quando há um bloco válido.</p>
-      <p class="actions"><a class="button" href="#primeiros-passos">Ver o uso básico</a><a class="text-button" href="https://github.com/jcempro/sitemath">Ver repositório <span aria-hidden="true">↗</span></a></p>
-    </section>
-  </header>
-  <main id="conteudo">
-    <section id="primeiros-passos" class="section two-columns">
-      <div><p class="eyebrow">Primeiros passos</p><h2>Um bloco, um formulário acessível.</h2><p>Inclua o arquivo distribuído e use o tipo HTML exato <code>text/x-sitemath</code>. Em Markdown, use uma cerca de código com a linguagem exata <code>sitemath</code>.</p><ol><li>Inclua <code>dist/sitemath.js</code>.</li><li>Declare os campos tipados.</li><li>Monte com <code>SiteMath.mount(document)</code>.</li></ol></div>
-      <pre aria-label="Exemplo SiteMath"><code>&lt;script src="dist/sitemath.js"&gt;&lt;/script&gt;
-&lt;script type="text/x-sitemath"&gt;
-field quantidade: number = {
-  label: "Quantidade", value: 1, min: 1
-};
-field total: number = { label: "Total", readonly: true };
+<body id="inicio">
+<a class="skip-link" href="#conteudo">Skip to content</a>
+<header>
+<a class="brand" href="index.html">Site<span>Math</span></a>
+<nav><a href="index.html" aria-current="page">README</a>
+<a href="rcf.html">RCF</a></nav>
+<nav aria-label="Language"><a lang="pt-BR" hreflang="pt-BR" href="index-pt-BR.html">Português (Brasil)</a>
+<a lang="en-US" hreflang="en-US" href="index.html" aria-current="page">English (US)</a>
+<a lang="es" hreflang="es" href="index-es.html">Español</a></nav>
+</header>
+<main id="conteudo">
+<aside><nav aria-label="README"><a href="#getting-started">Getting started</a>
+<a href="#language-and-api">Language and API</a>
+<a href="#build-integration">Build integration</a>
+<a href="#local-development">Local development</a>
+<a href="#development-matrix">Development matrix</a>
+<a href="#browser-baseline">Browser baseline</a>
+<a href="#public-documentation">Public documentation</a></nav></aside>
+<article>
+<p class="eyebrow">jcem.pro/sitemath · README</p>
+<h1>SiteMath</h1>
+<p>SiteMath is a TypeScript library for building forms and calculations in the browser. A content management system can detect valid blocks at build time and load the runtime only on pages that need it. The content stays readable even if the runtime fails.</p>
+<p>The <a href="rcf.html">RCF</a> defines the language contract. <a href="https://github.com/jcempro/sitemath/blob/main/AGENTS.md">AGENTS.md</a> governs AI operations and <a href="https://github.com/jcempro/sitemath/blob/main/handoff.md">handoff.md</a> summarizes work in progress. The v0.1 runtime ships as UMD/CommonJS with no production dependencies.</p>
+<span id="primeiros-passos"></span><h2 id="getting-started">Getting started</h2>
+<p>Include <code>dist/sitemath.js</code> and declare a Markdown block with the exact language <code>sitemath</code> or an HTML <code>script[type=&quot;text/x-sitemath&quot;]</code> element. Start the runtime with <code>SiteMath.mount(document)</code>.</p>
+<pre><code class="language-sitemath">field nome: text = { label: &quot;Nome&quot;, placeholder: &quot;Informe o nome&quot; };
+field aceite: checkbox = { label: &quot;Aceito os termos&quot;, required: true };
+on.change([nome], () =&gt; { if (nome != &quot;&quot;) { notify.info(nome); } });
+</code></pre>
+<p>In HTML, this form recalculates the total when the quantity changes.</p>
+<pre><code class="language-html">&lt;script src=&quot;dist/sitemath.js&quot;&gt;&lt;/script&gt;
+&lt;script type=&quot;text/x-sitemath&quot;&gt;
+field quantidade: number = { label: &quot;Quantidade&quot;, value: 1, min: 1 };
+field total: number = { label: &quot;Total&quot;, readonly: true };
 on.change([quantidade], () =&gt; { total = quantidade * 12; });
 &lt;/script&gt;
-&lt;script&gt;SiteMath.mount(document);&lt;/script&gt;</code></pre>
-    </section>
-    <section id="linguagem" class="section panel">
-      <p class="eyebrow">A linguagem</p><h2>Sintaxe TypeScript-like, execução restrita.</h2>
-      <div class="cards"><article><h3>Campos tipados</h3><p><code>text</code>, <code>textarea</code>, <code>number</code>, <code>checkbox</code>, <code>radio</code>, <code>select</code>, <code>date</code> e <code>hidden</code>. Campos visíveis exigem <code>label</code>.</p></article><article><h3>Interface clara</h3><p><code>placeholder</code> só é válido em texto; <code>tip</code> é associado via acessibilidade e não substitui rótulos ou erros.</p></article><article><h3>Fluxo previsível</h3><p>Eventos <code>on.init</code>, <code>on.change</code>, <code>on.submit</code> e <code>on.error</code>; condições, <code>for</code> C++ e <code>for...of limit()</code>.</p></article></div>
-    </section>
-    <section class="section two-columns reverse"><pre aria-label="Limites de execução"><code>SiteMath.configure({
+&lt;script&gt;SiteMath.mount(document);&lt;/script&gt;
+</code></pre>
+<span id="linguagem"></span><h2 id="language-and-api">Language and API</h2>
+<p>The available types are <code>text</code>, <code>textarea</code>, <code>number</code>, <code>checkbox</code>, <code>radio</code>, <code>select</code>, <code>date</code> and <code>hidden</code>. Visible fields require a <code>label</code>. Use <code>placeholder</code> only in text fields. The accessible <code>tip</code> supplements the label and error message.</p>
+<p>The syntax resembles TypeScript. Use <code>on.init</code>, <code>on.change</code>, <code>on.submit</code> and <code>on.error</code>, conditions, C++-style <code>for</code> and <code>for...of limit()</code>. The language disallows arbitrary JavaScript, <code>eval</code>, networking and unrestricted DOM access. Each instance queues actions. The default limit of 500 iterations stops only the action that exceeded it and emits a structured diagnostic.</p>
+<pre><code class="language-js">SiteMath.configure({
   maxIterations: 500,
   onNotify: ({ level, message }) =&gt; console.info(level, message)
-});</code></pre><div><p class="eyebrow">Segurança por construção</p><h2>Sem <code>eval</code>, sem rede, sem acesso livre ao DOM.</h2><p>Cada ação é enfileirada por instância e possui orçamento próprio de iterações. Exceder o limite interrompe apenas a ação atual e produz diagnóstico estruturado.</p></div></section>
-    <section id="integracao" class="section panel"><p class="eyebrow">Integração de build</p><h2>Inclua o runtime apenas onde ele é necessário.</h2><p>O adaptador Node examina HTML ou Markdown sem executar os blocos. Ele aceita somente os identificadores canônicos e a estrutura sintaticamente válida.</p><pre><code>const adapter = require("@jeancarloem/sitemath").createNodeAdapter();
+});
+</code></pre>
+<span id="integracao"></span><h2 id="build-integration">Build integration</h2>
+<p>For build integration, <code>require(&quot;@jeancarloem/sitemath&quot;).createNodeAdapter()</code> exposes Markdown and HTML detectors without executing the scripts they find. The package includes <code>dist/sitemath.d.ts</code> for typed use. The CMS supplies <code>markdown</code> and <code>includeRuntime</code>.</p>
+<pre><code class="language-js">const adapter = require(&quot;@jeancarloem/sitemath&quot;).createNodeAdapter();
 const result = adapter.detectMarkdown(markdown);
-if (result.valid &gt; 0) includeRuntime();</code></pre></section>
-    <section class="section commands"><p class="eyebrow">Desenvolvimento</p><h2>Verificações locais.</h2><dl><dt><code>npm run check</code></dt><dd>Typecheck, unidade, build e matriz de targets.</dd><dt><code>npm run test:targets</code></dt><dd>HTML estático, Vite JS/TS, React, Preact e Jekyll.</dd><dt><code>npm run release:publish 1.2.3</code></dt><dd>Prepara e envia o gatilho único de release.</dd></dl></section>
-  </main>
-  <footer><p>SiteMath é licenciado sob MPL-2.0.</p><nav aria-label="Links institucionais"><a href="https://github.com/jcempro/sitemath">GitHub</a><a href="https://jeancarloem.com">Autor</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">Pacote NPM</a></nav></footer>
+if (result.valid &gt; 0) includeRuntime();
+</code></pre>
+<h2 id="local-development">Local development</h2>
+<p>Use Node.js 24 or later and install dependencies with <code>npm ci</code>. Product code, automation and tests use strict TypeScript. Only fixtures that test JavaScript contain JavaScript source.</p>
+<ul>
+<li><code>npm run build</code></li>
+<li><code>npm test</code></li>
+<li><code>npm run check</code></li>
+<li><code>npm run dev</code></li>
+<li><code>npm run test:targets:web</code></li>
+<li><code>npm run test:targets:jekyll</code></li>
+<li><code>npm run test:targets</code></li>
+<li><code>npm run validate:package</code></li>
+<li><code>npm run release:publish 1.2.3</code></li>
+<li><code>npm run agent:setup</code></li>
+<li><code>npm run update:agents -- check</code> checks the governance version. <code>npm run update:agents</code> applies the update and pushes the commit to the current branch.</li>
+<li><code>npm run agent:doctor</code></li>
+<li><code>npm run agent:handoff</code></li>
+<li><code>npm run agent:status</code></li>
+</ul>
+<p>Development takes place on <code>dev</code>. The release command creates the sole standard trigger, <code>release</code>. The workflow validates and publishes the tarball to NPM before creating the GitHub Release. Automated releases use Trusted Publishing via OIDC without <code>NPM_TOKEN</code>. An authenticated maintainer publishes the initial package locally with <code>npm publish --access public</code>. The npm client may open a browser to complete public key authentication. The manifest specifies the public NPM registry and <code>public</code> access. Once the registry confirms publication, link the package to the repository and the <code>release.yml</code> workflow on NPM.</p>
+<h2 id="development-matrix">Development matrix</h2>
+<p>The fixtures in <code>tests/targets/</code> test <code>dist/sitemath.js</code> in static HTML, Vite JavaScript, Vite TypeScript, Vite React, Vite Preact and Jekyll with Markdown. Each target has a page declaring SiteMath and a control page without a declaration. Vite, TypeScript, React, Preact and their plugins stay in <code>devDependencies</code>. Jekyll and gems compatible with the local Ruby version belong only in the fixture’s <code>Gemfile</code>.</p>
+<h2 id="browser-baseline">Browser baseline</h2>
+<p>Each build resolves the Browserslist query <code>baseline widely available with downstream</code> and uses ES2022 as the syntax floor without automatic polyfills. This policy follows the 30-month interoperability window of the Web Platform Baseline.</p>
+<h2 id="public-documentation">Public documentation</h2>
+<p>Brazilian Portuguese is the primary language. Only the README and RCF require versions in all three languages. GitHub Pages opens in US English. Use the language links at the top to switch versions. Governance remains in Portuguese.</p>
+<p>For every addition, change or removal, update all three versions and check related passages in the other document. Review meaning, rules, examples and links before running <code>npm run docs:sync</code> to record the review and generate <code>docs/index.html</code> and the other pages. Run <code>npm run docs:check</code> to check parity. The <code>pages.yml</code> workflow publishes <code>docs/</code> on <code>main</code> independently of releases.</p>
+<p><a href="https://github.com/jcempro/sitemath">GitHub repository</a> · <a href="https://jeancarloem.com">JeanCarloEM</a> · <a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM package</a> · <a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></p>
+</article>
+</main>
+<footer><a href="https://github.com/jcempro/sitemath">GitHub</a><a href="https://jeancarloem.com">JeanCarloEM</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
 </body>
 </html>

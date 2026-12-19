@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- SiteMath · JeanCarloEM https://jeancarloem.com · MPL-2.0 https://www.mozilla.org/MPL/2.0/
+     https://github.com/jcempro/sitemath · RCF §§14,18 · RCF.md → npm run docs:sync -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteMath — RCF (pt-BR)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="alternate" hreflang="pt-BR" href="rcf-pt-BR.html">
+<link rel="alternate" hreflang="en-US" href="rcf.html">
+<link rel="alternate" hreflang="es" href="rcf-es.html">
+</head>
+<body id="inicio">
+<a class="skip-link" href="#conteudo">Ir ao conteúdo</a>
+<header>
+<a class="brand" href="index-pt-BR.html">Site<span>Math</span></a>
+<nav><a href="index-pt-BR.html">README</a>
+<a href="rcf-pt-BR.html" aria-current="page">RCF</a></nav>
+<nav aria-label="Idioma"><a lang="pt-BR" hreflang="pt-BR" href="rcf-pt-BR.html" aria-current="page">Português (Brasil)</a>
+<a lang="en-US" hreflang="en-US" href="rcf.html">English (US)</a>
+<a lang="es" hreflang="es" href="rcf-es.html">Español</a></nav>
+</header>
+<main id="conteudo">
+<aside><nav aria-label="RCF"><a href="#1-escopo-e-precedência">1. Escopo e precedência</a>
+<a href="#2-execução-cliente">2. Execução cliente</a>
+<a href="#3-campos">3. Campos</a>
+<a href="#4-segurança-e-limites">4. Segurança e limites</a>
+<a href="#5-identificação-e-detecção">5. Identificação e detecção</a>
+<a href="#6-manifesto-e-adaptadores-de-build">6. Manifesto e adaptadores de build</a>
+<a href="#7-qualidade-e-rastreabilidade">7. Qualidade e rastreabilidade</a>
+<a href="#8-gramática-sitemath-v01">8. Gramática SiteMath v0.1</a>
+<a href="#9-runtime-e-estado">9. Runtime e estado</a>
+<a href="#10-acessibilidade-e-interface">10. Acessibilidade e interface</a>
+<a href="#11-detecção-e-adaptador-node">11. Detecção e adaptador Node</a>
+<a href="#12-distribuição-e-baseline">12. Distribuição e baseline</a>
+<a href="#13-matriz-de-ambientes-de-teste">13. Matriz de ambientes de teste</a>
+<a href="#14-site-de-documentação">14. Site de documentação</a>
+<a href="#15-release-e-publicação-de-pacote">15. Release e publicação de pacote</a>
+<a href="#16-ft-003--typescript-documentação-e-entrega">16. FT-003 — TypeScript, documentação e entrega</a>
+<a href="#17-ft-004--bootstrap-npm-e-trusted-publishing">17. FT-004 — Bootstrap NPM e Trusted Publishing</a>
+<a href="#18-ft-007-e-ft-008--idiomas-da-documentação">18. FT-007 e FT-008 — Idiomas da documentação</a></nav></aside>
+<article>
+<p class="eyebrow">jcem.pro/sitemath · RCF</p>
+<h1>RCF — SiteMath</h1>
+<p><a href="index-pt-BR.html">README</a></p>
+<h2 id="1-escopo-e-precedência">1. Escopo e precedência</h2>
+<p>Este RCF define o produto SiteMath; <code>AGENTS.md</code> define o processo da IA. O produto é uma linguagem declarativa embutível em conteúdo gerenciado, com runtime obrigatório no navegador e integração opcional de detecção no build. Código, sintaxe e adaptador Node v0.1 existem; extensão semântica não registrada não deve ser inferida.</p>
+<h2 id="2-execução-cliente">2. Execução cliente</h2>
+<p>Todo script SiteMath DEVE executar no cliente. O documento base DEVE continuar utilizável quando o runtime falhar; elementos declarados devem ter estrutura HTML acessível. Processamento assíncrono DEVE evitar bloquear a interface; Worker PODE ser usado para cálculo sem DOM, com retorno ordenado e cancelável. O runtime DEVE expor gatilhos de ciclo de vida, eventos declarados, notificações e leitura dos campos declarados.</p>
+<h2 id="3-campos">3. Campos</h2>
+<p>Cada campo DEVE declarar identificador estável e tipo. Tipos iniciais reconhecíveis incluem <code>checkbox</code>, <code>radio</code>, <code>text</code>, <code>number</code>, <code>textarea</code>, <code>select</code>, <code>date</code> e <code>hidden</code>; tipo desconhecido DEVE falhar com diagnóstico, sem coerção silenciosa. A especificação futura deve definir valor padrão, validação, máscara, acessibilidade e o vínculo entre campo e script sem duplicar a estrutura visual do anfitrião.</p>
+<h2 id="4-segurança-e-limites">4. Segurança e limites</h2>
+<p>Toda execução DEVE possuir limite de iterações. O default é <code>500</code> por execução; a precedência é API explícita, variável exportada, arquivo de configuração e default. Valor inválido, zero, negativo ou acima do máximo seguro declarado DEVE falhar de forma previsível. O limite deve abranger ciclos aninhados e múltiplos blocos presentes no mesmo artigo, com contagem isolada por execução e diagnóstico acionável ao excedê-lo.</p>
+<h2 id="5-identificação-e-detecção">5. Identificação e detecção</h2>
+<p>O identificador canônico da linguagem é <code>jcem.pro/sitemath</code>; <code>sitemath</code> é somente alias explícito. Markdown DEVE usar bloco cercado com linguagem exata <code>sitemath</code>; HTML DEVE usar <code>script[type=&quot;text/x-sitemath&quot;]</code>; o manifesto usa a chave <code>sitemath</code>. Detectores DEVEM reconhecer somente esses identificadores exatos e candidatos estruturalmente válidos, evitando falso positivo em texto comum, exemplos escapados e código de outras linguagens.</p>
+<h2 id="6-manifesto-e-adaptadores-de-build">6. Manifesto e adaptadores de build</h2>
+<p><code>package.json.sitemath</code> DEVE declarar schema, identificadores, estratégia de detecção, requisitos do runtime e adaptadores. A biblioteca PODE oferecer adaptadores plugáveis para gerenciadores de conteúdo; cada adaptador DEVE declarar runtime de build compatível, função de detecção, entradas, saída, versão do contrato e falha segura. O servidor DEVE poder avaliar o detector antes de incluir a biblioteca, incluindo-a somente nas páginas com blocos SiteMath válidos. Adaptador incompatível com o runtime do gerenciador NÃO DEVE ser selecionado.</p>
+<h2 id="7-qualidade-e-rastreabilidade">7. Qualidade e rastreabilidade</h2>
+<p>A implementação DEVE ser modular, acessível, testável e sem dependências desnecessárias. A fonte de produto DEVE usar TypeScript puro, com <code>strict</code> ativo e TSDoc/JSDoc em toda API pública, tipo exportado, erro público, adaptador e função de ciclo de vida. Build e runtime DEVEM validar os mesmos marcadores canônicos. Alteração de sintaxe, manifesto, limite, eventos ou modo de execução DEVE atualizar este RCF, testes, documentação, memória e adaptadores aplicáveis no mesmo ciclo.</p>
+<h2 id="8-gramática-sitemath-v01">8. Gramática SiteMath v0.1</h2>
+<p>SiteMath usa superfície TypeScript-like, parser próprio e execução restrita; NÃO interpreta JavaScript ou TypeScript arbitrário. Espaços e quebras de linha não possuem significado sintático. Toda declaração ou instrução DEVE terminar em <code>;</code>, exceto bloco fechado por <code>}</code>. Blocos usam <code>{</code> e <code>}</code>.</p>
+<p>Declaração de campo: <code>field &lt;id&gt;: &lt;tipo&gt; = { &lt;propriedades&gt; };</code>. Tipos v0.1: <code>text</code>, <code>textarea</code>, <code>number</code>, <code>checkbox</code>, <code>radio</code>, <code>select</code>, <code>date</code> e <code>hidden</code>. Propriedades usam objeto TypeScript-like, com <code>label</code>, <code>required</code>, <code>readonly</code>, <code>placeholder</code>, <code>tip</code>, <code>options</code>, <code>min</code>, <code>max</code> e <code>value</code> quando aplicáveis. <code>label</code> é obrigatório, exceto em <code>hidden</code>; <code>placeholder</code> só é válido em <code>text</code> e <code>textarea</code>; <code>tip</code> é texto puro e não substitui rótulo ou erro. <code>radio</code> e <code>select</code> usam <code>options: [{ label: string, value: string }]</code>.</p>
+<p>Eventos v0.1: <code>on.init(() =&gt; { ... });</code>, <code>on.change([campo, ...], () =&gt; { ... });</code>, <code>on.submit((event) =&gt; { ... });</code> e <code>on.error((error) =&gt; { ... });</code>. Condições usam <code>if</code>/<code>else</code>; a linguagem NÃO possui <code>when</code>. <code>event.preventDefault()</code> só é válido em <code>on.submit</code>.</p>
+<p>Instruções permitidas: atribuição a campo mutável, <code>if</code>/<code>else</code>, <code>return</code>, chamada a função permitida, <code>for (let &lt;id&gt;: number = &lt;expr&gt;; &lt;expr&gt;; &lt;incremento&gt;) { ... }</code> e <code>for (const &lt;id&gt; of limit(&lt;coleção&gt;, &lt;limite&gt;)) { ... }</code>. Expressões aceitam literais, arrays, objetos, operadores matemáticos, comparação, booleanos, acesso a membro e funções permitidas. <code>import</code>, <code>new</code>, <code>eval</code>, acesso livre ao DOM, rede, reflexão e execução de código externo são inválidos.</p>
+<h2 id="9-runtime-e-estado">9. Runtime e estado</h2>
+<p>O runtime DEVE executar ações de evento assincronamente, preservando a ordem por instância. Estado de execução é isolado por bloco; campo declarado é exposto por seu identificador e leitura de campo desconhecido falha. <code>notify.info</code>, <code>notify.success</code>, <code>notify.error</code> e <code>notify.debug</code> emitem evento estruturado e PODEM chamar notificador configurado. Funções puras iniciais: <code>min</code>, <code>max</code>, <code>sum</code> e <code>price</code>; <code>price</code> sem resolvedor configurado falha de modo explícito.</p>
+<p>Cada ação possui orçamento de iteração próprio. <code>limit(coleção, N)</code> restringe aquela iteração a <code>N</code>; o runtime também aplica <code>maxIterations</code>, cujo default é 500. Excesso interrompe somente a ação corrente, emite diagnóstico e NÃO bloqueia outros blocos. Worker é OPCIONAL para cálculo puro serializável e NÃO PODE acessar DOM; a ausência de Worker NÃO altera eventos, campos ou diagnóstico.</p>
+<h2 id="10-acessibilidade-e-interface">10. Acessibilidade e interface</h2>
+<p>Campo visível DEVE gerar <code>label</code> associado. <code>placeholder</code> é sugestão de formato; informação essencial deve residir em <code>label</code>, <code>tip</code> ou erro. <code>tip</code> DEVE ser exposto em foco, toque e apontador, por texto associado via <code>aria-describedby</code>. Erro deve usar região acessível e preserva o valor preenchido. Nenhuma propriedade textual aceita HTML executável.</p>
+<h2 id="11-detecção-e-adaptador-node">11. Detecção e adaptador Node</h2>
+<p>Detector Markdown reconhece somente bloco cercado de linguagem exata <code>sitemath</code>; detector HTML reconhece somente <code>script[type=&quot;text/x-sitemath&quot;]</code>. Ambos DEVEM validar a estrutura antes de indicar inclusão do runtime. O adaptador Node DEVE expor detecção programática para build de CMS, retornar resultado determinístico por arquivo e não executar o script durante a detecção.</p>
+<h2 id="12-distribuição-e-baseline">12. Distribuição e baseline</h2>
+<p>Fonte de biblioteca reside em <code>src/**/*.ts</code>; automação local reside em <code>scripts/**/*.ts</code>; testes do produto residem em <code>tests/**/*.ts</code>; artefato de biblioteca reside em <code>dist/</code>. JavaScript só é admitido como artefato gerado, fixture que representa explicitamente um target JavaScript, ou dependência de terceiro. Build local DEVE compilar TypeScript estrito, gerar bundle UMD autônomo para navegador e CommonJS, emitir declarações, validar sintaxe e não vazar estrutura-fonte no artefato.</p>
+<p>O alvo de navegador é a consulta Browserslist exata <code>baseline widely available with downstream</code>, cuja definição é a janela móvel de 30 meses. Em 2026-07-14, ela corresponde aproximadamente a recursos interoperáveis até 2024-01-14. O build DEVE resolver essa consulta para alvos do compilador/bundler em cada execução; TypeScript usa <code>target: ES2022</code> como piso sintático e NÃO injeta polyfills. Recurso fora da baseline exige fallback local ou nova decisão registrada neste RCF. O runtime v0.1 não possui dependência externa; compilador, bundler, tipos, testes e ferramentas de documentação pertencem exclusivamente a <code>devDependencies</code> e não integram a distribuição.</p>
+<h2 id="13-matriz-de-ambientes-de-teste">13. Matriz de ambientes de teste</h2>
+<p>Cada alvo suportado DEVE possuir fixture de desenvolvimento verificável. A matriz mínima é: HTML estático JavaScript; Vite JavaScript; Vite TypeScript; Vite React; Vite Preact; e Jekyll com Markdown. Vite, TypeScript, React, Preact e plugins pertencem exclusivamente a <code>devDependencies</code> do repositório; Jekyll e plugins Ruby pertencem somente ao <code>Gemfile</code> da fixture. Nenhuma fixture, ferramenta ou dependência de teste integra o pacote publicado.</p>
+<p>Toda fixture DEVE conter página que declara SiteMath e página sem declaração. A validação DEVE comprovar build do ambiente, detecção exata, inclusão do runtime somente na página declarada, ausência de falso positivo e funcionamento do artefato <code>dist/</code> sem importação de <code>src/</code>. A matriz PODE reutilizar arquétipos de fixture quando variar somente CSS, SCSS, WASM ou configuração de bundler, desde que o orquestrador registre cada perfil coberto e o ambiente representativo seja executado.</p>
+<h2 id="14-site-de-documentação">14. Site de documentação</h2>
+<p>O repositório DEVE manter uma página estática de documentação sob <code>docs/</code>, derivada do README e da especificação pública, sem dependência de runtime de produção. A página DEVE ser responsiva, semântica, acessível por teclado, legível sem JavaScript e apresentar a sintaxe, API, integração e comandos de desenvolvimento. Ela DEVE conter links visíveis e diretos para o repositório GitHub, o perfil/site do autor e a página do pacote no registro NPM, usando as URLs declaradas no <code>package.json</code>.</p>
+<p>O workflow de documentação DEVE usar GitHub Pages, executar somente build/validação estáticos e publicar o diretório <code>docs/</code>. Seu acionamento em <code>main</code> e manual é independente de versão, tag, GitHub Release e NPM. O fluxo representa publicação de documentação, não release de pacote.</p>
+<h2 id="15-release-e-publicação-de-pacote">15. Release e publicação de pacote</h2>
+<p>O único gatilho de release é o arquivo raiz <code>release</code>, criado por <code>agent:release:trigger &lt;versao&gt;</code> e consumido pelo workflow <code>.github/workflows/release.yml</code>. O workflow DEVE validar worktree e versão explícita, instalar dependências bloqueadas, executar a suíte integral, gerar o pacote, validar o conteúdo com <code>npm pack --dry-run</code>, publicar o tarball no NPM e somente após êxito criar a GitHub Release vinculada à tag <code>v&lt;versao&gt;</code>. Falha em qualquer etapa DEVE impedir a etapa dependente; a ordem NPM → GitHub Release impede release público sem pacote efetivamente publicado.</p>
+<p>O workflow autentica a publicação normal por Trusted Publishing OIDC, com <code>id-token: write</code>, repositório <code>jcempro/sitemath</code> e workflow <code>.github/workflows/release.yml</code> autorizados no NPM. <code>NPM_TOKEN</code> NÃO DEVE ser persistido como segredo do repositório. Como o vínculo OIDC exige que o pacote exista no registro, o bootstrap inicial é a única exceção: ele é publicado localmente por mantenedor autenticado e validado com <code>npm publish --access public</code>; o cliente npm pode abrir o navegador para concluir a autenticação por chave pública. Nenhum OTP deve ser incorporado ao comando, ao repositório ou à CI. Após êxito confirmado no registro, configura-se explicitamente o vínculo OIDC. O workflow remove o gatilho em commit <code>release: v&lt;versao&gt;</code> pela rotina gerenciada, preserva rastreabilidade da tag, e não reutiliza <code>publish</code> para release. O pacote NPM DEVE conter somente arquivos declarados em <code>package.json.files</code>, limitados a runtime compilado, manifesto de linguagem e declarações de tipo dentro de <code>dist/</code>, além dos metadados obrigatórios do NPM. Código-fonte, testes, fixtures, documentação do site, arquivos de ambiente, workflows, governança e ferramentas de desenvolvimento são excluídos.</p>
+<h2 id="16-ft-003--typescript-documentação-e-entrega">16. FT-003 — TypeScript, documentação e entrega</h2>
+<h3 id="arquitetura-aprovada">Arquitetura aprovada</h3>
+<ol>
+<li>Converter runtime, adaptador Node, scripts locais e testes de produto para TypeScript estrito; preservar apenas fixtures deliberadamente multi-target e artefatos gerados em JavaScript.</li>
+<li>Resolver <code>baseline widely available with downstream</code> em tempo de build e gerar <code>dist/sitemath.js</code> no formato UMD, mantendo <code>window.SiteMath</code> no navegador e <code>require()</code> no adaptador Node.</li>
+<li>Emitir <code>dist/sitemath.d.ts</code> e manifesto a partir de uma única fonte de verdade em <code>package.json</code>.</li>
+<li>Criar <code>docs/index.html</code> e recursos locais mínimos; publicar exclusivamente por GitHub Pages.</li>
+<li>Criar workflows separados: documentação estática em Pages e release atômico NPM → GitHub Release pelo gatilho <code>release</code>.</li>
+</ol>
+<h3 id="testes-funcionais">Testes funcionais</h3>
+<table>
+<thead>
+<tr>
+<th>FT</th>
+<th>Critério de aceite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FT-003.1</td>
+<td>Typecheck estrito aprova runtime, scripts e testes; bundle UMD preserva API cliente e adaptador Node.</td>
+</tr>
+<tr>
+<td>FT-003.2</td>
+<td>A consulta Browserslist da baseline é resolvida no build; não há polyfill automático, fonte JavaScript ou dependência de produção.</td>
+</tr>
+<tr>
+<td>FT-003.3</td>
+<td>Site de documentação renderiza sem JavaScript, contém links externos exigidos e passa validação estática.</td>
+</tr>
+<tr>
+<td>FT-003.4</td>
+<td>Workflow Pages é independente do workflow <code>release</code>; release só consome <code>release</code>, publica NPM antes de criar GitHub Release e valida higiene do tarball.</td>
+</tr>
+<tr>
+<td>FT-003.5</td>
+<td>Suíte unitária, matriz de targets, inspeção visual, <code>npm pack --dry-run</code> e validação YAML aprovam antes da conclusão.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="17-ft-004--bootstrap-npm-e-trusted-publishing">17. FT-004 — Bootstrap NPM e Trusted Publishing</h2>
+<p>O pacote inicial <code>@jeancarloem/sitemath@0.0.1</code> será publicado localmente após validação integral, exclusivamente para criar o recurso no registro. <code>package.json.publishConfig</code> DEVE fixar o registro público e o acesso <code>public</code>, enquanto o comando de bootstrap mantém <code>npm publish --access public</code> como confirmação explícita. Em seguida, o mantenedor configura a relação OIDC com GitHub Actions pelo repositório <code>jcempro/sitemath</code>, workflow <code>release.yml</code> e permissão de publicação. A CI passa a usar <code>id-token: write</code>, sem segredo <code>NPM_TOKEN</code>. A FT valida identidade no registro, relação confiável e inexistência de credenciais persistidas no repositório.</p>
+<h2 id="18-ft-007-e-ft-008--idiomas-da-documentação">18. FT-007 e FT-008 — Idiomas da documentação</h2>
+<p>Somente o README e o RCF DEVEM ter versões integrais em português do Brasil (<code>pt-BR</code>), inglês dos Estados Unidos (<code>en-US</code>) e espanhol (<code>es</code>). O PT-BR permanece o idioma principal do projeto. <code>README.md</code> e <code>RCF.md</code> na raiz prevalecem em caso de divergência. As traduções em <code>i18n/</code> preservam a autoridade do original. A governança fica fora deste requisito. [PENDENTE-CODIGO]</p>
+<p>Cada versão DEVE oferecer links diretos para o mesmo documento nos outros idiomas e para o documento complementar no idioma em uso. O GitHub Pages DEVE abrir em <code>en-US</code>, gerar HTML estático a partir dessas fontes e permitir a troca por teclado, sem JavaScript. [PENDENTE-CODIGO]</p>
+<p>Toda inclusão, alteração ou remoção DEVE ser refletida na mesma revisão nos três idiomas e nas partes correspondentes do outro documento. A revisão DEVE conferir equivalência de sentido, obrigações, exceções, exemplos, identificadores e links. A validação local e a CI DEVEM bloquear a publicação com traduções ausentes, desatualizadas ou estruturalmente incompatíveis. A verificação automática não substitui a revisão de sentido. [PENDENTE-CODIGO]</p>
+</article>
+</main>
+<footer><a href="https://github.com/jcempro/sitemath">GitHub</a><a href="https://jeancarloem.com">JeanCarloEM</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
+</body>
+</html>

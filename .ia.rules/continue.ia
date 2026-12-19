@@ -14,7 +14,10 @@ plano=1/3 registrar FT-007 e FT-008. 2/3 normatizar no RCF.md §18 sem mover §�
 aceite=PT-BR principal, en-US inicial no Pages, espanhol geral (es), troca de idioma e equivalência em cada inclusão, alteração e remoção. Governança fora do escopo.
 resultado=§18 e navegação incorporados, §§1–17 idênticos. Uma leitura por idioma. Base 14067 bytes, atual 15273 bytes (estimativa de tokens por 4 bytes). Acréscimo restrito à regra e links, sem triplicar a leitura. Assinatura após FT-008.
 
-FT-008|nome=Internacionalização documental do SiteMath|escopo=Tecnico|status=em_andamento|inicio=20261219|autorizacao=humana
+FT-008|nome=Internacionalização documental do SiteMath|escopo=Tecnico|status=concluida|validacao=pendente_desenvolvedor|inicio=20261219|autorizacao=humana
 origem=.ia.rules/state/requests/FT-007/request.md|dependencia=FT-007, RCF.md §18|autorizacao=já aplique
 plano=1/3 traduzir README e RCF, avaliar tradução via LocalWorker. 2/3 gerar Pages estático das fontes e validar paridade local e na CI. 3/3 testar links, divergências, navegação, pacote e regressões.
 aceite=Seis documentos equivalentes e interligados, Pages em en-US sem JavaScript, sem mudar idioma do produto, governança, release ou conteúdo distribuído do runtime.
+resultado=Três versões interligadas de cada documento. LocalWorker redigiu o README em espanhol, revisado ao integrar. HTML estático gerado pelo renderizador oficial com markdown-it 14.3.4 em devDependencies. O HTML versionado permite comparar revisões sem um segundo catálogo. Entrada en-US. Sem deploy.
+verificacoes=Node 24, check completo nos seis alvos com Jekyll fora do sandbox, quatro testes do produto e quatro documentais, exemplos Markdown e HTML, YAML, tarball de cinco arquivos. Navegação por teclado, idiomas e largura de 375 px no navegador local.
+pendencias=Validar com o desenvolvedor. Rastreabilidade antiga dos §§1–17 ausente na base 882c6d5. Mapear apenas §18 nesta FT. Comandos agent:git-add/commit degradados, usado Git local com guarda de fronteira.
