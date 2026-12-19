@@ -21,3 +21,9 @@ aceite=Seis documentos equivalentes e interligados, Pages em en-US sem JavaScrip
 resultado=Três versões interligadas de cada documento. LocalWorker redigiu o README em espanhol, revisado ao integrar. HTML estático gerado pelo renderizador oficial com markdown-it 14.3.4 em devDependencies. O HTML versionado permite comparar revisões sem um segundo catálogo. Entrada en-US. Sem deploy.
 verificacoes=Node 24, check completo nos seis alvos com Jekyll fora do sandbox, quatro testes do produto e quatro documentais, exemplos Markdown e HTML, YAML, tarball de cinco arquivos. Navegação por teclado, idiomas e largura de 375 px no navegador local.
 pendencias=Validar com o desenvolvedor. Rastreabilidade antiga dos §§1–17 ausente na base 882c6d5. Mapear apenas §18 nesta FT. Comandos agent:git-add/commit degradados, usado Git local com guarda de fronteira.
+
+FT-009|nome=Rastreabilidade histórica do RCF §§1–17|escopo=Tecnico|status=em_andamento|inicio=20261219|autorizacao=humana
+origem=Chat do usuário em 2026-12-19, .ia.rules/state/requests/FT-009/request.md|sha256=563b3626178cab8b66a1bd8060630c5e6b15d1e4fb282abea0c2384fdf1548ad
+base=b409fcf em dev, última versão publicada. RCF_SENTENCA_NAO_MAPEADA na linha 9. Sem recusa correlata. Complementa a FT-008 sem mudar o §18.
+plano=1/3 confrontar FT-001 a FT-004, diffs e blobs. 2/3 sincronizar o mapa canônico, as três versões do RCF e HTML. 3/3 validar commits, artefatos, paridade, preservação e registrar o commit de sincronização após sua criação.
+aceite=Vínculos causais comprovados no histórico para os parágrafos e itens implementáveis, sem usar autoria da norma como prova do código. Preservar texto e tabela, conferir marcadores nos mesmos trechos e validar com agent:rcf:trace e docs:check.

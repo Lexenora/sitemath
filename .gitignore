@@ -266,8 +266,11 @@ tests/targets/jekyll/_site/
 !/.ia.rules/state/requests/
 !/.ia.rules/state/requests/FT-007/
 !/.ia.rules/state/requests/FT-007/request.md
+!/.ia.rules/state/requests/FT-009/
+!/.ia.rules/state/requests/FT-009/request.md
 !/.ia.rules/state/fronts/
 !/.ia.rules/state/fronts/FT-007.ia
 !/.ia.rules/state/fronts/FT-008.ia
+!/.ia.rules/state/fronts/FT-009.ia
 !/.ia.rules/state/traceability/
 !/.ia.rules/state/traceability/rcf-map.json

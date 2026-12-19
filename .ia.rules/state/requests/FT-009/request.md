@@ -1,0 +1,1 @@
+Agora corrija a pendência de rastreabilidade histórica dos §§1–17 do RCF, mantendo a compatibilidade entre os três idiomas e sem inventar hashes.

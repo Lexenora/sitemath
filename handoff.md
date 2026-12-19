@@ -3,4 +3,4 @@
 
 Resumo operacional gerado de `.ia.rules/continue.ia`.
 
-Nenhuma FT em andamento.
+- **FT-009** — Rastreabilidade histórica do RCF §§1–17. em andamento.
