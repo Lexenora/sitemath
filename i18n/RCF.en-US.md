@@ -106,8 +106,8 @@ The initial `@jeancarloem/sitemath@0.0.1` package will be published locally afte
 
 ## 18. FT-007 and FT-008 — Documentation languages
 
-Only the README and RCF MUST have complete versions in Brazilian Portuguese (`pt-BR`), US English (`en-US`) and Spanish (`es`). Brazilian Portuguese remains the project's primary language. The root `README.md` and `RCF.md` take precedence in case of discrepancies. Translations in `i18n/` preserve the authority of the original. Governance is outside this requirement. [PENDENTE-CODIGO]
+Only the README and RCF MUST have complete versions in Brazilian Portuguese (`pt-BR`), US English (`en-US`) and Spanish (`es`). Brazilian Portuguese remains the project's primary language. The root `README.md` and `RCF.md` take precedence in case of discrepancies. Translations in `i18n/` preserve the authority of the original. Governance is outside this requirement. [7579ebb]
 
-Each version MUST link directly to the same document in the other languages and to the companion document in the current language. GitHub Pages MUST open in `en-US`, generate static HTML from these sources and support keyboard language switching without JavaScript. [PENDENTE-CODIGO]
+Each version MUST link directly to the same document in the other languages and to the companion document in the current language. GitHub Pages MUST open in `en-US`, generate static HTML from these sources and support keyboard language switching without JavaScript. [7579ebb]
 
-Every addition, edit or removal MUST be reflected in the same revision in all three languages and in the corresponding parts of the other document. Reviewers MUST verify equivalent meaning, obligations, exceptions, examples, identifiers and links. Local checks and CI MUST block publication when translations are missing, stale or structurally incompatible. Automated checks cannot replace a review of meaning. [PENDENTE-CODIGO]
+Every addition, edit or removal MUST be reflected in the same revision in all three languages and in the corresponding parts of the other document. Reviewers MUST verify equivalent meaning, obligations, exceptions, examples, identifiers and links. Local checks and CI MUST block publication when translations are missing, stale or structurally incompatible. Automated checks cannot replace a review of meaning. [7579ebb]
