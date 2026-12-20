@@ -27,6 +27,19 @@ test("DSLens 0.1.1 reconhece o seletor e o hook impede publicar com o perfil inc
   assert.throws(() => runReleaseHook("prepare"), /DSLENS_PERFIL_SITEMATH_AUSENTE:field,on.init,import/);
 });
 
+test("o atributo type precisa pertencer ao próprio script ativo", () => {
+  const marker = 'type="text/x-sitemath"';
+  const valid = '<script ' + marker + '>field a: hidden = {};</script>';
+  for (const example of [
+    "<!-- " + valid + " -->", "<textarea>" + valid + "</textarea>",
+    "<script>const text = '" + valid + "';</script>", "<div title='" + valid + "'></div>",
+    valid.replace(marker, "data-" + marker), valid.replace(marker, "title=' " + marker + "'"),
+    valid.replace(marker, 'type="text/plain" ' + marker), valid.replace("script ", "script-demo ")
+  ]) assert.equal(api.detectHtml(example).found, 0, example);
+  assert.equal(api.detectHtml(valid.replace(marker, 'data-tip=">" ' + marker)).valid, 1);
+  assert.equal(api.detectHtml(valid.replace(marker, "type=text/x-sitemath")).valid, 1);
+});
+
 /** Documento mínimo com fila e eventos reais, sem temporizadores ou serviços externos. */
 class Control extends EventTarget {
   textContent = "";
@@ -58,6 +71,9 @@ test("limite padrão, precedência e rejeição de configuração inválida", ()
   assert.equal(api.configure({ maxIterations: api.MAX_ITERATIONS }).maxIterations, api.MAX_ITERATIONS);
   for (const maxIterations of [0, -1, 0.1, NaN, Infinity, api.MAX_ITERATIONS + 1, "10", null]) {
     assert.throws(() => api.configure({ maxIterations: maxIterations as number }), { code: "INVALID_ITERATION_LIMIT" });
+    const file = { sitemath: { runtime: { defaultMaxIterations: maxIterations } } };
+    assert.throws(() => api.configure({}, { file }), { code: "INVALID_ITERATION_LIMIT" });
+    assert.equal(api.configure({ maxIterations: 3 }, { file }).maxIterations, 3);
   }
   for (const key of ["price", "onNotify"]) assert.throws(() => api.configure({ [key]: 1 }), { code: "INVALID_CALLBACK" });
   assert.ok(Object.isFrozen(api.configure()));

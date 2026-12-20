@@ -441,7 +441,30 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: { left: n
 /** Converte código SiteMath em uma árvore sintática validada. */
 export function parse(source: string): SiteMathProgram { return new Parser(String(source ?? "")).parse(); }
 function fencedBlocks(markdown: string): string[] { return [...String(markdown ?? "").matchAll(/^```sitemath\s*\n([\s\S]*?)^```\s*$/gmu)].map((match) => match[1] ?? ""); }
-function htmlBlocks(html: string): string[] { return [...String(html ?? "").matchAll(/<script\b[^>]*\btype\s*=\s*["']text\/x-sitemath["'][^>]*>([\s\S]*?)<\/script>/giu)].map((match) => match[1] ?? ""); }
+/** Ignora comentários, conteúdo cru e atributos citados que apenas parecem scripts. */
+function htmlBlocks(html: string): string[] {
+  const source = String(html ?? "");
+  const blocks: string[] = [];
+  const tags = /<!--[\s\S]*?(?:-->|$)|<([a-z][a-z0-9:-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/giu;
+  for (let match; (match = tags.exec(source));) {
+    const name = match[1]?.toLowerCase();
+    if (!name || !["script", "style", "textarea", "title"].includes(name)) continue;
+    const close = new RegExp("</" + name + "\\s*>", "giu");
+    close.lastIndex = tags.lastIndex;
+    const end = close.exec(source);
+    if (!end) break;
+    const start = tags.lastIndex;
+    tags.lastIndex = close.lastIndex;
+    if (name !== "script") continue;
+    const attributes = match[2].matchAll(/\s+([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/gu);
+    for (const [, key, quoted, single, bare] of attributes) {
+      if (key.toLowerCase() !== "type") continue;
+      if ((quoted ?? single ?? bare)?.toLowerCase() === SCRIPT_TYPE) blocks.push(source.slice(start, end.index));
+      break;
+    }
+  }
+  return blocks;
+}
 function detect(source: string, kind: "html" | "markdown"): DetectionReport {
   const blocks = kind === "html" ? htmlBlocks(source) : fencedBlocks(source);
   const results = blocks.map((code): DetectionResult => { try { return { valid: true, ast: parse(code) }; } catch (error) { return { valid: false, error: diagnostic(error) }; } });
@@ -469,8 +492,14 @@ export function configure(config: SiteMathConfig = {}, sources: ConfigurationSou
   let limit = config.maxIterations;
   if (limit === undefined) limit = sources.exported?.maxIterations;
   if (limit === undefined && sources.file !== undefined) {
-    const text = resolveDslData(sources.file, ".sitemath.runtime.defaultMaxIterations");
-    if (text !== null) limit = Number(text);
+    // O seletor retorna texto e pode colapsar null e ausência. Valide o tipo JSON antes da conversão.
+    const file = sources.file;
+    const section = isRecord(file) && Object.hasOwn(file, "sitemath") ? file.sitemath : undefined;
+    const runtime = isRecord(section) && Object.hasOwn(section, "runtime") ? section.runtime : undefined;
+    if (isRecord(runtime) && Object.hasOwn(runtime, "defaultMaxIterations")) {
+      if (typeof runtime.defaultMaxIterations !== "number") throw new SiteMathError("INVALID_ITERATION_LIMIT", "Orçamento de iterações inválido.");
+      limit = Number(resolveDslData(file, ".sitemath.runtime.defaultMaxIterations"));
+    }
   }
   if (limit === undefined) limit = DEFAULT_CONFIG.maxIterations;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_ITERATIONS) throw new SiteMathError("INVALID_ITERATION_LIMIT", "Orçamento de iterações inválido.");
@@ -499,16 +528,26 @@ export function mount(document: Document, config?: SiteMathConfig): MountedSiteM
 function mountBlock(script: HTMLScriptElement, document: Document, config: Readonly<Required<SiteMathConfig>>): MountedSiteMath {
   let ast: SiteMathProgram;
   try { ast = parse(script.textContent ?? ""); } catch (error) { emit(script, "sitemath:error", diagnostic(error)); return { error: diagnostic(error) } as unknown as MountedSiteMath; }
-  const form = document.createElement("form"); form.className = "sitemath"; form.noValidate = true; script.insertAdjacentElement("afterend", form);
+  const form = document.createElement("form"); form.className = "sitemath"; form.noValidate = true;
+  if (document.head?.contains(script) && document.body) document.body.append(form);
+  else script.insertAdjacentElement("afterend", form);
   const errorRegion = document.createElement("div"); errorRegion.className = "sitemath-error"; errorRegion.setAttribute("role", "alert"); errorRegion.setAttribute("aria-live", "assertive"); form.append(errorRegion);
   const fields: Record<string, unknown> = Object.create(null); const controls: Record<string, Control> = Object.create(null);
   for (const field of ast.fields) renderField(document, form, field, fields, controls);
-  const handlers = new Map(ast.events.map((event) => [event.name, event]));
+  const handlers = new Map<EventName, SiteMathEvent[]>();
+  for (const handler of ast.events) {
+    const group = handlers.get(handler.name) ?? [];
+    group.push(handler);
+    handlers.set(handler.name, group);
+  }
   const notify = Object.fromEntries((["info", "success", "error", "debug"] as const).map((level) => [level, (message: unknown): void => { const payload: SiteMathNotification = { level, message: String(message) }; emit(form, "sitemath:notify", payload); config.onNotify?.(payload); }]));
   let queue: Promise<void> = Promise.resolve();
   const run = (name: EventName, event?: unknown): void => {
     queue = queue.then(() => {
-      const handler = handlers.get(name); if (!handler) return;
+      const changed = name === "change" && isRecord(event) ? event.field : undefined;
+      const actions = handlers.get(name)?.filter(handler =>
+        typeof changed !== "string" || !handler.dependencies.length || handler.dependencies.includes(changed));
+      if (!actions?.length) return;
       const scope: RuntimeScope = {
         locals: new Set(), fields, event: event ?? {}, error: name === "error" ? event : undefined, submitting: name === "submit", notify,
         min: (...values: unknown[]) => extreme(min, values),
@@ -521,7 +560,10 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
         price: (value: unknown): unknown => { if (!config.price) throw new SiteMathError("PRICE_RESOLVER_MISSING", "Resolvedor price ausente."); return config.price(value); },
         limit: (values: unknown, limit: unknown): unknown[] => bounded(values, Math.min(Number(limit), config.maxIterations))
       };
-      execute(handler.body, scope, { left: config.maxIterations }); syncControls(ast.fields, fields, controls);
+      const budget = { left: config.maxIterations };
+      for (const action of actions) execute(action.body, { ...scope, locals: new Set() }, budget);
+      syncControls(ast.fields, fields, controls);
+      if (name !== "error") errorRegion.textContent = "";
     }).catch((error: unknown) => {
       const payload = diagnostic(error); errorRegion.textContent = payload.message; emit(form, "sitemath:error", payload);
       if (handlers.has("error") && name !== "error") run("error", payload);
@@ -534,7 +576,12 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
 }
 
 function renderField(document: Document, form: HTMLFormElement, field: SiteMathField, values: Record<string, unknown>, controls: Record<string, Control>): void {
-  const options = field.options; const id = `sitemath-${field.id}`; values[field.id] = options.value ?? (field.type === "checkbox" ? false : "");
+  const options = field.options;
+  const base = `sitemath-${field.id}`;
+  let id = base;
+  let ordinal = 1;
+  while (document.getElementById?.(id) || document.getElementById?.(id + "-tip")) id = base + "-" + ++ordinal;
+  values[field.id] = options.value ?? (field.type === "checkbox" ? false : "");
   if (field.type === "hidden") { const input = document.createElement("input"); input.type = "hidden"; input.name = field.id; input.value = String(values[field.id]); form.append(input); controls[field.id] = input; return; }
   const wrapper = document.createElement("div"); wrapper.className = `sitemath-field sitemath-${field.type}`; const label = document.createElement("label"); label.htmlFor = id; label.textContent = String(options.label); wrapper.append(label);
   const tip = typeof options.tip === "string" ? document.createElement("small") : null;

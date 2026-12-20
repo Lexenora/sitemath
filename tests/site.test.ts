@@ -54,3 +54,57 @@ for (const width of [375, 1280]) {
     } finally { await browser.close(); }
   });
 }
+
+test("dois blocos preservam associação, eventos, limites, diagnóstico e recuperação", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    const requests: string[] = [];
+    page.on("request", request => requests.push(request.url()));
+    const source = `
+      field priceInput: number = { label: "Price", value: 2, tip: "Per unit" };
+      field other: text = { label: "<b>Other</b>" };
+      field total: number = { label: "Total", readonly: true, value: 0 };
+      on.init(() => { total = priceInput * 3; });
+      on.change([priceInput], () => {
+        if (priceInput < 0) { for (let i: number = 0; i < 4; i++) {} }
+        total = priceInput * 3;
+        notify.success(total);
+      });
+      on.error((error) => { notify.error(error.code); });
+      on.submit((event) => { event.preventDefault(); notify.info(total); });`;
+    await page.setContent(('<script type="text/x-sitemath">' + source + '</script>').repeat(2));
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    await page.evaluate(() => {
+      const api = (window as unknown as { SiteMath: typeof import("../src/sitemath") }).SiteMath;
+      api.mount(document, {
+        maxIterations: 3,
+        onNotify: notice => { document.body.dataset.trace = (document.body.dataset.trace ?? "") + notice.level + "/" + notice.message + " "; }
+      });
+    });
+    const forms = page.locator("form");
+    await expect(forms).toHaveCount(2);
+    for (const form of [forms.first(), forms.last()]) {
+      await expect(form.getByLabel("Total")).toHaveValue("6");
+      await expect(form.getByLabel("Price")).toHaveAccessibleDescription("Per unit");
+      await expect(form.locator("b")).toHaveCount(0);
+    }
+    const other = forms.last().getByLabel("<b>Other</b>");
+    await other.fill("x");
+    await other.blur();
+    const price = forms.last().getByLabel("Price");
+    await price.fill("-1");
+    await price.blur();
+    await expect(forms.last().getByRole("alert")).not.toBeEmpty();
+    await expect(price).toHaveValue("-1");
+    await expect(forms.first().getByRole("alert")).toBeEmpty();
+    await price.fill("7");
+    await price.blur();
+    await expect(forms.last().getByLabel("Total")).toHaveValue("21");
+    await expect(forms.first().getByLabel("Total")).toHaveValue("6");
+    await expect(forms.last().getByRole("alert")).toBeEmpty();
+    expect(await forms.last().evaluate(form => form.dispatchEvent(new Event("submit", { cancelable: true })))).toBe(false);
+    await expect(page.locator("body")).toHaveAttribute("data-trace", "error/ITERATION_LIMIT success/21 info/21 ");
+    expect(requests).toEqual([url + "/sitemath.js"]);
+  } finally { await browser.close(); }
+});
