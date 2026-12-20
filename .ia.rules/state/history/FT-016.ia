@@ -1,0 +1,8 @@
+FT-016|nome=Contrato de qualidade e publicação|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:06-03:00|autorizacao=humana|conclusao=2026-12-20T22:28:33.570Z
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-010 e Axiotrel/agents.md#20
+plano=1/2 Equalizar testes, site, portal, demo e distribuição. 2/2 validar e registrar evidências antes de integrar.
+aceite=§§22–23 cobrem os 14 critérios e a ordem de publicação.
+resultado=RCF §§22–23 em três idiomas. Contrato da suíte, site, portal, demo e publicação. Aviso no README sobre release:publish.
+verificacoes=Cinco vínculos das FTs 017–019. check e validate:package aprovados em Node 24.24.0. agent:doctor rejeita a rota de release já existente em f3c0b51.
+pendencias=Validação do desenvolvedor e nova autorização. Corrigir a delegação em FT-019 e repetir agent:doctor antes da publicação.

@@ -6,6 +6,8 @@ SiteMath es una biblioteca TypeScript para crear formularios y cálculos en el n
 
 El [RCF](RCF.es.md) define el contrato del lenguaje. [AGENTS.md](../AGENTS.md) rige la operación de la IA y [handoff.md](../handoff.md) resume el trabajo en curso. El entorno de ejecución v0.1 se distribuye como UMD/CommonJS sin dependencias de producción.
 
+El RCF §§19–23 especifica la migración a DSLens y FormulaKit, dos motores de navegador, extensiones, demo y portal versionado. Estas funciones están pendientes de implementación. La distribución actual aún usa el analizador local.
+
 ## Primeros pasos
 
 Incluya `dist/sitemath.js` y declare un bloque con lenguaje exacto `sitemath` en Markdown, o un elemento HTML `script[type="text/x-sitemath"]`. El entorno de ejecución se inicia con `SiteMath.mount(document)`.
@@ -63,12 +65,13 @@ Use Node.js 24 o superior e instale las dependencias con `npm ci`. El código de
 - `npm run test:targets:jekyll`
 - `npm run test:targets`
 - `npm run validate:package`
-- `npm run release:publish 1.2.3`
 - `npm run agent:setup`
 - `npm run update:agents -- check` comprueba la versión de la gobernanza. `npm run update:agents` aplica la actualización y publica el commit en la rama actual.
 - `npm run agent:doctor`
 - `npm run agent:handoff`
 - `npm run agent:status`
+
+> Publicación bloqueada. No ejecute `release:publish` mientras `npm run agent:doctor` indique que el alias no delega en el flujo oficial `release`.
 
 El desarrollo se realiza en `dev`. El comando de lanzamiento crea el único activador predeterminado `release`. El flujo de trabajo valida, publica el tarball en NPM y solo después crea la GitHub Release. Los lanzamientos automatizados usan Trusted Publishing con OIDC sin `NPM_TOKEN`. Un responsable autenticado publica el primer paquete localmente con `npm publish --access public`. npm puede abrir el navegador para completar la autenticación por clave pública. El manifiesto fija el registro NPM público y el acceso `public`. Después del éxito confirmado en el registro, el paquete se vincula al repositorio y al flujo de trabajo `release.yml` en NPM.
 

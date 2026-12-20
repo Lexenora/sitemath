@@ -1,5 +1,6 @@
-FT-012|nome=Contrato das extensões e da norma futura|escopo=Normativo|tipo=implementacao_normativa|status=em_andamento|criado_em=2026-12-20T19:20:02-03:00|autorizacao=humana
+FT-012|nome=Contrato das extensões e da norma futura|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:02-03:00|autorizacao=humana|conclusao=2026-12-20T22:28:33.570Z|validacao=pendente_desenvolvedor
 origem=TODO:68–1415 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
-dependencia=FT-010
-plano=1/2 Definir isolamento, descoberta, hooks e condições da norma. 2/2 validar e registrar evidências antes de integrar.
-aceite=§§20–21 preservam critérios das duas origens sem antecipar a norma externa.
+resultado=RCF §§20–21 em três idiomas. Extensões facultativas, associação, limite de hooks e condições da norma externa.
+verificacoes=Oito vínculos da FT-013, dois da FT-014 e um da FT-015. Original conferido contra o blob do plano a4b391b.
+pendencias=Validação do desenvolvedor e nova autorização. FT-014 somente após FT-013 estável.
+historico=.ia.rules/state/history/FT-012.ia|sha256=536be3330356b35e307e65daf628e99d23024b04be635619c8fa9688be36eb8f

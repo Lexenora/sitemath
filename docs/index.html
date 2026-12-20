@@ -34,6 +34,7 @@
 <h1>SiteMath</h1>
 <p>SiteMath is a TypeScript library for building forms and calculations in the browser. A content management system can detect valid blocks at build time and load the runtime only on pages that need it. The content stays readable even if the runtime fails.</p>
 <p>The <a href="rcf.html">RCF</a> defines the language contract. <a href="https://github.com/jcempro/sitemath/blob/main/AGENTS.md">AGENTS.md</a> governs AI operations and <a href="https://github.com/jcempro/sitemath/blob/main/handoff.md">handoff.md</a> summarizes work in progress. The v0.1 runtime ships as UMD/CommonJS with no production dependencies.</p>
+<p>RCF §§19–23 specify the migration to DSLens and FormulaKit, two browser engines, extensions, a demo and a versioned portal. These features await implementation. The current distribution still uses the local parser.</p>
 <span id="primeiros-passos"></span><h2 id="getting-started">Getting started</h2>
 <p>Include <code>dist/sitemath.js</code> and declare a Markdown block with the exact language <code>sitemath</code> or an HTML <code>script[type=&quot;text/x-sitemath&quot;]</code> element. Start the runtime with <code>SiteMath.mount(document)</code>.</p>
 <pre><code class="language-sitemath">field nome: text = { label: &quot;Nome&quot;, placeholder: &quot;Informe o nome&quot; };
@@ -74,13 +75,15 @@ if (result.valid &gt; 0) includeRuntime();
 <li><code>npm run test:targets:jekyll</code></li>
 <li><code>npm run test:targets</code></li>
 <li><code>npm run validate:package</code></li>
-<li><code>npm run release:publish 1.2.3</code></li>
 <li><code>npm run agent:setup</code></li>
 <li><code>npm run update:agents -- check</code> checks the governance version. <code>npm run update:agents</code> applies the update and pushes the commit to the current branch.</li>
 <li><code>npm run agent:doctor</code></li>
 <li><code>npm run agent:handoff</code></li>
 <li><code>npm run agent:status</code></li>
 </ul>
+<blockquote>
+<p>Publishing is blocked. Do not run <code>release:publish</code> while <code>npm run agent:doctor</code> reports that the alias fails to delegate to the official <code>release</code> workflow.</p>
+</blockquote>
 <p>Development takes place on <code>dev</code>. The release command creates the sole standard trigger, <code>release</code>. The workflow validates and publishes the tarball to NPM before creating the GitHub Release. Automated releases use Trusted Publishing via OIDC without <code>NPM_TOKEN</code>. An authenticated maintainer publishes the initial package locally with <code>npm publish --access public</code>. The npm client may open a browser to complete public key authentication. The manifest specifies the public NPM registry and <code>public</code> access. Once the registry confirms publication, link the package to the repository and the <code>release.yml</code> workflow on NPM.</p>
 <h2 id="development-matrix">Development matrix</h2>
 <p>The fixtures in <code>tests/targets/</code> test <code>dist/sitemath.js</code> in static HTML, Vite JavaScript, Vite TypeScript, Vite React, Vite Preact and Jekyll with Markdown. Each target has a page declaring SiteMath and a control page without a declaration. Vite, TypeScript, React, Preact and their plugins stay in <code>devDependencies</code>. Jekyll and gems compatible with the local Ruby version belong only in the fixture’s <code>Gemfile</code>.</p>

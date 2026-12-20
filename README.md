@@ -6,6 +6,8 @@ SiteMath é uma biblioteca TypeScript para criar formulários e cálculos no nav
 
 O [RCF](RCF.md) define o contrato da linguagem. [AGENTS.md](AGENTS.md) rege a operação da IA e [handoff.md](handoff.md) resume o trabalho em andamento. O runtime v0.1 é distribuído como UMD/CommonJS, sem dependências de produção.
 
+O RCF §§19–23 especifica a migração para DSLens e FormulaKit, dois motores de navegador, extensões, demo e portal versionado. Esses recursos aguardam implementação. A distribuição atual ainda usa o parser local.
+
 ## Primeiros passos
 
 Inclua `dist/sitemath.js` e declare um bloco com linguagem exata `sitemath` no Markdown, ou um elemento HTML `script[type="text/x-sitemath"]`. O runtime é iniciado por `SiteMath.mount(document)`.
@@ -63,12 +65,13 @@ Use Node.js 24 ou superior e instale as dependências com `npm ci`. Produto, aut
 - `npm run test:targets:jekyll`
 - `npm run test:targets`
 - `npm run validate:package`
-- `npm run release:publish 1.2.3`
 - `npm run agent:setup`
 - `npm run update:agents -- check` verifica a versão da governança. `npm run update:agents` aplica a atualização e publica o commit na branch atual.
 - `npm run agent:doctor`
 - `npm run agent:handoff`
 - `npm run agent:status`
+
+> Publicação bloqueada. Não execute `release:publish` enquanto `npm run agent:doctor` indicar que o alias não delega ao fluxo oficial `release`.
 
 O desenvolvimento ocorre em `dev`. O comando de release cria o único gatilho padrão `release`. O workflow valida, publica o tarball no NPM e somente depois cria a GitHub Release. As releases automatizadas usam Trusted Publishing OIDC e não usam `NPM_TOKEN`. O primeiro bootstrap é publicado localmente por mantenedor autenticado com `npm publish --access public`. O npm pode abrir o navegador para concluir a autenticação por chave pública. O manifesto fixa o registro NPM público e o acesso `public`. Depois do êxito confirmado no registro, o pacote é vinculado ao repositório e ao workflow `release.yml` no NPM.
 

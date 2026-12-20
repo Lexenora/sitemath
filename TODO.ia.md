@@ -65,6 +65,6 @@ TO-DOs integralmente concluídas DEVEM ser removidas, mantendo o arquivo limpo.
 Este marcador encerra a seção de governança e inicia exclusivamente as TO-DOs operacionais. Todo item de topo abaixo dele está sujeito integralmente ao RCF acima.
 
 ---
-📌 Dependências pré-aprovadas e extensões controladas · FT-012/request.md · FT-012, FT-013
+📜 Dependências pré-aprovadas e extensões controladas · FT-012/request.md · FT-012, FT-013
 
-📌 Norma externa após estabilização das extensões · FT-014/request.md · FT-012, FT-014, FT-015
+📜 Norma externa após estabilização das extensões · FT-014/request.md · FT-012, FT-014, FT-015

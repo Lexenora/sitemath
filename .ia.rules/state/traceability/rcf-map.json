@@ -459,6 +459,317 @@
       "sentenceSha256": "2d7d46f62475935fbb9e11b7af0416a273910012435e1067eb94392394566516",
       "state": "synchronized",
       "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "package.json",
+        "src/sitemath.ts",
+        "vite.library.config.ts"
+      ],
+      "commit": "",
+      "ft": "FT-011",
+      "id": "ff5d8dde048b556976c0fe74",
+      "line": 117,
+      "rcf": "RCF.md",
+      "sentenceSha256": "8431673469640f882315a2b3023047a991c092f62f8649b708f1c70cb8b782d5",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "package.json",
+        "src/sitemath.ts",
+        "vite.library.config.ts"
+      ],
+      "commit": "",
+      "ft": "FT-011",
+      "id": "f9563b01d216bc78d6497bc9",
+      "line": 119,
+      "rcf": "RCF.md",
+      "sentenceSha256": "ab01a8c3d957bec1919eb9bf74133286a554341562b50ee5fee12121e41220d3",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "package.json",
+        "src/sitemath.ts",
+        "vite.library.config.ts"
+      ],
+      "commit": "",
+      "ft": "FT-011",
+      "id": "95663a1586f676a9e11bfd2c",
+      "line": 121,
+      "rcf": "RCF.md",
+      "sentenceSha256": "e49f8f44f724f799dde9c8739b8ae56ef8580559e536519df05ac2cfcb14da21",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "package.json",
+        "src/sitemath.ts",
+        "vite.library.config.ts"
+      ],
+      "commit": "",
+      "ft": "FT-011",
+      "id": "f2c0990a5555c42a308ddc17",
+      "line": 123,
+      "rcf": "RCF.md",
+      "sentenceSha256": "c81eb422b69cad5ffd2ef209b07d7f73d8cb4374ba71c27ca238d0321c0675e7",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "package.json",
+        "src/sitemath.ts",
+        "vite.library.config.ts"
+      ],
+      "commit": "",
+      "ft": "FT-011",
+      "id": "a4bcfd7e46c2bc4de45efeb0",
+      "line": 125,
+      "rcf": "RCF.md",
+      "sentenceSha256": "769d340df2e2785587434a2524942ec506a697cfdd955279dd8d3dfab672605d",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "package.json",
+        "src/sitemath.ts",
+        "vite.library.config.ts"
+      ],
+      "commit": "",
+      "ft": "FT-011",
+      "id": "c6f51119f4b24d66e4091b97",
+      "line": 127,
+      "rcf": "RCF.md",
+      "sentenceSha256": "4c3492644601d3487beea7625f2f9a6bcfdeedead7cdc33c9ef355987cef1c4a",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "5264c3e577cea77b4d654ff7",
+      "line": 131,
+      "rcf": "RCF.md",
+      "sentenceSha256": "70c701fd2684a429b775218942fbad9f5dc3d8de1b90adcdcf427487a43ec51a",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "6fe1378fdd59fce4ce95e829",
+      "line": 133,
+      "rcf": "RCF.md",
+      "sentenceSha256": "04b5468ca14beaac76ba27b99f423e395ba0b177259e2464a9ccf65db6022299",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "313677898e6159087699f7df",
+      "line": 135,
+      "rcf": "RCF.md",
+      "sentenceSha256": "f45ea75e24b7bff90df00828bc0103a854a4267544e71647671711b3c839a365",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "13f555bc204abae1389af592",
+      "line": 137,
+      "rcf": "RCF.md",
+      "sentenceSha256": "7427b556b51fe3ffd741d08bc416f7cde784fd0daacd4cb555be0200976ea9ef",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "306a6499cbad15c4e5916fb7",
+      "line": 139,
+      "rcf": "RCF.md",
+      "sentenceSha256": "407989ca5c8a30d784a2a9c4944191659de8fd03018d83db7b1279e3ada9ad33",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "5bcfeb46efbd4773085c9cf6",
+      "line": 141,
+      "rcf": "RCF.md",
+      "sentenceSha256": "31e9eaabbcbd4e1a1b8b184f40664689e7952ece4a3f6dd287d03c957bf6d9e6",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "19c1df20281beaddd6ae987e",
+      "line": 143,
+      "rcf": "RCF.md",
+      "sentenceSha256": "f6e3c3d43c5fc89fa3be869af40bb711e6885a62b6c7a76034b2a6e3e6274a8f",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "src/sitemath.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "c6a7c2b393f93bb11529921d",
+      "line": 145,
+      "rcf": "RCF.md",
+      "sentenceSha256": "b6e36c84bdcbc654834cc6ad66a9aefcc4cae7e91c7ba63b0de0b0ce86c4f00a",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "DSL-INTEGRATION-COMPLIANCE.md"
+      ],
+      "commit": "",
+      "ft": "FT-014",
+      "id": "3accaa467eb9e916807d6a1b",
+      "line": 149,
+      "rcf": "RCF.md",
+      "sentenceSha256": "12911c3dcf1afbeab20d2964020265ed94abea180a3e87e2845c1ff149e39be4",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "DSL-INTEGRATION-COMPLIANCE.md"
+      ],
+      "commit": "",
+      "ft": "FT-014",
+      "id": "0843eb357a7bfa93469bad61",
+      "line": 151,
+      "rcf": "RCF.md",
+      "sentenceSha256": "b7b249d3d8b9dcc94af8fc4ddbae4086fcb4cc4d6e3bac16a88e9666e0b4fee4",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "tests/compliance.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-015",
+      "id": "2d49ddec07c2200af6b7f8e0",
+      "line": 153,
+      "rcf": "RCF.md",
+      "sentenceSha256": "fc4247f09c0accf6a126c2aa043715506b8e9c729f014ad3aa7cf8e90e5ec510",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "package.json",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-017",
+      "id": "a0c978e46225e68a531e8a84",
+      "line": 157,
+      "rcf": "RCF.md",
+      "sentenceSha256": "494882c2739a1d069ec682404ae9297cce42fb5256b26960f899be2252058770",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "docs/index.html",
+        "scripts/documentation.ts"
+      ],
+      "commit": "",
+      "ft": "FT-018",
+      "id": "2b934722b5eda591bb2c261d",
+      "line": 159,
+      "rcf": "RCF.md",
+      "sentenceSha256": "26f0ec3c91edf4354599e35cebefa49100f7f5c567f7ffa697fbe7f6c187af38",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "docs/index.html",
+        "scripts/documentation.ts"
+      ],
+      "commit": "",
+      "ft": "FT-018",
+      "id": "d483b6b1cb5af099c3b6c1f1",
+      "line": 161,
+      "rcf": "RCF.md",
+      "sentenceSha256": "9f49834a07907d850fd1f0342e9a95dac1af3fe0a6620304185c95492f411d5c",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "docs/index.html",
+        "scripts/documentation.ts"
+      ],
+      "commit": "",
+      "ft": "FT-018",
+      "id": "05e7bba7402fcd3c781c5b73",
+      "line": 163,
+      "rcf": "RCF.md",
+      "sentenceSha256": "058e7357a6e007fadc4c62e8a01bd63f9fb01bb16bf64841c1196431c07f347b",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        ".github/workflows/release.yml",
+        "scripts/release-publish.ts"
+      ],
+      "commit": "",
+      "ft": "FT-019",
+      "id": "9aa26c4827443aeb6e78f6e5",
+      "line": 167,
+      "rcf": "RCF.md",
+      "sentenceSha256": "50de04d6eda549cd717a1045dc4975e225d5a175400ed32cd63ab73a6d3c4526",
+      "state": "pending",
+      "syncCommit": ""
     }
   ]
 }

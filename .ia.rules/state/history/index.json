@@ -7,6 +7,27 @@
       "path": ".ia.rules/state/history/FT-006.ia",
       "sha256": "272ebcfe5de90645162272405d4f6a1b5ff75d7c82b8947c944f2ed482dcc24a",
       "state": "pendente-validacao"
+    },
+    {
+      "id": "FT-010",
+      "name": "Contrato das dependências e dos dois motores",
+      "path": ".ia.rules/state/history/FT-010.ia",
+      "sha256": "4c17fce53beaa08a038ed59ed62f37d565a1e4703d359750916799ed53949c47",
+      "state": "pendente-validacao"
+    },
+    {
+      "id": "FT-012",
+      "name": "Contrato das extensões e da norma futura",
+      "path": ".ia.rules/state/history/FT-012.ia",
+      "sha256": "536be3330356b35e307e65daf628e99d23024b04be635619c8fa9688be36eb8f",
+      "state": "pendente-validacao"
+    },
+    {
+      "id": "FT-016",
+      "name": "Contrato de qualidade e publicação",
+      "path": ".ia.rules/state/history/FT-016.ia",
+      "sha256": "a2e54365f4393925569815db26ec83166d8e2025986549fb4392a1428d64d766",
+      "state": "pendente-validacao"
     }
   ]
 }
