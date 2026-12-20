@@ -478,16 +478,16 @@
     {
       "artifacts": [
         "package.json",
-        "src/sitemath.ts",
         "scripts/release.ts",
+        "src/sitemath.ts",
         "tests/runtime.test.ts"
       ],
       "commit": "",
       "ft": "FT-011",
-      "id": "f9563b01d216bc78d6497bc9",
+      "id": "ab6e6d8b9f896eb93a87b697",
       "line": 119,
       "rcf": "RCF.md",
-      "sentenceSha256": "ab01a8c3d957bec1919eb9bf74133286a554341562b50ee5fee12121e41220d3",
+      "sentenceSha256": "c33cf45724088e155eb1e21f00ab6d5de8f620717b216668671a126f25a3cf66",
       "state": "pending",
       "syncCommit": ""
     },
@@ -530,10 +530,10 @@
       ],
       "commit": "",
       "ft": "FT-011",
-      "id": "a4bcfd7e46c2bc4de45efeb0",
+      "id": "b02b106c700221ac3914d290",
       "line": 125,
       "rcf": "RCF.md",
-      "sentenceSha256": "769d340df2e2785587434a2524942ec506a697cfdd955279dd8d3dfab672605d",
+      "sentenceSha256": "e533e53c44df83d50352c57f4191bb1e148eb3e7f3d6e3e92d28edc6b97bc500",
       "state": "pending",
       "syncCommit": ""
     },
@@ -559,10 +559,10 @@
       ],
       "commit": "",
       "ft": "FT-013",
-      "id": "5264c3e577cea77b4d654ff7",
+      "id": "9f835538200ce9e542293718",
       "line": 131,
       "rcf": "RCF.md",
-      "sentenceSha256": "70c701fd2684a429b775218942fbad9f5dc3d8de1b90adcdcf427487a43ec51a",
+      "sentenceSha256": "965db970fe5aeabf76d7fe4eb2670a83c8304188395cd12147d743c322341054",
       "state": "pending",
       "syncCommit": ""
     },
@@ -708,6 +708,7 @@
         "package.json",
         "tests/sitemath.test.ts",
         "tests/runtime.test.ts",
+        "tests/detection.test.ts",
         "tests/fixtures/proveniencia.md",
         "tests/site.test.ts",
         ".github/workflows/pages.yml",

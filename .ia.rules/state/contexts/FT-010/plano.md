@@ -1,5 +1,6 @@
 # SiteMath · plano integrado de 20/12/2026
 
+O [adendo 05](../../requests/FT-010/adendo-05.md) do desenvolvedor neste chat, 20/12/2026, SHA-256 e72c413e8917e05c6aa7e15c4d6d16bf7e89fb5e8c314f92a95c0c9cdb101ecd, confirma a exclusividade da gramática do seletor no DSLens. Aplicação conjunta nos §§19–20 e FTs 010–013, 017 e 019.
 ## Retomada e decisão de escopo
 
 Decisão vigente do desenvolvedor em 20/12/2026 neste chat, [adendo 03](../../requests/FT-010/adendo-03.md) SHA-256 7e672f0fd040fdae71849287e06c5298b0a7cf4a6111202abd6584664107c842 e [adendo 04](../../requests/FT-010/adendo-04.md) SHA-256 d8fce780a8f39b31007d6e04a15e5a973aa9c31c84f7673c06d962ae09cad918. Substitui a atribuição da gramática completa ao DSLens na #2.1–3 e no plano original. Preserva a proibição de duplicar os seletores e o cálculo das bibliotecas. O SiteMath é a fonte única da linguagem dos formulários. A analogia com querySelector refere-se à seleção, sem acesso ao DOM pelo DSLens.

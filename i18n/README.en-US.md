@@ -8,7 +8,7 @@ SiteMath is a TypeScript library for building forms and calculations in the brow
 
 The [RCF](RCF.en-US.md) defines the language contract. [AGENTS.md](../AGENTS.md) governs AI operations and [handoff.md](../handoff.md) summarizes work in progress. The UMD/CommonJS bundle includes the required production modules.
 
-In this revision, FormulaKit provides calculations and DSLens reads configuration data. The local parser remains until DSLens supports the SiteMath grammar. Rust/WASM and extensions are pending.
+SiteMath parses the form language. DSLens interprets data selectors and FormulaKit provides calculations. See §19 for distribution requirements for both engines.
 
 ## Getting started
 

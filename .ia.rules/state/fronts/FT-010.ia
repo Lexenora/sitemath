@@ -1,6 +1,6 @@
 FT-010|nome=Contrato das dependências e dos dois motores|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:00-03:00|autorizacao=humana|conclusao=2026-12-20T22:28:33.570Z|validacao=pendente_desenvolvedor
 origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
-resultado=RCF §19 em três idiomas. DSLens como fonte exclusiva, FormulaKit obrigatório e dois motores de navegador, sem atestar disponibilidade.
+resultado=RCF §19 em três idiomas. Conforme adendos 03–05, SiteMath rege formulários e DSLens é fonte exclusiva dos seletores, FormulaKit obrigatório e dois motores de navegador, sem atestar disponibilidade.
 verificacoes=Sondas locais com DSLens 0.1.1 e FormulaKit 0.1.0, seis vínculos pendentes na FT-011. Plano a4b391b.
-pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. Falta perfil oficial da gramática SiteMath no DSLens.
+pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. Escopos conciliados nos adendos 03–05.
 historico=.ia.rules/state/history/FT-010.ia|sha256=4c17fce53beaa08a038ed59ed62f37d565a1e4703d359750916799ed53949c47

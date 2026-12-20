@@ -4,4 +4,4 @@ dependencia=FT-016 e autorização humana posterior à norma
 plano=1/2 Criar corpus independente, corrigir limites e integrar Actions. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 1–6 e 13, incluindo controles negativos e badge da execução real.
 resultado=53a2e6c, 0f48cdd, d39672e e 0616363. Fixtures, simulações, limites, controle de dependências, CI e navegador. Ver contextos da FT-010.
-pendencias=Revisar o resultado da unidade Localworker de detecção, completar cobertura de motores, extensões e integrações dependentes.
+pendencias=Revisão e testes de detecção registrados em f190a30 e d61ff93. Completar cobertura de motores, extensões e integrações dependentes.

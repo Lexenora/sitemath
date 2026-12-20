@@ -37,18 +37,18 @@ pendencias=Aceite do desenvolvedor.
 
 FT-010|nome=Contrato das dependências e dos dois motores|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:00-03:00|autorizacao=humana|conclusao=2026-12-20T22:28:33.570Z|validacao=pendente_desenvolvedor
 origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
-resultado=RCF §19 em três idiomas. DSLens como fonte exclusiva, FormulaKit obrigatório e dois motores de navegador, sem atestar disponibilidade.
+resultado=RCF §19 em três idiomas. Conforme adendos 03–05, SiteMath rege formulários e DSLens é fonte exclusiva dos seletores, FormulaKit obrigatório e dois motores de navegador, sem atestar disponibilidade.
 verificacoes=Sondas locais com DSLens 0.1.1 e FormulaKit 0.1.0, seis vínculos pendentes na FT-011. Plano a4b391b.
-pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. Falta perfil oficial da gramática SiteMath no DSLens.
+pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. Escopos conciliados nos adendos 03–05.
 historico=.ia.rules/state/history/FT-010.ia|sha256=4c17fce53beaa08a038ed59ed62f37d565a1e4703d359750916799ed53949c47
 
 FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:01-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
-dependencia=FT-010, FT-017 e parser oficial compatível e autorização humana posterior à norma
+dependencia=FT-010, FT-017 e parser SiteMath compartilhado e autorização humana posterior à norma
 plano=1/2 Fixar artefatos, substituir sobreposições e comparar os motores. 2/2 validar e registrar evidências antes de integrar.
 aceite=11 critérios da Issue, incluindo execução real em navegador sem fallback entre motores.
 resultado=53a2e6c e d39672e. FormulaKit 0.1.0 e DSLens 0.1.1 fixados. Inventário de origem, licença e integridade. Adaptador numérico e configuração em TS.
-pendencias=O DSLens rejeita field, on.init e import. Falta perfil oficial, substituição integral do parser, Rust/WASM e paridade. Distribuição bloqueada pelo §19.
+pendencias=Verificar select delegado ao DSLens, Rust/WASM e paridade. Distribuição bloqueada pelo §19.
 
 FT-012|nome=Contrato das extensões e da norma futura|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:02-03:00|autorizacao=humana|conclusao=2026-12-20T22:28:33.570Z|validacao=pendente_desenvolvedor
 origem=TODO:68–1415 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
@@ -63,7 +63,7 @@ dependencia=FT-012, FT-011, FT-017 e autorização humana posterior à norma
 plano=1/2 Integrar manifestos, descoberta, hooks, fluxos e descarte. 2/2 validar e registrar evidências antes de integrar.
 aceite=Cada caso das linhas 464–501 validado nos dois motores, com medição do bundle.
 resultado=A revisão técnica da FT-010 preserva os casos de aceitação desta frente.
-pendencias=Aguardar o perfil DSLens e a paridade da FT-011 para integrar declarações e hooks, depois estabilizar o contrato antes da FT-014.
+pendencias=Aguardar a paridade da FT-011 para integrar declarações e hooks, depois estabilizar o contrato antes da FT-014.
 
 FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=pendente|criado_em=2026-12-20T19:20:04-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
@@ -90,7 +90,7 @@ dependencia=FT-016 e autorização humana posterior à norma
 plano=1/2 Criar corpus independente, corrigir limites e integrar Actions. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 1–6 e 13, incluindo controles negativos e badge da execução real.
 resultado=53a2e6c, 0f48cdd, d39672e e 0616363. Fixtures, simulações, limites, controle de dependências, CI e navegador. Ver contextos da FT-010.
-pendencias=Revisar o resultado da unidade Localworker de detecção, completar cobertura de motores, extensões e integrações dependentes.
+pendencias=Revisão e testes de detecção registrados em f190a30 e d61ff93. Completar cobertura de motores, extensões e integrações dependentes.
 
 FT-018|nome=Site, portal e demo|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:08-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
@@ -106,4 +106,4 @@ dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização
 plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 8, 12 e 14. Conferir npm, tag, assets e Pages a cada incremento e todas as FTs antes da minor.
 resultado=53a2e6c, 0f48cdd e d39672e. Rotas oficiais conferidas pelo doctor, hooks, simulações, fluxo de CI e ZIP local.
-pendencias=Perfil DSLens ausente e Axiotrel/agents.md#23. Pendente verificar OIDC e concluir publicação por recurso, URLs, anexos e versão final.
+pendencias=Paridade dos motores e Axiotrel/agents.md#23. Pendente verificar OIDC e concluir publicação por recurso, URLs, anexos e versão final.

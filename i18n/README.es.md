@@ -8,7 +8,7 @@ SiteMath es una biblioteca TypeScript para crear formularios y cálculos en el n
 
 El [RCF](RCF.es.md) define el contrato del lenguaje. [AGENTS.md](../AGENTS.md) rige la operación de la IA y [handoff.md](../handoff.md) resume el trabajo en curso. El paquete UMD/CommonJS incorpora los módulos de producción necesarios.
 
-En esta revisión FormulaKit realiza los cálculos y DSLens lee la configuración de datos. El analizador local se mantiene hasta que DSLens admita la gramática SiteMath. Rust/WASM y extensiones están pendientes.
+SiteMath analiza el lenguaje de formularios. DSLens interpreta los selectores de datos y FormulaKit proporciona los cálculos. Consulte el §19 para los requisitos de distribución de ambos motores.
 
 ## Primeros pasos
 
