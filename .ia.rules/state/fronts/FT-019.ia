@@ -1,0 +1,5 @@
+FT-019|nome=Integração de release e publish|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:09-03:00|autorizacao=pendente
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização humana posterior à norma
+plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.
+aceite=Critérios 8, 12 e 14. Conferir npm, tag, assets e Pages a cada incremento e todas as FTs antes da minor.

@@ -34,3 +34,63 @@ evidencia=FT-004 separa a permissão OIDC de 4e995a8 (§15), publishConfig de a5
 limite=§4 aponta ao orçamento de iterações e padrão 500. A precedência declarada em a080cf4:package.json e a rejeição de valores inválidos não estão integralmente demonstradas em src/sitemath.ts. Esta reconciliação não atesta conformidade funcional nem altera o runtime.
 verificacoes=25 linhas detectadas por agent:rcf:trace e 7 itens adicionais sem verbo modal (§8 eventos e instruções, §16 arquitetura) conferidos por ID, SHA-256, linha, ancestralidade e diff de cada artefato. Testes negativos de ausência, artefato incorreto e digest inválido. Comparação exata contra b409fcf desconta apenas as novas assinaturas. Quatro testes de documentação aprovados.
 pendencias=Aceite do desenvolvedor.
+
+FT-010|nome=Contrato das dependências e dos dois motores|escopo=Normativo|tipo=implementacao_normativa|status=em_andamento|criado_em=2026-12-20T19:20:00-03:00|autorizacao=humana
+origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=RCF §§7–12 e bibliotecas verificadas
+plano=1/2 Definir substituição, compatibilidade e distribuição. 2/2 validar e registrar evidências antes de integrar.
+aceite=§19 cobre os 11 critérios e explicita o bloqueio do parser.
+
+FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:01-03:00|autorizacao=pendente
+origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-010, FT-017 e parser oficial compatível e autorização humana posterior à norma
+plano=1/2 Fixar artefatos, substituir sobreposições e comparar os motores. 2/2 validar e registrar evidências antes de integrar.
+aceite=11 critérios da Issue, incluindo execução real em navegador sem fallback entre motores.
+
+FT-012|nome=Contrato das extensões e da norma futura|escopo=Normativo|tipo=implementacao_normativa|status=em_andamento|criado_em=2026-12-20T19:20:02-03:00|autorizacao=humana
+origem=TODO:68–1415 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-010
+plano=1/2 Definir isolamento, descoberta, hooks e condições da norma. 2/2 validar e registrar evidências antes de integrar.
+aceite=§§20–21 preservam critérios das duas origens sem antecipar a norma externa.
+
+FT-013|nome=Extensibilidade controlada|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:03-03:00|autorizacao=pendente
+origem=TODO:68–501 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-012, FT-011, FT-017 e autorização humana posterior à norma
+plano=1/2 Integrar manifestos, descoberta, hooks, fluxos e descarte. 2/2 validar e registrar evidências antes de integrar.
+aceite=Cada caso das linhas 464–501 validado nos dois motores, com medição do bundle.
+
+FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=pendente|criado_em=2026-12-20T19:20:04-03:00|autorizacao=pendente
+origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-013 estável, testada e documentada
+plano=1/2 Auditar contrato final, publicar a norma versionada, exemplos e links. 2/2 validar e registrar evidências antes de integrar.
+aceite=Critérios das linhas 1383–fim, com validação de referência pela FT-015 para aceite global.
+
+FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:05-03:00|autorizacao=pendente
+origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-014 redigida e autorizada e autorização humana posterior à norma
+plano=1/2 Validar schemas, modelos e integração representativa. 2/2 validar e registrar evidências antes de integrar.
+aceite=Linhas 1248–fim, relatório verificável e regressão de compatibilidade.
+
+FT-016|nome=Contrato de qualidade e publicação|escopo=Normativo|tipo=implementacao_normativa|status=em_andamento|criado_em=2026-12-20T19:20:06-03:00|autorizacao=humana
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-010 e Axiotrel/agents.md#20
+plano=1/2 Equalizar testes, site, portal, demo e distribuição. 2/2 validar e registrar evidências antes de integrar.
+aceite=§§22–23 cobrem os 14 critérios e a ordem de publicação.
+
+FT-017|nome=Regressões, fixtures e CI|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:07-03:00|autorizacao=pendente
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-016 e autorização humana posterior à norma
+plano=1/2 Criar corpus independente, corrigir limites e integrar Actions. 2/2 validar e registrar evidências antes de integrar.
+aceite=Critérios 1–6 e 13, incluindo controles negativos e badge da execução real.
+
+FT-018|nome=Site, portal e demo|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:08-03:00|autorizacao=pendente
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-016, FT-017 para a suíte visual e autorização humana posterior à norma
+plano=1/2 Gerar site, histórico e demo isolada com versões reais. 2/2 validar e registrar evidências antes de integrar.
+aceite=Critérios 7–11 e 13 em navegador, mesma suíte e diagnóstico.
+
+FT-019|nome=Integração de release e publish|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:09-03:00|autorizacao=pendente
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização humana posterior à norma
+plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.
+aceite=Critérios 8, 12 e 14. Conferir npm, tag, assets e Pages a cada incremento e todas as FTs antes da minor.

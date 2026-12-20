@@ -1,0 +1,5 @@
+FT-018|nome=Site, portal e demo|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:08-03:00|autorizacao=pendente
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-016, FT-017 para a suíte visual e autorização humana posterior à norma
+plano=1/2 Gerar site, histórico e demo isolada com versões reais. 2/2 validar e registrar evidências antes de integrar.
+aceite=Critérios 7–11 e 13 em navegador, mesma suíte e diagnóstico.

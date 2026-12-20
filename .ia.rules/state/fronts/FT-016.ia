@@ -1,0 +1,5 @@
+FT-016|nome=Contrato de qualidade e publicação|escopo=Normativo|tipo=implementacao_normativa|status=em_andamento|criado_em=2026-12-20T19:20:06-03:00|autorizacao=humana
+origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-010 e Axiotrel/agents.md#20
+plano=1/2 Equalizar testes, site, portal, demo e distribuição. 2/2 validar e registrar evidências antes de integrar.
+aceite=§§22–23 cobrem os 14 critérios e a ordem de publicação.
