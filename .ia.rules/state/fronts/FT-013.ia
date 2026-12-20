@@ -3,3 +3,5 @@ origem=TODO:68–501 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/stat
 dependencia=FT-012, FT-011, FT-017 e autorização humana posterior à norma
 plano=1/2 Integrar manifestos, descoberta, hooks, fluxos e descarte. 2/2 validar e registrar evidências antes de integrar.
 aceite=Cada caso das linhas 464–501 validado nos dois motores, com medição do bundle.
+resultado=A revisão técnica da FT-010 preserva os casos de aceitação desta frente.
+pendencias=Aguardar o perfil DSLens e a paridade da FT-011 para integrar declarações e hooks, depois estabilizar o contrato antes da FT-014.

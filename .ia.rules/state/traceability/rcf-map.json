@@ -479,7 +479,8 @@
       "artifacts": [
         "package.json",
         "src/sitemath.ts",
-        "vite.library.config.ts"
+        "scripts/release.ts",
+        "tests/runtime.test.ts"
       ],
       "commit": "",
       "ft": "FT-011",
@@ -493,8 +494,9 @@
     {
       "artifacts": [
         "package.json",
-        "src/sitemath.ts",
-        "vite.library.config.ts"
+        "package-lock.json",
+        "scripts/sitemath-build.ts",
+        "tests/runtime.test.ts"
       ],
       "commit": "",
       "ft": "FT-011",
@@ -509,7 +511,7 @@
       "artifacts": [
         "package.json",
         "src/sitemath.ts",
-        "vite.library.config.ts"
+        "tests/runtime.test.ts"
       ],
       "commit": "",
       "ft": "FT-011",
@@ -537,9 +539,9 @@
     },
     {
       "artifacts": [
-        "package.json",
         "src/sitemath.ts",
-        "vite.library.config.ts"
+        "tests/runtime.test.ts",
+        "tests/site.test.ts"
       ],
       "commit": "",
       "ft": "FT-011",
@@ -704,7 +706,12 @@
     {
       "artifacts": [
         "package.json",
-        "tests/sitemath.test.ts"
+        "tests/sitemath.test.ts",
+        "tests/runtime.test.ts",
+        "tests/fixtures/proveniencia.md",
+        "tests/site.test.ts",
+        ".github/workflows/pages.yml",
+        "README.md"
       ],
       "commit": "",
       "ft": "FT-017",
@@ -717,8 +724,12 @@
     },
     {
       "artifacts": [
-        "docs/index.html",
-        "scripts/documentation.ts"
+        "site/main.tsx",
+        "site/style.scss",
+        "site/index.html",
+        "demo/editor.tsx",
+        "scripts/site.ts",
+        "tests/site.test.ts"
       ],
       "commit": "",
       "ft": "FT-018",
@@ -731,8 +742,12 @@
     },
     {
       "artifacts": [
-        "docs/index.html",
-        "scripts/documentation.ts"
+        "demo/frame.html",
+        "demo/frame.ts",
+        "demo/editor.tsx",
+        "demo/suite.tsx",
+        "scripts/preview.ts",
+        "tests/site.test.ts"
       ],
       "commit": "",
       "ft": "FT-018",
@@ -745,8 +760,11 @@
     },
     {
       "artifacts": [
-        "docs/index.html",
-        "scripts/documentation.ts"
+        "config/documentation.json",
+        "scripts/site.ts",
+        "scripts/documentation.ts",
+        "tests/site.test.ts",
+        "docs/index.html"
       ],
       "commit": "",
       "ft": "FT-018",
@@ -760,7 +778,12 @@
     {
       "artifacts": [
         ".github/workflows/release.yml",
-        "scripts/release-publish.ts"
+        ".github/workflows/pages.yml",
+        "scripts/publish.ts",
+        "scripts/release.ts",
+        ".ia.rules/hooks/release.js",
+        ".ia.rules/hooks/publish.js",
+        "tests/runtime.test.ts"
       ],
       "commit": "",
       "ft": "FT-019",
