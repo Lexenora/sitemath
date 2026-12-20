@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/runtime.test.ts", "tests/sitemath.test.ts", "tests/documentation.test.ts", "vite.library.config.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/runtime.test.ts", "tests/detection.test.ts", "tests/sitemath.test.ts", "tests/documentation.test.ts", "vite.library.config.ts"]
 }

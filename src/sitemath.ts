@@ -440,14 +440,35 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: { left: n
 
 /** Converte código SiteMath em uma árvore sintática validada. */
 export function parse(source: string): SiteMathProgram { return new Parser(String(source ?? "")).parse(); }
-function fencedBlocks(markdown: string): string[] { return [...String(markdown ?? "").matchAll(/^```sitemath\s*\n([\s\S]*?)^```\s*$/gmu)].map((match) => match[1] ?? ""); }
+/** Consome também cercas de exemplos para não ativar código contido nelas. */
+function fencedBlocks(markdown: string): string[] {
+  const lines = String(markdown ?? "").split(/\r\n?|\n/u);
+  const blocks: string[] = [];
+  let open: { fence: string; start: number; active: boolean } | undefined;
+  for (const [index, line] of lines.entries()) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/u.exec(line);
+    if (!marker) continue;
+    const [, fence, info] = marker;
+    if (!open) {
+      if (fence[0] === "`" && info.includes("`")) continue;
+      open = { fence, start: index + 1, active: info.trim() === "sitemath" };
+    } else if (fence.startsWith(open.fence) && !info.trim()) {
+      if (open.active) blocks.push(lines.slice(open.start, index).join("\n") + "\n");
+      open = undefined;
+    }
+  }
+  return blocks;
+}
 /** Ignora comentários, conteúdo cru e atributos citados que apenas parecem scripts. */
 function htmlBlocks(html: string): string[] {
   const source = String(html ?? "");
   const blocks: string[] = [];
-  const tags = /<!--[\s\S]*?(?:-->|$)|<([a-z][a-z0-9:-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/giu;
+  let templates = 0;
+  const tags = /<\/template\s*>|<!--[\s\S]*?(?:-->|$)|<([a-z][a-z0-9:-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/giu;
   for (let match; (match = tags.exec(source));) {
+    if (match[0].startsWith("</")) { templates = Math.max(0, templates - 1); continue; }
     const name = match[1]?.toLowerCase();
+    if (name === "template") { templates++; continue; }
     if (!name || !["script", "style", "textarea", "title"].includes(name)) continue;
     const close = new RegExp("</" + name + "\\s*>", "giu");
     close.lastIndex = tags.lastIndex;
@@ -455,7 +476,7 @@ function htmlBlocks(html: string): string[] {
     if (!end) break;
     const start = tags.lastIndex;
     tags.lastIndex = close.lastIndex;
-    if (name !== "script") continue;
+    if (templates || name !== "script") continue;
     const attributes = match[2].matchAll(/\s+([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/gu);
     for (const [, key, quoted, single, bare] of attributes) {
       if (key.toLowerCase() !== "type") continue;
