@@ -39,10 +39,10 @@ FT-010|nome=Contrato das dependências e dos dois motores|escopo=Normativo|tipo=
 origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 resultado=RCF §19 em três idiomas. DSLens como fonte exclusiva, FormulaKit obrigatório e dois motores de navegador, sem atestar disponibilidade.
 verificacoes=Sondas locais com DSLens 0.1.1 e FormulaKit 0.1.0, seis vínculos pendentes na FT-011. Plano a4b391b.
-pendencias=Validação do desenvolvedor e nova autorização. Falta perfil oficial da gramática SiteMath no DSLens.
+pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. Falta perfil oficial da gramática SiteMath no DSLens.
 historico=.ia.rules/state/history/FT-010.ia|sha256=4c17fce53beaa08a038ed59ed62f37d565a1e4703d359750916799ed53949c47
 
-FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:01-03:00|autorizacao=pendente
+FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:01-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-010, FT-017 e parser oficial compatível e autorização humana posterior à norma
 plano=1/2 Fixar artefatos, substituir sobreposições e comparar os motores. 2/2 validar e registrar evidências antes de integrar.
@@ -52,22 +52,22 @@ FT-012|nome=Contrato das extensões e da norma futura|escopo=Normativo|tipo=impl
 origem=TODO:68–1415 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 resultado=RCF §§20–21 em três idiomas. Extensões facultativas, associação, limite de hooks e condições da norma externa.
 verificacoes=Oito vínculos da FT-013, dois da FT-014 e um da FT-015. Original conferido contra o blob do plano a4b391b.
-pendencias=Validação do desenvolvedor e nova autorização. FT-014 somente após FT-013 estável.
+pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. FT-014 somente após FT-013 estável.
 historico=.ia.rules/state/history/FT-012.ia|sha256=536be3330356b35e307e65daf628e99d23024b04be635619c8fa9688be36eb8f
 
-FT-013|nome=Extensibilidade controlada|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:03-03:00|autorizacao=pendente
+FT-013|nome=Extensibilidade controlada|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:03-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=TODO:68–501 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-012, FT-011, FT-017 e autorização humana posterior à norma
 plano=1/2 Integrar manifestos, descoberta, hooks, fluxos e descarte. 2/2 validar e registrar evidências antes de integrar.
 aceite=Cada caso das linhas 464–501 validado nos dois motores, com medição do bundle.
 
-FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=pendente|criado_em=2026-12-20T19:20:04-03:00|autorizacao=pendente
+FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=pendente|criado_em=2026-12-20T19:20:04-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-013 estável, testada e documentada
 plano=1/2 Auditar contrato final, publicar a norma versionada, exemplos e links. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios das linhas 1383–fim, com validação de referência pela FT-015 para aceite global.
 
-FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:05-03:00|autorizacao=pendente
+FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:05-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-014 redigida e autorizada e autorização humana posterior à norma
 plano=1/2 Validar schemas, modelos e integração representativa. 2/2 validar e registrar evidências antes de integrar.
@@ -77,22 +77,22 @@ FT-016|nome=Contrato de qualidade e publicação|escopo=Normativo|tipo=implement
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 resultado=RCF §§22–23 em três idiomas. Contrato da suíte, site, portal, demo e publicação. Aviso no README sobre release:publish.
 verificacoes=Cinco vínculos das FTs 017–019. check e validate:package aprovados em Node 24.24.0. agent:doctor rejeita a rota de release já existente em f3c0b51.
-pendencias=Validação do desenvolvedor e nova autorização. Corrigir a delegação em FT-019 e repetir agent:doctor antes da publicação.
+pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. Corrigir a delegação em FT-019 e repetir agent:doctor antes da publicação.
 historico=.ia.rules/state/history/FT-016.ia|sha256=a2e54365f4393925569815db26ec83166d8e2025986549fb4392a1428d64d766
 
-FT-017|nome=Regressões, fixtures e CI|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:07-03:00|autorizacao=pendente
+FT-017|nome=Regressões, fixtures e CI|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:07-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-016 e autorização humana posterior à norma
 plano=1/2 Criar corpus independente, corrigir limites e integrar Actions. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 1–6 e 13, incluindo controles negativos e badge da execução real.
 
-FT-018|nome=Site, portal e demo|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:08-03:00|autorizacao=pendente
+FT-018|nome=Site, portal e demo|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:08-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-016, FT-017 para a suíte visual e autorização humana posterior à norma
 plano=1/2 Gerar site, histórico e demo isolada com versões reais. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 7–11 e 13 em navegador, mesma suíte e diagnóstico.
 
-FT-019|nome=Integração de release e publish|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:09-03:00|autorizacao=pendente
+FT-019|nome=Integração de release e publish|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:09-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização humana posterior à norma
 plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.

@@ -1,0 +1,1 @@
+Autorizo expressamente a implementação integral das sete FTs restantes conforme o RCF revisado. Prossiga com o Localworker até concluir todos os testes, correções e publicações, respeitando integralmente o pedido original.

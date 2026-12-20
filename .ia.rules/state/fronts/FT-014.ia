@@ -1,4 +1,4 @@
-FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=pendente|criado_em=2026-12-20T19:20:04-03:00|autorizacao=pendente
+FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=pendente|criado_em=2026-12-20T19:20:04-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-013 estável, testada e documentada
 plano=1/2 Auditar contrato final, publicar a norma versionada, exemplos e links. 2/2 validar e registrar evidências antes de integrar.

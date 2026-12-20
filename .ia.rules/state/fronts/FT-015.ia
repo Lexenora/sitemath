@@ -1,4 +1,4 @@
-FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:05-03:00|autorizacao=pendente
+FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:05-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-014 redigida e autorizada e autorização humana posterior à norma
 plano=1/2 Validar schemas, modelos e integração representativa. 2/2 validar e registrar evidências antes de integrar.

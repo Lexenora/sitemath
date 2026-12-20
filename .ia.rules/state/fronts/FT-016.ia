@@ -2,5 +2,5 @@ FT-016|nome=Contrato de qualidade e publicação|escopo=Normativo|tipo=implement
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 resultado=RCF §§22–23 em três idiomas. Contrato da suíte, site, portal, demo e publicação. Aviso no README sobre release:publish.
 verificacoes=Cinco vínculos das FTs 017–019. check e validate:package aprovados em Node 24.24.0. agent:doctor rejeita a rota de release já existente em f3c0b51.
-pendencias=Validação do desenvolvedor e nova autorização. Corrigir a delegação em FT-019 e repetir agent:doctor antes da publicação.
+pendencias=Autorização de código recebida em FT-010/adendo-01.md. Validação do desenvolvedor pendente. Corrigir a delegação em FT-019 e repetir agent:doctor antes da publicação.
 historico=.ia.rules/state/history/FT-016.ia|sha256=a2e54365f4393925569815db26ec83166d8e2025986549fb4392a1428d64d766

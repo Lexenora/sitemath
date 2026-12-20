@@ -1,4 +1,4 @@
-FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=pendente|criado_em=2026-12-20T19:20:01-03:00|autorizacao=pendente
+FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:01-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
 dependencia=FT-010, FT-017 e parser oficial compatível e autorização humana posterior à norma
 plano=1/2 Fixar artefatos, substituir sobreposições e comparar os motores. 2/2 validar e registrar evidências antes de integrar.
