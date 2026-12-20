@@ -32,9 +32,10 @@
 <article>
 <p class="eyebrow">jcem.pro/sitemath · README</p>
 <h1>SiteMath</h1>
+<p><a href="https://github.com/Lexenora/sitemath/actions/workflows/pages.yml?query=branch%3Adev"><img src="https://github.com/Lexenora/sitemath/actions/workflows/pages.yml/badge.svg?branch=dev" alt="SiteMath CI"></a></p>
 <p>SiteMath es una biblioteca TypeScript para crear formularios y cálculos en el navegador. El gestor de contenidos puede detectar bloques válidos durante la compilación y cargar el entorno de ejecución solo en las páginas que lo necesitan. El contenido sigue siendo legible incluso si el entorno falla.</p>
-<p>El <a href="rcf-es.html">RCF</a> define el contrato del lenguaje. <a href="https://github.com/jcempro/sitemath/blob/main/AGENTS.md">AGENTS.md</a> rige la operación de la IA y <a href="https://github.com/jcempro/sitemath/blob/main/handoff.md">handoff.md</a> resume el trabajo en curso. El entorno de ejecución v0.1 se distribuye como UMD/CommonJS sin dependencias de producción.</p>
-<p>El RCF §§19–23 especifica la migración a DSLens y FormulaKit, dos motores de navegador, extensiones, demo y portal versionado. Estas funciones están pendientes de implementación. La distribución actual aún usa el analizador local.</p>
+<p>El <a href="rcf-es.html">RCF</a> define el contrato del lenguaje. <a href="https://github.com/jcempro/sitemath/blob/main/AGENTS.md">AGENTS.md</a> rige la operación de la IA y <a href="https://github.com/jcempro/sitemath/blob/main/handoff.md">handoff.md</a> resume el trabajo en curso. El paquete UMD/CommonJS incorpora los módulos de producción necesarios.</p>
+<p>En esta revisión FormulaKit realiza los cálculos y DSLens lee la configuración de datos. El analizador local se mantiene hasta que DSLens admita la gramática SiteMath. Rust/WASM y extensiones están pendientes.</p>
 <span id="primeiros-passos"></span><h2 id="primeros-pasos">Primeros pasos</h2>
 <p>Incluya <code>dist/sitemath.js</code> y declare un bloque con lenguaje exacto <code>sitemath</code> en Markdown, o un elemento HTML <code>script[type=&quot;text/x-sitemath&quot;]</code>. El entorno de ejecución se inicia con <code>SiteMath.mount(document)</code>.</p>
 <pre><code class="language-sitemath">field nome: text = { label: &quot;Nome&quot;, placeholder: &quot;Informe o nome&quot; };
@@ -81,9 +82,7 @@ if (result.valid &gt; 0) includeRuntime();
 <li><code>npm run agent:handoff</code></li>
 <li><code>npm run agent:status</code></li>
 </ul>
-<blockquote>
-<p>Publicación bloqueada. No ejecute <code>release:publish</code> mientras <code>npm run agent:doctor</code> indique que el alias no delega en el flujo oficial <code>release</code>.</p>
-</blockquote>
+<p><code>npm run release -- 0.0.2 --dry-run</code> inspecciona la siguiente versión sin publicarla. La publicación requiere compatibilidad del orquestador con paquetes consumidores y validación del §19.</p>
 <p>El desarrollo se realiza en <code>dev</code>. El comando de lanzamiento crea el único activador predeterminado <code>release</code>. El flujo de trabajo valida, publica el tarball en NPM y solo después crea la GitHub Release. Los lanzamientos automatizados usan Trusted Publishing con OIDC sin <code>NPM_TOKEN</code>. Un responsable autenticado publica el primer paquete localmente con <code>npm publish --access public</code>. npm puede abrir el navegador para completar la autenticación por clave pública. El manifiesto fija el registro NPM público y el acceso <code>public</code>. Después del éxito confirmado en el registro, el paquete se vincula al repositorio y al flujo de trabajo <code>release.yml</code> en NPM.</p>
 <h2 id="matriz-de-desarrollo">Matriz de desarrollo</h2>
 <p>Los casos de prueba de <code>tests/targets/</code> verifican el artefacto <code>dist/sitemath.js</code> en HTML estático, Vite JavaScript, Vite TypeScript, Vite React, Vite Preact y Jekyll con Markdown. Cada entorno tiene una página que declara SiteMath y una página de control sin declaración. Vite, TypeScript, React, Preact y sus complementos quedan en <code>devDependencies</code>. Jekyll y las gemas compatibles con Ruby local quedan solo en el <code>Gemfile</code> del caso de prueba.</p>

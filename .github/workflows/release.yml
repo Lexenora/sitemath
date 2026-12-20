@@ -42,6 +42,13 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - run: npm ci
+      - name: Preparar e verificar pela cadeia oficial de release
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          node .ia.rules/core/runtime/scripts/repo-tools.js agent:release "$VERSION"
+          node .ia.rules/core/runtime/scripts/repo-tools.js agent:verify
+          test -s ".ia.rules/cache/documentation/documentation-v$VERSION.pkzip"
       - run: npm run check
       - run: npm run validate:package
       - name: Empacotar distribuição validada
@@ -56,7 +63,14 @@ jobs:
       - name: Criar GitHub Release após NPM
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ steps.release.outputs.version }}" "${{ steps.pack.outputs.path }}#Pacote NPM" --target "$GITHUB_SHA" --title "v${{ steps.release.outputs.version }}" --generate-notes
+          VERSION: ${{ steps.release.outputs.version }}
+          PACKAGE: ${{ steps.pack.outputs.path }}
+        run: |
+          DOCS=".ia.rules/cache/documentation/documentation-v$VERSION.pkzip"
+          gh release create "v$VERSION" "$PACKAGE#Pacote NPM" "$DOCS" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+          gh release download "v$VERSION" --pattern "documentation-v$VERSION.pkzip" --dir .tmp/verified
+          cmp "$DOCS" ".tmp/verified/documentation-v$VERSION.pkzip"
+          node .ia.rules/scenarios/release/scripts/release-hooks.js published "$VERSION" "$PACKAGE"
       - name: Finalizar gatilho e convergir a primária
         shell: bash
         run: |

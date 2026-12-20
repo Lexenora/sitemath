@@ -2,11 +2,13 @@
 
 [Português (Brasil)](../README.md) · **English (US)** · [Español](README.es.md)
 
+[![SiteMath CI](https://github.com/Lexenora/sitemath/actions/workflows/pages.yml/badge.svg?branch=dev)](https://github.com/Lexenora/sitemath/actions/workflows/pages.yml?query=branch%3Adev)
+
 SiteMath is a TypeScript library for building forms and calculations in the browser. A content management system can detect valid blocks at build time and load the runtime only on pages that need it. The content stays readable even if the runtime fails.
 
-The [RCF](RCF.en-US.md) defines the language contract. [AGENTS.md](../AGENTS.md) governs AI operations and [handoff.md](../handoff.md) summarizes work in progress. The v0.1 runtime ships as UMD/CommonJS with no production dependencies.
+The [RCF](RCF.en-US.md) defines the language contract. [AGENTS.md](../AGENTS.md) governs AI operations and [handoff.md](../handoff.md) summarizes work in progress. The UMD/CommonJS bundle includes the required production modules.
 
-RCF §§19–23 specify the migration to DSLens and FormulaKit, two browser engines, extensions, a demo and a versioned portal. These features await implementation. The current distribution still uses the local parser.
+In this revision, FormulaKit provides calculations and DSLens reads configuration data. The local parser remains until DSLens supports the SiteMath grammar. Rust/WASM and extensions are pending.
 
 ## Getting started
 
@@ -71,7 +73,7 @@ Use Node.js 24 or later and install dependencies with `npm ci`. Product code, au
 - `npm run agent:handoff`
 - `npm run agent:status`
 
-> Publishing is blocked. Do not run `release:publish` while `npm run agent:doctor` reports that the alias fails to delegate to the official `release` workflow.
+`npm run release -- 0.0.2 --dry-run` inspects the next version without publishing it. Publication requires consumer package support in the orchestrator and validation of §19.
 
 Development takes place on `dev`. The release command creates the sole standard trigger, `release`. The workflow validates and publishes the tarball to NPM before creating the GitHub Release. Automated releases use Trusted Publishing via OIDC without `NPM_TOKEN`. An authenticated maintainer publishes the initial package locally with `npm publish --access public`. The npm client may open a browser to complete public key authentication. The manifest specifies the public NPM registry and `public` access. Once the registry confirms publication, link the package to the repository and the `release.yml` workflow on NPM.
 

@@ -1,0 +1,11 @@
+{
+  "repositoryUrl": "https://github.com/Lexenora/sitemath",
+  "documents": [
+    "README.md",
+    "i18n",
+    "guides"
+  ],
+  "native": [
+    "src/sitemath.ts"
+  ]
+}

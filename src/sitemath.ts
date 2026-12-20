@@ -1,3 +1,8 @@
+// SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
+// Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
+import { add, subtract, divide, multiply, mod, sum, min, max } from "@jeancarloem/formulakit/math/basic";
+import { resolveDslData } from "@jeancarloem/dslens/browser/components/resolve-data";
+
 /**
  * Runtime e parser da linguagem declarativa SiteMath.
  *
@@ -8,6 +13,9 @@
 export const LANGUAGE_ID = "jcem.pro/sitemath";
 /** Tipo MIME exato usado em blocos HTML SiteMath. */
 export const SCRIPT_TYPE = "text/x-sitemath";
+
+/** Maior orçamento aceito para uma ação. */
+export const MAX_ITERATIONS = 1_000_000;
 
 const FIELD_TYPES = new Set<FieldType>(["text", "textarea", "number", "checkbox", "radio", "select", "date", "hidden"]);
 const EVENT_NAMES = new Set<EventName>(["init", "change", "submit", "error"]);
@@ -184,14 +192,19 @@ class Parser {
   private currentValue(): string { return String(this.current().value); }
   private match(value: string): boolean { if (this.currentValue() === value) { this.index += 1; return true; } return false; }
   private expect(value: string, code = "EXPECTED_TOKEN"): Token { const token = this.current(); if (!this.match(value)) throw new SiteMathError(code, `Esperado: ${value}`, token); return token; }
-  private identifier(): string { const token = this.current(); if (token.type !== "identifier") throw new SiteMathError("EXPECTED_IDENTIFIER", "Identificador esperado.", token); this.index += 1; return String(token.value); }
+  private identifier(): string { const token = this.current(); if (token.type !== "identifier") throw new SiteMathError("EXPECTED_IDENTIFIER", "Identificador esperado.", token); if (["__proto__", "prototype", "constructor"].includes(String(token.value))) throw new SiteMathError("INVALID_IDENTIFIER", "Identificador reservado.", token);
+    this.index += 1; return String(token.value); }
 
   parse(): SiteMathProgram {
     const fields: SiteMathField[] = [];
     const events: SiteMathEvent[] = [];
     while (this.current().type !== "eof") {
       const keyword = this.identifier();
-      if (keyword === "field") fields.push(this.field());
+      if (keyword === "field") {
+        const field = this.field();
+        if (fields.some(item => item.id === field.id)) throw new SiteMathError("DUPLICATE_FIELD", "Campo duplicado.", this.current());
+        fields.push(field);
+      }
       else if (keyword === "on") events.push(this.event());
       else throw new SiteMathError("INVALID_DECLARATION", `Declaracao invalida: ${keyword}`, this.current());
     }
@@ -293,7 +306,7 @@ class Parser {
     const value = this.currentValue();
     if (value === "!" || value === "-") { this.index += 1; node = { kind: "unary", operator: value, value: this.primary() }; }
     else if (value === "(") { this.index += 1; node = this.expression(); this.expect(")"); }
-    else if (token.type === "string" || token.type === "number" || ["true", "false", "null"].includes(value)) node = { kind: "literal", value: this.literal() };
+    else if (value === "[" || value === "{" || token.type === "string" || token.type === "number" || ["true", "false", "null"].includes(value)) node = { kind: "literal", value: this.literal() };
     else if (token.type === "identifier") { this.index += 1; node = { kind: "identifier", name: String(token.value) }; }
     else throw new SiteMathError("INVALID_EXPRESSION", "Expressao invalida.", token);
     while (true) {
@@ -305,58 +318,121 @@ class Parser {
   }
 }
 
-interface RuntimeScope { fields: Record<string, unknown>; [key: string]: unknown; }
+interface RuntimeScope { locals: Set<string>; fields: Record<string, unknown>; [key: string]: unknown; }
 interface Reference { target: Record<string, unknown>; key: string; }
 
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null; }
 function getReference(node: Expression, scope: RuntimeScope): Reference {
   if (node.kind === "identifier") return { target: Object.hasOwn(scope.fields, node.name) ? scope.fields : scope, key: node.name };
-  if (node.kind === "member") { const object = evaluate(node.object, scope); if (!isRecord(object)) throw new SiteMathError("INVALID_REFERENCE", "Referencia invalida."); return { target: object, key: node.property }; }
+  if (node.kind === "member") { const object = evaluate(node.object, scope); if (!isRecord(object) || !Object.hasOwn(object, node.property)) throw new SiteMathError("INVALID_REFERENCE", "Referencia invalida."); return { target: object, key: node.property }; }
   throw new SiteMathError("INVALID_REFERENCE", "Referencia invalida.");
 }
 
+/** Converte os operandos legados. Fora do domínio finito, conserva a semântica numérica do §8. */
+function arithmetic(op: string, a: number, b: number): number {
+  const finite = Number.isFinite(a) && Number.isFinite(b);
+  switch (op) {
+    case "+": return finite ? add(a, b) : a + b;
+    case "-": return finite ? subtract(a, b) : a - b;
+    case "*": return finite ? multiply(a, b) : a * b;
+    case "/": return finite && b !== 0 ? divide(a, b) : a / b;
+    case "%":
+      // FormulaKit normaliza módulo positivo. O resto JS conserva sinal e zero negativo.
+      if (Number.isSafeInteger(a) && Number.isSafeInteger(b) && b !== 0 && Math.abs(b) <= Number.MAX_SAFE_INTEGER / 2) {
+        const remainder = mod(Math.abs(a), Math.abs(b));
+        return a < 0 || Object.is(a, -0) ? -remainder : remainder;
+      }
+      return a % b;
+    default: throw new SiteMathError("INVALID_OPERATOR", "Operador desconhecido.");
+  }
+}
+
+/** Normaliza a chamada variádica mantendo os extremos vazios e valores não finitos. */
+function extreme(fn: typeof min, inputs: unknown[]): number {
+  const values = inputs.map(Number);
+  if (values.length && values.every(Number.isFinite)) return fn(values);
+  return (fn === min ? Math.min : Math.max)(...values);
+}
+
+/** Consome no máximo o limite informado, mesmo em iteradores infinitos. */
+function bounded(input: unknown, count: number): unknown[] {
+  const values: unknown[] = [];
+  if (!(count >= 1)) return values;
+  for (const value of input as Iterable<unknown>) {
+    values.push(value);
+    if (values.length >= Math.floor(count)) break;
+  }
+  return values;
+}
+
+/** Avalia somente referências próprias e chamadas da superfície pública da DSL. */
 function evaluate(node: Expression, scope: RuntimeScope): unknown {
   if (node.kind === "literal") return node.value;
-  if (node.kind === "identifier") { if (Object.hasOwn(scope.fields, node.name)) return scope.fields[node.name]; if (!(node.name in scope)) throw new SiteMathError("UNKNOWN_IDENTIFIER", `Identificador desconhecido: ${node.name}`); return scope[node.name]; }
+  if (node.kind === "identifier") { if (Object.hasOwn(scope.fields, node.name)) return scope.fields[node.name]; if (!Object.hasOwn(scope, node.name)) throw new SiteMathError("UNKNOWN_IDENTIFIER", `Identificador desconhecido: ${node.name}`); return scope[node.name]; }
   if (node.kind === "member") { const reference = getReference(node, scope); return reference.target[reference.key]; }
   if (node.kind === "unary") { const value = evaluate(node.value, scope); return node.operator === "!" ? !value : -Number(value); }
   if (node.kind === "binary") {
-    const a = evaluate(node.left, scope); const b = evaluate(node.right, scope);
-    const operators: Record<string, () => unknown> = { "+": () => typeof a === "string" || typeof b === "string" ? String(a) + String(b) : Number(a) + Number(b), "-": () => Number(a) - Number(b), "*": () => Number(a) * Number(b), "/": () => Number(a) / Number(b), "%": () => Number(a) % Number(b), "==": () => a === b, "!=": () => a !== b, "<": () => Number(a) < Number(b), ">": () => Number(a) > Number(b), "<=": () => Number(a) <= Number(b), ">=": () => Number(a) >= Number(b), "&&": () => a && b, "||": () => a || b };
-    return (operators[node.operator] as () => unknown)();
+    const a = evaluate(node.left, scope);
+    if (node.operator === "&&") return a && evaluate(node.right, scope);
+    if (node.operator === "||") return a || evaluate(node.right, scope);
+    const b = evaluate(node.right, scope);
+    switch (node.operator) {
+      case "==": return a === b;
+      case "!=": return a !== b;
+      case "<": return Number(a) < Number(b);
+      case ">": return Number(a) > Number(b);
+      case "<=": return Number(a) <= Number(b);
+      case ">=": return Number(a) >= Number(b);
+    }
+    if (node.operator === "+" && (typeof a === "string" || typeof b === "string")) return String(a) + String(b);
+    return arithmetic(node.operator, Number(a), Number(b));
   }
   if (node.kind === "call") {
     const reference = getReference(node.callee, scope); const callable = reference.target[reference.key];
-    if (typeof callable !== "function") throw new SiteMathError("INVALID_CALL", "Chamada invalida.");
+    const approved = (reference.target === scope && ["price", "sum", "min", "max", "limit"].includes(reference.key))
+      || (reference.target === scope.notify && ["info", "debug", "success", "error"].includes(reference.key))
+      || (reference.target === scope.event && reference.key === "preventDefault" && scope.submitting === true);
+    if (!approved || typeof callable !== "function") throw new SiteMathError("INVALID_CALL", "Chamada invalida.");
     return (callable as (...args: unknown[]) => unknown)(...node.args.map((argument) => evaluate(argument, scope)));
   }
   throw new SiteMathError("INVALID_EXPRESSION", "Expressao nao avaliavel.");
 }
 
+/** Cada volta consome o orçamento compartilhado mesmo se o corpo estiver vazio. */
+function consume(budget: { left: number }): void {
+  if (--budget.left < 0) throw new SiteMathError("ITERATION_LIMIT", "Limite de iterações excedido.");
+}
+
+/** Executa a ação mantendo o mesmo contador em blocos aninhados. */
 function execute(statements: Statement[], scope: RuntimeScope, budget: { left: number }): boolean {
   for (const statement of statements) {
-    if (--budget.left < 0) throw new SiteMathError("ITERATION_LIMIT", "Limite de iteracoes excedido.");
     if (statement.kind === "return") return true;
     if (statement.kind === "expression") evaluate(statement.expression, scope);
     if (statement.kind === "assign") {
       const reference = getReference(statement.left, scope);
-      if (reference.target !== scope && reference.target !== scope.fields) throw new SiteMathError("INVALID_ASSIGNMENT", "Atribuicao nao permitida.");
+      if (!(reference.target === scope.fields && Object.hasOwn(scope.fields, reference.key)) && !(reference.target === scope && scope.locals.has(reference.key))) throw new SiteMathError("INVALID_ASSIGNMENT", "Atribuicao nao permitida.");
       const value = evaluate(statement.right, scope); const current = reference.target[reference.key];
-      reference.target[reference.key] = statement.operator === "+=" ? Number(current) + Number(value) : statement.operator === "-=" ? Number(current) - Number(value) : value;
+      reference.target[reference.key] = statement.operator === "+=" ? arithmetic("+", Number(current), Number(value)) : statement.operator === "-=" ? arithmetic("-", Number(current), Number(value)) : value;
     }
     if (statement.kind === "if" && execute(evaluate(statement.test, scope) ? statement.consequent : statement.alternate, scope, budget)) return true;
     if (statement.kind === "for") {
+      if (statement.updateId !== statement.id) throw new SiteMathError("INVALID_FOR_UPDATE", "Contador divergente.");
+      if (Object.hasOwn(scope, statement.id) && !scope.locals.has(statement.id)) throw new SiteMathError("INVALID_IDENTIFIER", "Contador reservado.");
+      scope.locals.add(statement.id);
       scope[statement.id] = evaluate(statement.init, scope);
       while (evaluate(statement.test, scope)) {
+        consume(budget);
         if (execute(statement.body, scope, budget)) return true;
         const current = Number(scope[statement.updateId]); const delta = statement.updateValue === null ? 1 : Number(evaluate(statement.updateValue, scope));
-        scope[statement.updateId] = statement.update === "++" ? current + 1 : statement.update === "--" ? current - 1 : statement.update === "+=" ? current + delta : current - delta;
+        scope[statement.updateId] = arithmetic(statement.update.startsWith("+") ? "+" : "-", current, delta);
       }
     }
     if (statement.kind === "forOf") {
       const values = evaluate(statement.iterable, scope);
       if (!values || typeof (values as Iterable<unknown>)[Symbol.iterator] !== "function") throw new SiteMathError("INVALID_ITERABLE", "Colecao invalida.");
-      for (const value of values as Iterable<unknown>) { scope[statement.id] = value; if (execute(statement.body, scope, budget)) return true; }
+      if (Object.hasOwn(scope, statement.id) && !scope.locals.has(statement.id)) throw new SiteMathError("INVALID_IDENTIFIER", "Contador reservado.");
+      scope.locals.add(statement.id);
+      for (const value of values as Iterable<unknown>) { consume(budget); scope[statement.id] = value; if (execute(statement.body, scope, budget)) return true; }
     }
   }
   return false;
@@ -378,9 +454,32 @@ export function detectMarkdown(source: string): DetectionReport { return detect(
 /** Cria um adaptador Node de detecção compatível com gerenciadores de conteúdo. */
 export function createNodeAdapter(): NodeAdapter { return Object.freeze({ languageId: LANGUAGE_ID, detectMarkdown, detectHtml }); }
 /** Normaliza uma exceção para o contrato de diagnóstico público. */
-export function diagnostic(error: unknown): SiteMathDiagnostic { const value = error as Partial<SiteMathError>; return { code: value.code ?? "RUNTIME_ERROR", message: value.message ?? "Erro de runtime.", line: value.line ?? 0, column: value.column ?? 0 }; }
-/** Mescla opções de runtime com os valores padrão imutáveis. */
-export function configure(config: SiteMathConfig = {}): Readonly<Required<SiteMathConfig>> { return Object.freeze({ ...DEFAULT_CONFIG, ...config }); }
+export function diagnostic(error: unknown): SiteMathDiagnostic { const value = (error ?? {}) as Partial<SiteMathError>; return { code: value.code ?? "RUNTIME_ERROR", message: value.message ?? "Erro de runtime.", line: value.line ?? 0, column: value.column ?? 0 }; }
+/** Opções do anfitrião já carregadas, sem leitura de arquivo nem de globais pelo script. */
+export interface ConfigurationSources {
+  /** Variável exportada pelo anfitrião. */
+  exported?: Pick<SiteMathConfig, "maxIterations">;
+  /** Conteúdo JSON do arquivo com a seção sitemath.runtime. */
+  file?: unknown;
+}
+
+/** Resolve a primeira origem definida sem mascarar valores inválidos. */
+export function configure(config: SiteMathConfig = {}, sources: ConfigurationSources = {}): Readonly<Required<SiteMathConfig>> {
+  const options = { ...DEFAULT_CONFIG, ...config };
+  let limit = config.maxIterations;
+  if (limit === undefined) limit = sources.exported?.maxIterations;
+  if (limit === undefined && sources.file !== undefined) {
+    const text = resolveDslData(sources.file, ".sitemath.runtime.defaultMaxIterations");
+    if (text !== null) limit = Number(text);
+  }
+  if (limit === undefined) limit = DEFAULT_CONFIG.maxIterations;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_ITERATIONS) throw new SiteMathError("INVALID_ITERATION_LIMIT", "Orçamento de iterações inválido.");
+  for (const name of ["price", "onNotify"] as const) {
+    if (options[name] === undefined) options[name] = null;
+    if (options[name] !== null && typeof options[name] !== "function") throw new SiteMathError("INVALID_CALLBACK", "Função inválida: " + name);
+  }
+  return Object.freeze({ ...options, maxIterations: limit });
+}
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 /** Instância montada, exposta para integração e testes controlados. */
@@ -402,7 +501,7 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
   try { ast = parse(script.textContent ?? ""); } catch (error) { emit(script, "sitemath:error", diagnostic(error)); return { error: diagnostic(error) } as unknown as MountedSiteMath; }
   const form = document.createElement("form"); form.className = "sitemath"; form.noValidate = true; script.insertAdjacentElement("afterend", form);
   const errorRegion = document.createElement("div"); errorRegion.className = "sitemath-error"; errorRegion.setAttribute("role", "alert"); errorRegion.setAttribute("aria-live", "assertive"); form.append(errorRegion);
-  const fields: Record<string, unknown> = {}; const controls: Record<string, Control> = {};
+  const fields: Record<string, unknown> = Object.create(null); const controls: Record<string, Control> = Object.create(null);
   for (const field of ast.fields) renderField(document, form, field, fields, controls);
   const handlers = new Map(ast.events.map((event) => [event.name, event]));
   const notify = Object.fromEntries((["info", "success", "error", "debug"] as const).map((level) => [level, (message: unknown): void => { const payload: SiteMathNotification = { level, message: String(message) }; emit(form, "sitemath:notify", payload); config.onNotify?.(payload); }]));
@@ -411,10 +510,16 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
     queue = queue.then(() => {
       const handler = handlers.get(name); if (!handler) return;
       const scope: RuntimeScope = {
-        ...fields, fields, event: event ?? {}, notify, min: Math.min, max: Math.max,
-        sum: (values: unknown): number => Array.from(values as Iterable<unknown>).reduce<number>((total, value) => total + Number(value), 0),
+        locals: new Set(), fields, event: event ?? {}, error: name === "error" ? event : undefined, submitting: name === "submit", notify,
+        min: (...values: unknown[]) => extreme(min, values),
+        max: (...values: unknown[]) => extreme(max, values),
+        sum: (input: unknown): number => {
+          const values = bounded(input, config.maxIterations + 1).map(Number);
+          if (values.length > config.maxIterations) throw new SiteMathError("ITERATION_LIMIT", "Coleção excede o limite.");
+          return values.every(Number.isFinite) ? sum(values) : values.reduce((total, value) => arithmetic("+", total, value), 0);
+        },
         price: (value: unknown): unknown => { if (!config.price) throw new SiteMathError("PRICE_RESOLVER_MISSING", "Resolvedor price ausente."); return config.price(value); },
-        limit: (values: unknown, limit: unknown): unknown[] => Array.from(values as Iterable<unknown>).slice(0, Math.max(0, Math.min(Number(limit), config.maxIterations)))
+        limit: (values: unknown, limit: unknown): unknown[] => bounded(values, Math.min(Number(limit), config.maxIterations))
       };
       execute(handler.body, scope, { left: config.maxIterations }); syncControls(ast.fields, fields, controls);
     }).catch((error: unknown) => {

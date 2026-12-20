@@ -2,11 +2,13 @@
 
 [Português (Brasil)](../README.md) · [English (US)](README.en-US.md) · **Español**
 
+[![SiteMath CI](https://github.com/Lexenora/sitemath/actions/workflows/pages.yml/badge.svg?branch=dev)](https://github.com/Lexenora/sitemath/actions/workflows/pages.yml?query=branch%3Adev)
+
 SiteMath es una biblioteca TypeScript para crear formularios y cálculos en el navegador. El gestor de contenidos puede detectar bloques válidos durante la compilación y cargar el entorno de ejecución solo en las páginas que lo necesitan. El contenido sigue siendo legible incluso si el entorno falla.
 
-El [RCF](RCF.es.md) define el contrato del lenguaje. [AGENTS.md](../AGENTS.md) rige la operación de la IA y [handoff.md](../handoff.md) resume el trabajo en curso. El entorno de ejecución v0.1 se distribuye como UMD/CommonJS sin dependencias de producción.
+El [RCF](RCF.es.md) define el contrato del lenguaje. [AGENTS.md](../AGENTS.md) rige la operación de la IA y [handoff.md](../handoff.md) resume el trabajo en curso. El paquete UMD/CommonJS incorpora los módulos de producción necesarios.
 
-El RCF §§19–23 especifica la migración a DSLens y FormulaKit, dos motores de navegador, extensiones, demo y portal versionado. Estas funciones están pendientes de implementación. La distribución actual aún usa el analizador local.
+En esta revisión FormulaKit realiza los cálculos y DSLens lee la configuración de datos. El analizador local se mantiene hasta que DSLens admita la gramática SiteMath. Rust/WASM y extensiones están pendientes.
 
 ## Primeros pasos
 
@@ -71,7 +73,7 @@ Use Node.js 24 o superior e instale las dependencias con `npm ci`. El código de
 - `npm run agent:handoff`
 - `npm run agent:status`
 
-> Publicación bloqueada. No ejecute `release:publish` mientras `npm run agent:doctor` indique que el alias no delega en el flujo oficial `release`.
+`npm run release -- 0.0.2 --dry-run` inspecciona la siguiente versión sin publicarla. La publicación requiere compatibilidad del orquestador con paquetes consumidores y validación del §19.
 
 El desarrollo se realiza en `dev`. El comando de lanzamiento crea el único activador predeterminado `release`. El flujo de trabajo valida, publica el tarball en NPM y solo después crea la GitHub Release. Los lanzamientos automatizados usan Trusted Publishing con OIDC sin `NPM_TOKEN`. Un responsable autenticado publica el primer paquete localmente con `npm publish --access public`. npm puede abrir el navegador para completar la autenticación por clave pública. El manifiesto fija el registro NPM público y el acceso `public`. Después del éxito confirmado en el registro, el paquete se vincula al repositorio y al flujo de trabajo `release.yml` en NPM.
 

@@ -4,19 +4,8 @@ name: Documentação Pages
 
 on:
   push:
-    paths: &sources
-      - README.md
-      - RCF.md
-      - i18n/**
-      - docs/**
-      - scripts/documentation.ts
-      - tests/documentation.test.ts
-      - package*.json
-      - tsconfig*.json
-      - .github/workflows/pages.yml
-      - .ia.rules/core/runtime/scripts/document-markdown.js
+    branches: [dev, main]
   pull_request:
-    paths: *sources
   workflow_dispatch:
 
 permissions:
@@ -30,8 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          working-directory: tests/targets/jekyll
+          bundler-cache: true
       - run: npm ci --ignore-scripts
-      - run: npm run docs:check
+      - run: npm run check
+      - run: npm run validate:package
+      - run: npm run agent:doctor
 
   publish-pages:
     needs: validate

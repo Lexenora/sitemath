@@ -2,11 +2,13 @@
 
 **Português (Brasil)** · [English (US)](i18n/README.en-US.md) · [Español](i18n/README.es.md)
 
+[![SiteMath CI](https://github.com/Lexenora/sitemath/actions/workflows/pages.yml/badge.svg?branch=dev)](https://github.com/Lexenora/sitemath/actions/workflows/pages.yml?query=branch%3Adev)
+
 SiteMath é uma biblioteca TypeScript para criar formulários e cálculos no navegador. O gerenciador de conteúdo pode detectar blocos válidos durante o build e carregar o runtime só nas páginas que precisam dele. O conteúdo permanece legível mesmo se o runtime falhar.
 
-O [RCF](RCF.md) define o contrato da linguagem. [AGENTS.md](AGENTS.md) rege a operação da IA e [handoff.md](handoff.md) resume o trabalho em andamento. O runtime v0.1 é distribuído como UMD/CommonJS, sem dependências de produção.
+O [RCF](RCF.md) define o contrato da linguagem. [AGENTS.md](AGENTS.md) rege a operação da IA e [handoff.md](handoff.md) resume o trabalho em andamento. O bundle UMD/CommonJS incorpora os módulos de produção necessários.
 
-O RCF §§19–23 especifica a migração para DSLens e FormulaKit, dois motores de navegador, extensões, demo e portal versionado. Esses recursos aguardam implementação. A distribuição atual ainda usa o parser local.
+Nesta revisão, FormulaKit fornece os cálculos e DSLens lê a configuração de dados. O parser local permanece até que o DSLens aceite a gramática SiteMath. Rust/WASM e extensões ainda estão pendentes.
 
 ## Primeiros passos
 
@@ -71,7 +73,7 @@ Use Node.js 24 ou superior e instale as dependências com `npm ci`. Produto, aut
 - `npm run agent:handoff`
 - `npm run agent:status`
 
-> Publicação bloqueada. Não execute `release:publish` enquanto `npm run agent:doctor` indicar que o alias não delega ao fluxo oficial `release`.
+`npm run release -- 0.0.2 --dry-run` inspeciona a próxima versão sem publicá-la. A publicação depende de suporte do orquestrador a pacotes consumidores e da validação do §19.
 
 O desenvolvimento ocorre em `dev`. O comando de release cria o único gatilho padrão `release`. O workflow valida, publica o tarball no NPM e somente depois cria a GitHub Release. As releases automatizadas usam Trusted Publishing OIDC e não usam `NPM_TOKEN`. O primeiro bootstrap é publicado localmente por mantenedor autenticado com `npm publish --access public`. O npm pode abrir o navegador para concluir a autenticação por chave pública. O manifesto fixa o registro NPM público e o acesso `public`. Depois do êxito confirmado no registro, o pacote é vinculado ao repositório e ao workflow `release.yml` no NPM.
 

@@ -1,0 +1,106 @@
+// SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
+// Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
+import assert = require("node:assert/strict");
+import { test } from "node:test";
+import { resolve } from "node:path";
+
+const api = require(resolve("dist/sitemath.js")) as typeof import("../src/sitemath");
+
+/** Documento mínimo com fila e eventos reais, sem temporizadores ou serviços externos. */
+class Control extends EventTarget {
+  textContent = "";
+  children: Control[] = [];
+  append(child: Control): void { this.children.push(child); }
+  setAttribute(): void {}
+  insertAdjacentElement(): void {}
+}
+
+/** Executa somente a distribuição compilada e aguarda inclusive as ações de erro. */
+async function run(source: string, options: Parameters<typeof api.mount>[1] = {}) {
+  const script = new Control();
+  script.textContent = 'field total: hidden = { value: 0 }; on.init(() => { ' + source + ' });';
+  const doc = { createElement: () => new Control(), querySelectorAll: () => [script] };
+  const errors: string[] = [];
+  const [instance] = api.mount(doc as unknown as Document, options);
+  assert.ok(instance?.form, JSON.stringify(instance));
+  instance.form.addEventListener("sitemath:error", event => errors.push((event as CustomEvent).detail.code));
+  await new Promise<void>(done => setImmediate(done));
+  return { value: instance.fields.total, errors, instance };
+}
+
+test("limite padrão, precedência e rejeição de configuração inválida", () => {
+  const file = { sitemath: { runtime: { defaultMaxIterations: 29 } } };
+  assert.equal(api.configure().maxIterations, 500);
+  assert.equal(api.configure({}, { file }).maxIterations, 29);
+  assert.equal(api.configure({}, { exported: { maxIterations: 17 }, file }).maxIterations, 17);
+  assert.equal(api.configure({ maxIterations: 1 }, { exported: { maxIterations: 0 }, file }).maxIterations, 1);
+  assert.equal(api.configure({ maxIterations: api.MAX_ITERATIONS }).maxIterations, api.MAX_ITERATIONS);
+  for (const maxIterations of [0, -1, 0.1, NaN, Infinity, api.MAX_ITERATIONS + 1, "10", null]) {
+    assert.throws(() => api.configure({ maxIterations: maxIterations as number }), { code: "INVALID_ITERATION_LIMIT" });
+  }
+  for (const key of ["price", "onNotify"]) assert.throws(() => api.configure({ [key]: 1 }), { code: "INVALID_CALLBACK" });
+  assert.ok(Object.isFrozen(api.configure()));
+});
+
+test("laços vazios e aninhados compartilham o limite por ação", async () => {
+  const options = { maxIterations: 3 };
+  const ok = await run("for (let i: number = 0; i < 3; i++) { total += 1; }", options);
+  assert.equal(ok.value, 3);
+  ok.instance.run("init");
+  await new Promise<void>(done => setImmediate(done));
+  assert.equal(ok.instance.fields.total, 6);
+  for (const body of ["", "for (let j: number = 0; j < 2; j++) {}"]) {
+    const result = await run("for (let i: number = 0; i < 4; i++) {" + body + "}", options);
+    assert.deepEqual(result.errors, ["ITERATION_LIMIT"]);
+  }
+});
+
+test("dados reais e semântica numérica do contrato público", async () => {
+  const cases: [string, unknown][] = [
+    ["sum([330759736, 348698])", 331108434], ["max(9.5, 8.8, 8.6)", 9.5],
+    ["min(9.5, 8.8, 8.6)", 8.6], ["2 + 3 * 4 - 6 / 2", 11],
+    ["-7 % 3", -1], ["-6 % 3", -0], ["1 / 0", Infinity], ["0 / 0", NaN],
+    ["min()", Infinity], ["max()", -Infinity], ['sum(["2", 4])', 6],
+    ['"R$ " + 3', "R$ 3"], ["false && price(1)", false], ["true || price(1)", true]
+  ];
+  for (const [expression, expected] of cases) {
+    const output = await run("total = " + expression + ";");
+    assert.deepEqual(output.errors, [], expression);
+    assert.equal(output.value, expected, expression);
+  }
+});
+
+test("itera apenas o prefixo e encerra o produtor ao alcançar o limite", async () => {
+  let closed = false;
+  function* values() {
+    try { yield 1; yield 2; throw Error("leitura excessiva"); }
+    finally { closed = true; }
+  }
+  const result = await run("for (const n of limit(price(0), 2)) { total += n; }", { price: values });
+  assert.equal(result.value, 3);
+  assert.deepEqual(result.errors, []);
+  assert.ok(closed);
+});
+
+test("rejeita dados herdados, alteração de funções e chamadas fora da lista", async () => {
+  for (const name of ["constructor", "__proto__", "prototype"]) {
+    assert.throws(() => api.parse("field " + name + ": hidden = {};"), { code: "INVALID_IDENTIFIER" });
+  }
+  assert.throws(() => api.parse("field a: hidden = {}; field a: hidden = {};"), { code: "DUPLICATE_FIELD" });
+  for (const code of ["total = fields.toString;", "price = 1;", "total = inexistente;", "total = price(1);", "event.preventDefault();"]) {
+    const output = await run(code);
+    assert.equal(output.errors.length, 1, code);
+    assert.equal(output.value, 0);
+  }
+});
+
+test("falha no resolvedor não contamina a próxima ação nem outra instância", async () => {
+  let count = 0;
+  const failing = await run("total = price(2);", { price: () => { if (!count++) throw Error("indisponível"); return 8; } });
+  assert.deepEqual(failing.errors, ["RUNTIME_ERROR"]);
+  failing.instance.run("init");
+  const independent = await run("total = 9;");
+  assert.equal(failing.instance.fields.total, 8);
+  assert.equal(independent.value, 9);
+  assert.equal(failing.errors.length, 1);
+});
