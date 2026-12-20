@@ -284,3 +284,4 @@ tests/targets/jekyll/_site/
 !/.ia.rules/state/contexts/FT-010/*.md
 !/.ia.rules/hooks/
 !/.ia.rules/hooks/publish.js
+!/.ia.rules/hooks/release.js

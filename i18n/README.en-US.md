@@ -91,6 +91,6 @@ Each build resolves the Browserslist query `baseline widely available with downs
 
 Brazilian Portuguese is the primary language. Only the README and RCF require versions in all three languages. GitHub Pages opens in US English. Use the language links at the top to switch versions. Governance remains in Portuguese.
 
-For every addition, change or removal, update all three versions and check related passages in the other document. Review meaning, rules, examples and links before running `npm run docs:sync` to record the review and generate `docs/index.html` and the other pages. Run `npm run docs:check` to check parity. The `pages.yml` workflow publishes `docs/` on `main` independently of releases.
+For every addition, change or removal, update all three versions and check related passages in the other document. Review meaning, rules, examples and links before running `npm run docs:sync` to record the review and generate `docs/index.html` and the other pages. Run `npm run docs:check` to check parity. The `pages.yml` workflow validates `dev` and `main`. Only `main` deploys the site, demo and portal together. The `dist/sitemath.manifest.json` file identifies dependencies by source, version, license and SHA-512 integrity. The release preparation hook checks `field`, `on.init` and `import` with the official parser before packaging.
 
 [GitHub repository](https://github.com/Lexenora/sitemath) · [JeanCarloEM](https://jeancarloem.com) · [NPM package](https://www.npmjs.com/package/@jeancarloem/sitemath) · [MPL-2.0](https://www.mozilla.org/MPL/2.0/)

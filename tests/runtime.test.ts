@@ -3,8 +3,29 @@
 import assert = require("node:assert/strict");
 import { test } from "node:test";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { parseDslExpression } from "@jeancarloem/dslens/browser";
 
 const api = require(resolve("dist/sitemath.js")) as typeof import("../src/sitemath");
+
+test("inventário de dependências do bundle e integridade dos hooks gerados", () => {
+  const manifest = JSON.parse(readFileSync("dist/sitemath.manifest.json", "utf8"));
+  const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+  assert.deepEqual(manifest.dependencies, ["@jeancarloem/dslens", "@jeancarloem/formulakit"].map(name => {
+    const { version, license, resolved, integrity } = lock.packages["node_modules/" + name];
+    return { name, version, license, source: resolved, integrity };
+  }));
+  for (const file of ["publish.js", "release.js"]) {
+    const contents = (directory: string) => readFileSync(resolve(directory, file), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(contents(".ia.rules/hooks"), contents(".tmp/tools/scripts"));
+  }
+});
+
+test("DSLens 0.1.1 reconhece o seletor e o hook impede publicar com o perfil incompleto", () => {
+  assert.ok(parseDslExpression('${"https://api.github.com"}.current_user_url'));
+  const { runReleaseHook } = require(resolve(".ia.rules/scenarios/release/scripts/release-hooks.js"));
+  assert.throws(() => runReleaseHook("prepare"), /DSLENS_PERFIL_SITEMATH_AUSENTE:field,on.init,import/);
+});
 
 /** Documento mínimo com fila e eventos reais, sem temporizadores ou serviços externos. */
 class Control extends EventTarget {
