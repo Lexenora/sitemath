@@ -1,5 +1,11 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+
+## Retomada da FT-017 e divisão de responsabilidades
+
+O job 71c2bf40-6184-4ba7-8780-ecd162501a01 encerrou com WORKER_INCOMPLETE na etapa 18, após 2.117.728 ms. Preservadas leituras de src/sitemath.ts e tests/sitemath.test.ts. Ações 15–18 sem progresso verificável, última ação Node recusada por restrição de comando. Estado Git determinístico em 20/12/2026 às 23:47:11 UTC e inspeção local em ded01d8 coincidiram em dev limpa, sem tests/detection.test.ts. Resultado consultado uma vez e recibo usado para Q8S 2/10 pela ausência de artefato e validação. Sem reinício.
+
+A unidade foi concluída diretamente em f190a30. Três dos sete casos falharam inicialmente contra dist. Corrigidas cercas aninhadas, comprimento e tipo de delimitador e templates inativos. Os sete passaram em Node 24 direto e compilado. npm run check:all passou com quatro testes documentais, 21 de produto, três no Chrome, seis ambientes e cinco arquivos de pacote. JS de 26,17 kB, gzip de 9,86 kB. [CI f190a30](https://github.com/Lexenora/sitemath/actions/runs/50697667449) aprovada. A [decisão do desenvolvedor](plano.md) supersede a hipótese de migração dos formulários ao DSLens e mantém os critérios de paridade e entrega.
 Origem e inventário no [plano integrado](plano.md). A [autorização](../../requests/FT-010/adendo-01.md) está em 324516c. A branch de trabalho é dev, com origin configurado em jcempro/sitemath e redirecionado pelo GitHub para Lexenora/sitemath. Não houve alteração da primária nem dos dois pedidos originais do TODO. As Issues [1](https://github.com/Lexenora/sitemath/issues/1) e [2](https://github.com/Lexenora/sitemath/issues/2) permanecem sem encerramento.
 
 ## Incrementos enviados a dev
@@ -14,6 +20,8 @@ Origem e inventário no [plano integrado](plano.md). A [autorização](../../req
 Em Windows e Node 24.24.0, npm run check:all saiu com 0 no incremento 0616363. Foram quatro testes documentais, 14 do produto e três de navegador. Lint delega ao TypeScript estrito. O build gerou JS, tipos e manifesto. Seis ambientes passaram, incluindo Jekyll, static, vite-js, vite-ts, vite-react e vite-preact. A simulação de npm pack confirmou os cinco arquivos permitidos. Doctor sem arquivos ausentes, 51 comandos disponíveis e 41 degradados. O mapa conserva 54 entradas, incluindo 22 pendentes. A aprovação da suíte não comprova motores ainda ausentes. Os jobs em dev somente validam Pages.
 
 ## Limites de aceite
+
+O estado a seguir registra a revisão ded01d8. As decisões e resultados posteriores constam na retomada.
 
 - FT-011 parcial. FormulaKit 0.1.0 e DSLens 0.1.1 entram pelo lock. O tarball oficial do DSLens tem SHA-256 585c2716a4d42bfb90611c78c6d8e876a00738ffb01291bad2038de60e1d5cf9. O manifesto expõe origem, versão, licença e integridade SHA-512 das duas dependências. Os casos numéricos cobrem sinal, resto, divisão por zero, coerção, extremos, vazio e dados reais. Operações fora do domínio equivalente conservam a semântica prévia. DSLens resolve o seletor da configuração. A fachada oficial aceita a expressão de URL de controle, mas devolve null para field, on.init e import. Preservado o parser anterior, sem substituição integral ou versão Rust/WASM. #2.1–2 têm norma, #2.3–11 sem prova integral.
 - FT-013 bloqueada pela FT-011. As declarações, o registro, os hooks e os testes de paridade exigem o perfil oficial. Casos de integração preservados em [validação](validacao.md). FT-014 aguarda a estabilidade do §20 como exige o §21. FT-015 aguarda a norma da FT-014. A autorização de todas continua registrada.

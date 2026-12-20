@@ -1,0 +1,1 @@
+A gramática de DSLens é especifica do DSL, ou seja, equivalente qo document.querySelector e atende apenas as necessidade do DSLens enquanto um análogos de API ao document.querySelector - por assim dizer.
