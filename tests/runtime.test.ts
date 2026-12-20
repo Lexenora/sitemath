@@ -104,3 +104,35 @@ test("falha no resolvedor não contamina a próxima ação nem outra instância"
   assert.equal(independent.value, 9);
   assert.equal(failing.errors.length, 1);
 });
+
+test("API de preços simulada com relógio virtual, esquema, falhas e recuperação", async () => {
+  // O contrato price é síncrono. Latência e transporte pertencem ao anfitrião.
+  const frames: Array<{ status: number; delay: number; rows: Array<{ id: number; value?: unknown }> | null; expected?: number }> = [
+    { status: 200, delay: 10, rows: [{ id: 2, value: 15 }, { id: 1, value: 9 }], expected: 30 },
+    { status: 200, delay: 20, rows: [] },
+    { status: 200, delay: 10, rows: [{ id: 2 }] },
+    { status: 200, delay: 0, rows: [{ id: 2, value: "15" }] },
+    { status: 200, delay: 2, rows: [{ id: 2, value: 2 }, { id: 2, value: 3 }] },
+    { status: 200, delay: 0, rows: null },
+    { status: 200, delay: 101, rows: [{ id: 2, value: 7 }] },
+    { status: 429, delay: 1, rows: [] },
+    { status: 503, delay: 5, rows: [] },
+    { status: 200, delay: 100, rows: [{ id: 2, value: 12.5 }], expected: 25 }
+  ];
+  let tick = 0;
+  for (const frame of frames) {
+    const start = tick;
+    const price = (id: unknown) => {
+      tick += frame.delay;
+      if (tick - start > 100) throw Error("timeout");
+      if (frame.status !== 200) throw Error("HTTP " + frame.status);
+      const matches = frame.rows?.filter(row => row.id === id);
+      if (matches?.length !== 1 || typeof matches[0].value !== "number") throw Error("valor indisponível");
+      return matches[0].value;
+    };
+    const output = await run("total = price(2) * 2;", { price });
+    assert.equal(tick - start, frame.delay);
+    assert.equal(output.value, frame.expected ?? 0);
+    assert.deepEqual(output.errors, frame.expected === undefined ? ["RUNTIME_ERROR"] : []);
+  }
+});

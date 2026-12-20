@@ -6,9 +6,9 @@
   "author": "JeanCarloEM (https://jeancarloem.com)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jcempro/sitemath.git"
+    "url": "git+https://github.com/Lexenora/sitemath.git"
   },
-  "homepage": "https://sitemath.jcemp.pro",
+  "homepage": "https://sitemath.jcem.pro/",
   "type": "commonjs",
   "main": "dist/sitemath.js",
   "types": "dist/sitemath.d.ts",
@@ -39,7 +39,11 @@
     "dev": "npm run compile:tools && node .tmp/tools/scripts/sitemath-serve.js",
     "detect": "npm run build && node .tmp/tools/scripts/sitemath-detect.js",
     "lint": "npm run typecheck",
-    "typecheck": "tsc --project tsconfig.json",
+    "typecheck": "tsc --project tsconfig.json && tsc --project tsconfig.site.json",
+    "site:build": "npm run build && node .tmp/tools/scripts/site.js",
+    "site:preview": "npm run site:build && node .tmp/tools/scripts/preview.js",
+    "test:site": "playwright test tests/site.test.ts --workers=1 --output=.tmp/playwright --reporter=line",
+    "check:all": "npm run check && npm run validate:package && npm run agent:doctor && npm run agent:rcf:trace && node .tmp/tools/scripts/site.js && npm run test:site",
     "test": "npm run build && node --test .tmp/tools/tests/sitemath.test.js .tmp/tools/tests/runtime.test.js",
     "test:targets": "npm run build && node .tmp/tools/scripts/test-targets.js",
     "test:targets:web": "npm run build && node .tmp/tools/scripts/test-targets.js --web",

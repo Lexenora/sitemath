@@ -9,7 +9,8 @@ const root = resolve(__dirname, "../../..");
 const { replaceRepositoryFile }: {
   replaceRepositoryFile(root: string, path: string, content: string): void;
 } = require(resolve(root, ".ia.rules/core/runtime/scripts/repository-boundary.js"));
-const repository = "https://github.com/jcempro/sitemath";
+const repository = (JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")).repository.url as string)
+  .replace(/^git\+/, "").replace(/\.git$/, "");
 const languages = [
   { code: "pt-BR", label: "Português (Brasil)", skip: "Ir ao conteúdo", menu: "Idioma", suffix: "-pt-BR" },
   { code: "en-US", label: "English (US)", skip: "Skip to content", menu: "Language", suffix: "" },

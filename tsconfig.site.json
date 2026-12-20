@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  },
+  "include": [
+    "site/**/*.tsx",
+    "demo/**/*.tsx",
+    "demo/**/*.ts",
+    "tests/site.test.ts"
+  ]
+}

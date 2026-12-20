@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- SiteMath · JeanCarloEM · https://github.com/Lexenora/sitemath · MPL-2.0 https://www.mozilla.org/MPL/2.0/ · RCF §22 -->
+<html lang="en-US">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteMath — Calculations in your content</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Write a small declarative script and turn a page into an interactive calculator. Try SiteMath in your browser.">
+<link rel="stylesheet" href="./style.scss">
+</head>
+<body>
+<header><a class="brand" href="./"><b>∑</b>SiteMath</a>
+<nav aria-label="Main"><a href="./docs/">Docs</a><a href="./history/">Versions</a>%DOWNLOAD%<a href="https://github.com/Lexenora/sitemath">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<div><p class="eyebrow">BROWSER LIBRARY &nbsp; / &nbsp; %VERSION%</p>
+<h1>Give your page<br>a little <em>math.</em></h1>
+<p class="lede">Declare fields, connect events and calculate results right inside an article. Start with a few lines of SiteMath.</p>
+<a class="cta" href="#play">Try the editor <span>↓</span></a>
+<a class="more" href="./docs/">Read the docs ↗</a></div>
+<div class="graph" aria-hidden="true">
+<svg viewBox="0 0 430 310" fill="none">
+<defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.35" fill="#adcabc"/></pattern></defs>
+<rect width="430" height="310" fill="url(#grid)"/>
+<path d="M20 245H410M86 10V300" stroke="#88a998" stroke-width="1.5"/>
+<path d="M21 270 Q124 -126 246 160 T413 40" stroke="#087761" stroke-width="5"/>
+<path d="M16 216 L406 52" stroke="#f2713e" stroke-width="4"/>
+<circle cx="224" cy="128" r="10" fill="#fcfcf5" stroke="#f2713e" stroke-width="4"/>
+<rect x="254" y="194" width="138" height="66" rx="14" fill="#183832"/>
+<text x="323" y="235" text-anchor="middle" font-size="25" fill="#e5ff85" font-family="monospace">3 × 12</text>
+</svg></div></section>
+<section id="play"><div class="heading"><h2>Playground</h2><span>Runs in your browser</span></div>
+<div id="editor"><noscript>Enable JavaScript to run the editor. The <a href="./docs/">guide</a> works without it.</noscript></div></section>
+<section class="links"><a href="./docs/">01 &nbsp; Getting started ↗</a><a href="./docs/rcf.html">02 &nbsp; Language contract ↗</a><a href="./history/">03 &nbsp; Version history ↗</a></section>
+<div id="verification"></div>
+</main>
+<footer><span>SiteMath by <a href="https://jeancarloem.com">JeanCarloEM</a></span><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">npm ↗</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
+<script type="module" src="./main.tsx"></script>
+</body></html>

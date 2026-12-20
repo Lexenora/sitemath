@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -25,13 +27,12 @@ jobs:
           working-directory: tests/targets/jekyll
           bundler-cache: true
       - run: npm ci --ignore-scripts
-      - run: npm run check
-      - run: npm run validate:package
-      - run: npm run agent:doctor
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run check:all
 
   publish-pages:
     needs: validate
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       contents: read
       pages: write
@@ -45,9 +46,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node .tmp/tools/scripts/site.js --published
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: .tmp/pages
       - id: deployment
         uses: actions/deploy-pages@v4

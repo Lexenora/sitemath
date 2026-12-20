@@ -1,0 +1,40 @@
+// SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
+// Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
+import { copyFileSync, cpSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+
+const root = resolve(__dirname, "../../..");
+const portal = require(resolve(root, ".ia.rules/scenarios/content-publication/scripts/documentation-portal.js"));
+
+/** Monta a saída estática sem executar código das revisões usadas no histórico. */
+async function buildSite(): Promise<void> {
+  const { build, transformWithEsbuild } = await import("vite");
+  const publicBuild = process.argv.includes("--published");
+  const version = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")).version;
+  const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  const history = publicBuild ? portal.buildPublishedPortal(root)
+    : portal.generatePortal(root, [{ label: "Preview " + revision.slice(0, 7), ref: revision }]);
+  const out = resolve(root, ".tmp/pages");
+  await build({
+    root: resolve(root, "site"), base: "./", configFile: false, publicDir: false,
+    esbuild: { jsx: "automatic", jsxImportSource: "preact" },
+    build: { outDir: out, emptyOutDir: true, target: "es2022" },
+    plugins: [{ name: "sitemath-version", transformIndexHtml: html =>
+      html.replace("%VERSION%", publicBuild ? "v" + version : "PREVIEW · " + revision.slice(0, 7))
+        .replace("%DOWNLOAD%", publicBuild && history.releases.some((item: {label: string}) => item.label.startsWith("v"))
+          ? '<a href="https://github.com/Lexenora/sitemath/releases">Download</a>' : "") }]
+  });
+  cpSync(history.output, resolve(out, "history"), { recursive: true });
+  cpSync(resolve(root, "docs"), resolve(out, "docs"), { recursive: true });
+  // Mantém as URLs estáticas já referenciadas por consumidores.
+  for (const name of ["styles.css", "index-pt-BR.html", "index-es.html", "rcf.html", "rcf-es.html", "rcf-pt-BR.html"]) {
+    copyFileSync(resolve(root, "docs", name), resolve(out, name));
+  }
+  copyFileSync(resolve(root, "dist/sitemath.js"), resolve(out, "sitemath.js"));
+  copyFileSync(resolve(root, "demo/frame.html"), resolve(out, "frame.html"));
+  const frame = await transformWithEsbuild(readFileSync(resolve(root, "demo/frame.ts"), "utf8"), "frame.ts", { format: "iife", minify: true });
+  writeFileSync(resolve(out, "frame.js"), frame.code);
+  console.log(JSON.stringify({ revision, version, publicBuild, latest: history.latest, states: history.states.length }));
+}
+void buildSite();

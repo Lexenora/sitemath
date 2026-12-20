@@ -59,6 +59,8 @@ if (result.valid > 0) includeRuntime();
 
 Use Node.js 24 o superior e instale las dependencias con `npm ci`. El código del producto, la automatización y las pruebas usan TypeScript estricto. Solo los casos de prueba destinados a JavaScript incluyen código fuente JavaScript.
 
+Ejecute `npm run check:all` para validar el producto, el paquete, los seis entornos y el sitio. La prueba visual requiere Chrome en Windows o Chromium de Playwright en otros sistemas. Use `npm run site:preview` para abrir el editor y seguir la suite local. La versión pública enlaza a las ejecuciones de CI.
+
 - `npm run build`
 - `npm test`
 - `npm run check`
@@ -91,4 +93,4 @@ El portugués de Brasil es el idioma principal. Solo el README y el RCF requiere
 
 Con cada adición, modificación o eliminación, actualice las tres versiones y compruebe los pasajes relacionados del otro documento. Revise el significado, las reglas, los ejemplos y los enlaces antes de ejecutar `npm run docs:sync` para registrar la revisión y generar `docs/index.html` y las demás páginas. Ejecute `npm run docs:check` para verificar la paridad. El flujo `pages.yml` publica `docs/` en `main` independientemente de los lanzamientos.
 
-[Repositorio GitHub](https://github.com/jcempro/sitemath) · [JeanCarloEM](https://jeancarloem.com) · [Paquete NPM](https://www.npmjs.com/package/@jeancarloem/sitemath) · [MPL-2.0](https://www.mozilla.org/MPL/2.0/)
+[Repositorio GitHub](https://github.com/Lexenora/sitemath) · [JeanCarloEM](https://jeancarloem.com) · [Paquete NPM](https://www.npmjs.com/package/@jeancarloem/sitemath) · [MPL-2.0](https://www.mozilla.org/MPL/2.0/)

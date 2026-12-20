@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- SiteMath · JeanCarloEM https://jeancarloem.com · MPL-2.0 https://www.mozilla.org/MPL/2.0/
-     https://github.com/jcempro/sitemath · RCF §§14,18 · i18n/README.es.md → npm run docs:sync -->
+     https://github.com/Lexenora/sitemath · RCF §§14,18 · i18n/README.es.md → npm run docs:sync -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -34,7 +34,7 @@
 <h1>SiteMath</h1>
 <p><a href="https://github.com/Lexenora/sitemath/actions/workflows/pages.yml?query=branch%3Adev"><img src="https://github.com/Lexenora/sitemath/actions/workflows/pages.yml/badge.svg?branch=dev" alt="SiteMath CI"></a></p>
 <p>SiteMath es una biblioteca TypeScript para crear formularios y cálculos en el navegador. El gestor de contenidos puede detectar bloques válidos durante la compilación y cargar el entorno de ejecución solo en las páginas que lo necesitan. El contenido sigue siendo legible incluso si el entorno falla.</p>
-<p>El <a href="rcf-es.html">RCF</a> define el contrato del lenguaje. <a href="https://github.com/jcempro/sitemath/blob/main/AGENTS.md">AGENTS.md</a> rige la operación de la IA y <a href="https://github.com/jcempro/sitemath/blob/main/handoff.md">handoff.md</a> resume el trabajo en curso. El paquete UMD/CommonJS incorpora los módulos de producción necesarios.</p>
+<p>El <a href="rcf-es.html">RCF</a> define el contrato del lenguaje. <a href="https://github.com/Lexenora/sitemath/blob/main/AGENTS.md">AGENTS.md</a> rige la operación de la IA y <a href="https://github.com/Lexenora/sitemath/blob/main/handoff.md">handoff.md</a> resume el trabajo en curso. El paquete UMD/CommonJS incorpora los módulos de producción necesarios.</p>
 <p>En esta revisión FormulaKit realiza los cálculos y DSLens lee la configuración de datos. El analizador local se mantiene hasta que DSLens admita la gramática SiteMath. Rust/WASM y extensiones están pendientes.</p>
 <span id="primeiros-passos"></span><h2 id="primeros-pasos">Primeros pasos</h2>
 <p>Incluya <code>dist/sitemath.js</code> y declare un bloque con lenguaje exacto <code>sitemath</code> en Markdown, o un elemento HTML <code>script[type=&quot;text/x-sitemath&quot;]</code>. El entorno de ejecución se inicia con <code>SiteMath.mount(document)</code>.</p>
@@ -67,6 +67,7 @@ if (result.valid &gt; 0) includeRuntime();
 </code></pre>
 <h2 id="desarrollo-local">Desarrollo local</h2>
 <p>Use Node.js 24 o superior e instale las dependencias con <code>npm ci</code>. El código del producto, la automatización y las pruebas usan TypeScript estricto. Solo los casos de prueba destinados a JavaScript incluyen código fuente JavaScript.</p>
+<p>Ejecute <code>npm run check:all</code> para validar el producto, el paquete, los seis entornos y el sitio. La prueba visual requiere Chrome en Windows o Chromium de Playwright en otros sistemas. Use <code>npm run site:preview</code> para abrir el editor y seguir la suite local. La versión pública enlaza a las ejecuciones de CI.</p>
 <ul>
 <li><code>npm run build</code></li>
 <li><code>npm test</code></li>
@@ -91,9 +92,9 @@ if (result.valid &gt; 0) includeRuntime();
 <h2 id="documentación-pública">Documentación pública</h2>
 <p>El portugués de Brasil es el idioma principal. Solo el README y el RCF requieren versiones en los tres idiomas. GitHub Pages se abre en inglés de Estados Unidos. Use los enlaces de idioma de la parte superior para cambiar de versión. La gobernanza sigue en portugués.</p>
 <p>Con cada adición, modificación o eliminación, actualice las tres versiones y compruebe los pasajes relacionados del otro documento. Revise el significado, las reglas, los ejemplos y los enlaces antes de ejecutar <code>npm run docs:sync</code> para registrar la revisión y generar <code>docs/index.html</code> y las demás páginas. Ejecute <code>npm run docs:check</code> para verificar la paridad. El flujo <code>pages.yml</code> publica <code>docs/</code> en <code>main</code> independientemente de los lanzamientos.</p>
-<p><a href="https://github.com/jcempro/sitemath">Repositorio GitHub</a> · <a href="https://jeancarloem.com">JeanCarloEM</a> · <a href="https://www.npmjs.com/package/@jeancarloem/sitemath">Paquete NPM</a> · <a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></p>
+<p><a href="https://github.com/Lexenora/sitemath">Repositorio GitHub</a> · <a href="https://jeancarloem.com">JeanCarloEM</a> · <a href="https://www.npmjs.com/package/@jeancarloem/sitemath">Paquete NPM</a> · <a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></p>
 </article>
 </main>
-<footer><a href="https://github.com/jcempro/sitemath">GitHub</a><a href="https://jeancarloem.com">JeanCarloEM</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
+<footer><a href="https://github.com/Lexenora/sitemath">GitHub</a><a href="https://jeancarloem.com">JeanCarloEM</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
 </body>
 </html>
