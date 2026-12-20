@@ -1,5 +1,13 @@
 # SiteMath · plano integrado de 20/12/2026
 
+## Retomada e decisão de escopo
+
+[Adendo 02](../../requests/FT-010/adendo-02.md) do desenvolvedor neste chat em 20/12/2026, SHA-256 54796c72f00a26593dc9c6cf2ef9fe76b5bedac0ac9b37360e6adef5a98b9d09. Mantém FT-011, 013–015 e 017–019, §§19–23 e a ordem abaixo. A consulta de competência antecede qualquer Issue ou despacho externo.
+
+O [RCF do DSLens](https://github.com/Lexenora/DSLens/blob/dev/RCF.md#L21-L27) em main e dev tem blob 12cfb9ff8e408859ded2ffe147ea708dbf71b8a9. §§2, 5 e 8 restringem o núcleo a seletores de dados e excluem parser genérico e automação imperativa. O [plugin documental](https://github.com/Lexenora/DSLens/blob/dev/docs/rcf/browser-plugin.md#L5-L11) preserva essa gramática. Campos de formulário, eventos e vínculos de extensões pertencem aos §§8 e 20 do SiteMath. Corrige-se a hipótese abaixo de que o fornecedor deveria oferecer esse perfil. Não cabe pedir correção ou iniciar implementação no DSLens. Uma nova versão compatível com o mesmo escopo não satisfaz a Issue #2. Conciliar §19 e #2 antes da migração e distribuição. Preservar o parser legado até essa decisão.
+
+FT-017 segue independente. Preservar a exploração do job 71c2bf40-6184-4ba7-8780-ecd162501a01, conferir relatórios e diagnósticos via dist com vetores positivos e negativos dos §§5 e 11, corrigir falsos positivos reproduzidos, executar a suíte comum e sincronizar evidências. Manter separados o aceite dos motores, o portal em produção e as verificações externas de FT-019.
+
 Origem local em dev, f3c0b510317f3c3f70a8c9e7c0e915007a155daf. A árvore começou limpa. origin configurado como jcempro/sitemath resolve para Lexenora/sitemath. Em 20/12, dev remoto ce34ea6, main e HEAD b409fcf. Preservar os sete commits locais de rastreabilidade e reconciliação, sem reescrita. Governança consumida v0.1.23, índice validado, acervo de recusas vazio. FTs 006–009 aguardam validação própria.
 
 ## Fontes e identidade
