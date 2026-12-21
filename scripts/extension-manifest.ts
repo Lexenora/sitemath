@@ -12,9 +12,23 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
   type TypeNode = Extract<Declaration, { type: "TSTypeAliasDeclaration" }>["typeAnnotation"];
   const aliases = new Map<string, TypeNode>();
   const functions = new Map<string, Signature[]>();
+  const names = new Map<string, string>();
+  function expose(name: string, local: string) {
+    if (!selection.includes(name) || name === "default") return;
+    if (names.has(name) && names.get(name) !== local) throw Error("AMBIGUOUS_EXPORT:" + name);
+    names.set(name, local);
+  }
   let localPromise = false;
   for (const statement of statements) {
     const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (statement.type === "ExportNamedDeclaration" && !statement.source) {
+      // Babel também marca "export declare function" como type. O filtro vale só para listas.
+      if (decl?.type === "TSDeclareFunction" && decl.id) expose(decl.id.name, decl.id.name);
+      for (const spec of statement.specifiers) {
+        if (statement.exportKind === "type" || spec.type !== "ExportSpecifier" || spec.exportKind === "type") continue;
+        expose(spec.exported.type === "Identifier" ? spec.exported.name : spec.exported.value, spec.local.name);
+      }
+    }
     if (decl?.type === "ImportDeclaration" && decl.specifiers.some(s => s.local.name === "Promise") ||
         decl && "id" in decl && decl.id?.type === "Identifier" && decl.id.name === "Promise") localPromise = true;
     if (decl?.type === "TSTypeAliasDeclaration" && !decl.typeParameters) {
@@ -36,10 +50,10 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
     if (type.type === "TSBooleanKeyword") return "boolean";
     throw Error("UNSUPPORTED_TYPE");
   }
+  const selected = new Set(names.values());
   for (const statement of statements) {
-    if (statement.type !== "ExportNamedDeclaration") continue;
-    const fn = statement.declaration;
-    if (fn?.type !== "TSDeclareFunction" || !fn.id || !selection.includes(fn.id.name)) continue;
+    const fn = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (fn?.type !== "TSDeclareFunction" || !fn.id || !selected.has(fn.id.name)) continue;
     if (fn.typeParameters || fn.returnType?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
     const args = fn.params.map(parameter => {
       if (parameter.type !== "Identifier" || parameter.optional || parameter.name === "this" ||
@@ -56,7 +70,8 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
   }
   const manifest: Approval["functions"] = Object.create(null);
   for (const name of selection) {
-    const variants = functions.get(name);
+    const local = names.get(name);
+    const variants = local && functions.get(local);
     if (!variants || ["__proto__", "constructor", "prototype"].includes(name)) throw Error("NOT_EXPORTED:" + name);
     manifest[name] = variants.length === 1 ? variants[0] : variants;
   }

@@ -117,3 +117,52 @@ test("signaturesFromTypes: controle positivo — seleção parcial", () => {
     baz: { args: [], returns: "boolean" }
   });
 });
+
+test("listas locais expõem somente os nomes públicos selecionados e mantêm sobrecargas", () => {
+  const source = `
+    declare function hidden(x: number): Promise<number>;
+    declare function hidden(x: string): string;
+    declare function plain(x: boolean): boolean;
+    export { hidden as rate, plain };
+  `;
+  const selection = signaturesFromTypes(source, ["rate", "plain"]);
+  assert.deepEqual(Object.keys(selection), ["rate", "plain"]);
+  assert.equal(Object.getPrototypeOf(selection), null);
+  assert.deepEqual(selection.rate, [
+    { args: ["number"], returns: "number", async: true },
+    { args: ["string"], returns: "string" }
+  ]);
+  assert.deepEqual(selection.plain, { args: ["boolean"], returns: "boolean" });
+  assert.throws(() => signaturesFromTypes(source, ["hidden"]), { message: "NOT_EXPORTED:hidden" });
+});
+
+test("listas de tipos e reexportações externas não concedem acesso a funções locais", () => {
+  const source = "declare function hidden(): number; ";
+  for (const suffix of [
+    'export { hidden as rate } from "foreign";',
+    "export type { hidden as rate };",
+    "export { type hidden as rate };"
+  ]) {
+    assert.throws(() => signaturesFromTypes(source + suffix, ["rate"]), { message: "NOT_EXPORTED:rate" });
+  }
+});
+
+test("a ordem de declaração não interfere e dois nomes públicos podem apontar à mesma função", () => {
+  const source = 'export { f as fee, f as rate }; declare function f(): number; declare function other(x: unknown): unknown;';
+  const result = signaturesFromTypes(source, ["rate", "fee"]);
+  assert.deepEqual(Object.keys(result), ["rate", "fee"]);
+  assert.deepEqual(result.rate, { args: [], returns: "number" });
+  assert.deepEqual(result.fee, result.rate);
+});
+
+test("exportações ambíguas, padrão e nomes reservados não concedem acesso", () => {
+  const source = "declare function a(): string; declare function b(): boolean; ";
+  for (const pair of ["a as rate, b as rate", "b as rate, a as rate"]) {
+    assert.throws(() => signaturesFromTypes(source + "export { " + pair + " };", ["rate"]),
+      { message: "AMBIGUOUS_EXPORT:rate" });
+  }
+  for (const name of ["default", "__proto__", "constructor", "prototype"]) {
+    assert.throws(() => signaturesFromTypes(source + "export { a as " + name + " };", [name]),
+      { message: "NOT_EXPORTED:" + name });
+  }
+});
