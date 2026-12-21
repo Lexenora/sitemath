@@ -2,13 +2,11 @@
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
 declare const SiteMath: typeof import("../src/sitemath");
 
-/** A página isolada não aceita HTML nem lê propriedades do documento externo. */
-window.addEventListener("message", event => {
-  const port = event.ports[0];
-  if (event.source !== parent || !port || typeof event.data !== "string") return;
+/** Reutiliza a biblioteca carregada. Cada programa tem novo formulário, script e porta. */
+function execute(source: string, port: MessagePort) {
   const script = document.createElement("script");
   script.type = SiteMath.SCRIPT_TYPE;
-  script.textContent = event.data;
+  script.textContent = source;
   document.body.append(script);
   let sent = false;
   let count = 0;
@@ -23,7 +21,28 @@ window.addEventListener("message", event => {
   script.addEventListener("sitemath:error", fail);
   const [instance] = SiteMath.mount(document, { onNotify: n => send(n.message, { ...n, sequence: ++count }) });
   instance?.form?.addEventListener("sitemath:error", fail);
-  window.setTimeout(() => {
+  const timer = window.setTimeout(() => {
     if (!sent) send(JSON.stringify(instance?.fields ?? {}), { fields: instance?.fields });
   }, 0);
-}, { once: true });
+  return () => {
+    window.clearTimeout(timer);
+    script.removeEventListener("sitemath:error", fail);
+    instance?.form?.removeEventListener("sitemath:error", fail);
+    instance?.dispose();
+    script.remove();
+    port.close();
+  };
+}
+
+/** O canal privado é criado pelo documento pai. Mensagens globais nunca contêm código. */
+function connect(event: MessageEvent) {
+  if (event.source !== parent || event.data !== "sitemath:connect" || event.ports.length !== 1) return;
+  window.removeEventListener("message", connect);
+  let dispose: (() => void) | undefined;
+  event.ports[0].onmessage = request => {
+    if (typeof request.data !== "string" || request.ports.length !== 1) return;
+    dispose?.();
+    dispose = execute(request.data, request.ports[0]);
+  };
+}
+window.addEventListener("message", connect);

@@ -1324,6 +1324,97 @@ test("a interface local distingue saída parcial, falha, concorrência e conclus
   } finally { await browser.close(); }
 });
 
+test("o editor preserva o comando enviado, reutiliza só o ambiente e cancela a sessão", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    const failures: string[] = [];
+    page.on("pageerror", error => failures.push(error.message));
+    let release!: () => void;
+    const pending = new Promise<void>(done => { release = done; });
+    let downloads = 0;
+    await page.route("**/sitemath.js", async route => {
+      downloads++;
+      if (downloads === 1) await pending;
+      await route.continue();
+    });
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const editor = page.getByLabel("SiteMath code");
+    const run = page.locator("#editor").getByRole("button", { name: /Run/ });
+    const cancel = page.getByRole("button", { name: "Cancel" });
+    const output = page.locator("output");
+    await editor.fill("on.init(() => { notify.info(71); });");
+    await run.click();
+    await editor.fill("on.init(() => { notify.info(91); });");
+    release();
+    await expect(output).toHaveText("71");
+    await editor.press("Control+Enter");
+    await expect(output).toHaveText("91");
+    const frame = page.frameLocator("iframe");
+    await page.getByRole("combobox").selectOption("Loop");
+    await expect(output).toHaveText("15");
+    await page.getByRole("combobox").selectOption("Invoice");
+    await expect(output).toHaveText("36");
+    await frame.getByLabel("Units").fill("7");
+    await frame.getByLabel("Units").blur();
+    await expect(output).toHaveText("84");
+    await run.click();
+    await expect(output).toHaveText("36");
+    await expect(frame.getByLabel("Units")).toHaveValue("3");
+    await expect(frame.locator("form")).toHaveCount(1);
+    await expect(frame.locator('script[type="text/x-sitemath"]')).toHaveCount(1);
+    expect(downloads).toBe(1);
+    await cancel.click();
+    await expect(output).toHaveText("Cancelled");
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(cancel).toBeDisabled();
+    await page.getByRole("combobox").selectOption("Sum");
+    await expect(output).toHaveText("42");
+    expect(downloads).toBe(2);
+    await expect(frame.getByLabel("Units")).toHaveCount(0);
+    await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
+    expect(failures).toEqual([]);
+  } finally { await browser.close(); }
+});
+
+test("o prazo de carregamento encerra uma navegação pendente sem executar o texto editado", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.clock.install();
+    let release!: () => void;
+    const pending = new Promise<void>(done => { release = done; });
+    await page.route("**/frame.html", async route => {
+      await pending;
+      await route.abort();
+    }, { times: 1 });
+    try {
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await expect(page.locator("iframe")).toBeAttached();
+      await page.clock.fastForward(21000);
+      await expect(page.locator("output")).toHaveText("No response");
+      await expect(page.locator("iframe")).toHaveCount(0);
+    } finally { release(); }
+    await page.getByRole("combobox").selectOption("Sum");
+    await expect(page.locator("output")).toHaveText("42");
+  } finally { await browser.close(); }
+});
+
+test("o editor descarta o ambiente sem resposta e permite nova execução", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.clock.install();
+    await page.route("**/frame.js", route => route.fulfill({ contentType: "text/javascript", body: "" }), { times: 1 });
+    await page.goto(url);
+    await page.clock.fastForward(6000);
+    await expect(page.locator("output")).toHaveText("No response");
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await page.getByRole("combobox").selectOption("Sum");
+    await expect(page.locator("output")).toHaveText("42");
+  } finally { await browser.close(); }
+});
+
 for (const width of [375, 1280]) {
   test("editor real e portal em " + width, async () => {
     const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });

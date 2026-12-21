@@ -20,6 +20,10 @@ O caminho devolve o texto `"7"`. A multiplicação converte o valor em número e
 
 O build requer Node 24 e Rust 1.91.1 com o alvo `wasm32-unknown-unknown`. Em uma instalação com rustup, execute `rustup target add wasm32-unknown-unknown` para a toolchain selecionada. Rode `npm run check:all`. O manifesto registra o compilador e o SHA-256 do módulo. A saída padrão `sitemath.js` expõe `SiteMath` e dispensa WebAssembly.
 
+No Playground, use **Run** ou Ctrl/⌘ + Enter para enviar o texto atual. A edição seguinte fica no editor até outra execução. Escolher um exemplo envia o programa escolhido. Em uma carga pendente, prevalece o último comando enviado. Ative **Diagnostics** para ver detalhes da saída ou da falha. **Cancel** remove o ambiente isolado com o formulário. Uma nova execução após cancelamento cria outro ambiente.
+
+Na mesma sessão, a demo preserva a biblioteca carregada e descarta o formulário, o script e a porta de resposta antes de montar outro programa. Cada execução usa um canal de resposta próprio. O iframe tem origem opaca e não aceita código por mensagens globais. Se o ambiente não carregar em 20 segundos ou não responder em 5 segundos após o envio, ele é removido. Esses prazos da interface não substituem os orçamentos da linguagem.
+
 O painel Verification do site publicado mostra os testes documentais, do produto e de navegador da revisão servida. O link abre as etapas e a saída da execução correspondente no GitHub Actions. O build interrompe a publicação se a revisão ou a execução divergir, se faltar uma etapa ou se os totais forem inconsistentes. Uma falha posterior da CI permanece visível no histórico de execuções e não altera a página já publicada.
 
 Para executar a suíte na máquina local, rode `npm run site:preview` e escolha **Run full suite**. O servidor local permite uma execução de `npm run check:all` por vez. O painel acompanha os marcos e o código de saída. O terminal conserva o log completo. Uma resposta interrompida indica perda de conexão e não comprova aprovação.
