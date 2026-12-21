@@ -1,0 +1,5 @@
+Release v0.0.15
+
+- 9ef96f3 chore: prepara release v0.0.15
+- a17ee3d Conferir a identidade do contrato antes de vincular o adaptador
+- a271069 Registrar a publicação do hook de execução e a auditoria do portal
