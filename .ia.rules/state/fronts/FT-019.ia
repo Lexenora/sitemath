@@ -4,4 +4,4 @@ dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização
 plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 8, 12 e 14. Conferir npm, tag, assets e Pages a cada incremento e todas as FTs antes da minor.
 resultado=53a2e6c, 0f48cdd e d39672e. Rotas oficiais conferidas pelo doctor, hooks, simulações, fluxo de CI e ZIP local.
-pendencias=Troca OIDC em 29850e7. v0.0.2 em 87e5456, v0.0.3 em 958237f, v0.0.4 em f65583a, v0.0.5 em 0cd5b12, v0.0.6 em d4986c7, v0.0.7 em 1b4f21b e v0.0.8 em 0285ddd. Pacotes, anexos, tags, convergência e Pages verificados. Publicar os demais recursos validados e, ao final, a versão menor.
+pendencias=Troca OIDC em 29850e7. v0.0.2 em 87e5456, v0.0.3 em 958237f, v0.0.4 em f65583a, v0.0.5 em 0cd5b12, v0.0.6 em d4986c7, v0.0.7 em 1b4f21b, v0.0.8 em 0285ddd e v0.0.9 em 5d257bc. Pacotes, anexos, tags, convergência e Pages verificados. Publicar os demais recursos validados e, ao final, a versão menor.

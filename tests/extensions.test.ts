@@ -76,6 +76,88 @@ function mount(source: string, registry?: Registry, maxIterations?: number) {
   return { report, instance };
 }
 
+test("substituição valida antes de invalidar e mantém os demais vínculos e formulários", async () => {
+  let original = 0;
+  let other = 0;
+  let changed = 0;
+  const registry = api.createRegistry([
+    approved(() => { original++; return values(); }),
+    { ...approved(() => { other++; return values(() => 9); }), name: "stable" }
+  ]);
+  const old = mount(required + init(call), registry);
+  const stable = mount(required.replace("rates", "stable") + init(call), registry);
+  await tick();
+  assert.throws(() => registry.replace({ ...approved(() => values()), version: "bad" }), { code: "INVALID_APPROVAL" });
+  assert.throws(() => registry.replace({ ...approved(() => values()), name: "extra" }), { code: "UNKNOWN_APPROVAL" });
+  assert.equal(registry.status("rates"), "available");
+  old.instance.run("init");
+  await tick();
+  assert.deepEqual(old.report.messages, ["8", "8"]);
+  const next = { ...approved(() => { changed++; return { ...values(() => 17), version: "2.0.0" }; }), version: "2.0.0" };
+  registry.replace(next);
+  next.version = "3.0.0";
+  assert.equal(registry.status("rates"), "unverified");
+  assert.equal(changed, 0);
+  old.instance.run("init");
+  stable.instance.run("init");
+  const current = [mount(required + init(call), registry), mount(required + init(call), registry)];
+  await tick();
+  assert.deepEqual([original, other, changed], [1, 1, 1]);
+  assert.deepEqual(old.report, { attached: 1, messages: ["8", "8"], errors: ["DEPENDENCY_REVOKED"] });
+  assert.deepEqual(stable.report, { attached: 1, messages: ["9", "9"], errors: [] });
+  for (const block of current) assert.deepEqual(block.report, { attached: 1, messages: ["17"], errors: [] });
+  for (const block of [old, stable, ...current]) block.instance.dispose();
+});
+
+test("resultado tardio de carga descartada não reativa a versão original", async () => {
+  let ready!: (implementation: Implementation) => void;
+  let cancelled = 0;
+  const registry = api.createRegistry([approved(signal => {
+    signal.addEventListener("abort", () => cancelled++);
+    return new Promise(resolve => { ready = resolve; });
+  })]);
+  const old = mount(required + init("notify.info(1);" + call), registry);
+  await tick();
+  assert.equal(registry.status("rates"), "loading");
+  registry.replace(approved(() => values(() => 3)));
+  const current = mount(required + init(call), registry);
+  await tick();
+  ready(values());
+  await tick();
+  current.instance.run("init");
+  await tick();
+  assert.equal(cancelled, 1);
+  assert.equal(registry.status("rates"), "available");
+  assert.deepEqual(old.report, { attached: 0, messages: [], errors: ["DEPENDENCY_REVOKED"] });
+  assert.deepEqual(current.report, { attached: 1, messages: ["3", "3"], errors: [] });
+  old.instance.dispose();
+  current.instance.dispose();
+});
+
+test("trocar durante uma promessa cancela a espera e não transfere a permissão ao bloco opcional", async () => {
+  let finish!: (value: number) => void;
+  const pending = new Promise<number>(resolve => { finish = resolve; });
+  const registry = api.createRegistry([{
+    ...approved(() => values(() => pending)),
+    functions: { double: { args: ["number"], returns: "number", async: true } }
+  }]);
+  const waiting = mount(required + init(call), registry);
+  const guarded = mount(optional + init(guard), registry);
+  await tick();
+  registry.replace(approved(() => values(() => 3)));
+  await tick();
+  assert.deepEqual(waiting.report.errors, ["DEPENDENCY_REVOKED"]);
+  assert.deepEqual(guarded.report.errors, ["DEPENDENCY_REVOKED"]);
+  finish(90);
+  guarded.instance.run("init");
+  await tick();
+  assert.equal(registry.status("rates"), "unverified");
+  assert.deepEqual(waiting.report.messages, []);
+  assert.deepEqual(guarded.report.messages, ["0"]);
+  waiting.instance.dispose();
+  guarded.instance.dispose();
+});
+
 const classMembers = () => membersFromTypes(`
   export declare class Rates {
     static quote(value: number): number;

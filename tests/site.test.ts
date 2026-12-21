@@ -351,6 +351,68 @@ test("matriz de eventos entrega a fila ou o diagnóstico da extensão nos dois m
   } finally { await browser.close(); }
 });
 
+test("um registro não transfere aprovações entre documentos nem versões de um formulário", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const results = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const logs = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const loads: number[] = [];
+        const approval = (version: number): import("../src/sitemath").Approval => ({
+          name: "rates", version: version + ".0.0", functions: { fee: { args: [], returns: "number" } },
+          load() {
+            loads.push(version);
+            return { version: version + ".0.0", functions: { fee: () => version } };
+          }
+        });
+        const registry = api.createRegistry([approval(1)]);
+        const first = document.implementation.createHTMLDocument();
+        const second = document.implementation.createHTMLDocument();
+        const messages: string[] = [];
+        const errors: string[] = [];
+        const tick = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+        const open = async (doc: Document, local = registry, optional = false) => {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = optional
+            ? 'import optional { fee } from "rates"; on.init(() => { if (dependency.available("rates")) { notify.info(fee()); } else { notify.info(0); } });'
+            : 'import required { fee } from "rates"; on.init(() => { notify.info(fee()); });';
+          const report = (event: Event) => errors.push((event as CustomEvent).detail.code);
+          script.addEventListener("sitemath:error", report);
+          doc.body.append(script);
+          const [block] = api.mount(doc, { registry: local, onNotify: n => messages.push(n.message) });
+          block.form.addEventListener("sitemath:error", report);
+          await tick();
+          script.remove();
+          return block;
+        };
+        const old = await open(first);
+        const peer = await open(first);
+        const denied = await open(second);
+        const fallback = await open(second, registry, true);
+        const independent = await open(second, api.createRegistry([approval(3)]));
+        registry.replace(approval(2));
+        const fresh = await open(first);
+        old.run("init");
+        await tick();
+        const forms = [first.forms.length, second.forms.length];
+        for (const block of [old, peer, denied, fallback, independent, fresh]) block.dispose();
+        logs.push({ messages, errors, forms, loads, remaining: first.forms.length + second.forms.length });
+      }
+      return logs;
+    }, url + "/sitemath.wasm.mjs");
+    expect(results).toHaveLength(2);
+    for (const log of results) expect(log).toEqual({
+      messages: ["1", "1", "0", "3", "2"], errors: ["DEPENDENCY_ABSENT", "DEPENDENCY_REVOKED"],
+      forms: [3, 2], loads: [1, 3, 2], remaining: 0
+    });
+  } finally { await browser.close(); }
+});
+
 let server: PreviewServer;
 let url: string;
 test.beforeAll(async () => {

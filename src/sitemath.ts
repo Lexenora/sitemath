@@ -841,7 +841,7 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
   const lifetime = new (document.defaultView?.AbortController ?? AbortController)();
   const signal = lifetime.signal;
   let blocked = false;
-  let queue: Promise<void> = ast.imports ? bind(ast.imports, config.registry, signal).then(result => {
+  let queue: Promise<void> = ast.imports ? bind(ast.imports, config.registry, signal, script.ownerDocument).then(result => {
     if (signal.aborted) return;
     result.check();
     linked = result;

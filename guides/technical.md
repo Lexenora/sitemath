@@ -48,7 +48,7 @@ O pacote incorpora FormulaKit 0.1.0 para operações no domínio finito e DSLens
 
 ## Extensões com funções escalares
 
-O anfitrião define permissões por registro. Crie um registro por ambiente, versão e conjunto de permissões. O programa não resolve módulos nem solicita acesso à rede. O carregador abaixo representa uma biblioteca previamente aprovada pelo anfitrião.
+O anfitrião define permissões por registro. Crie um registro por documento e conjunto de permissões. A primeira montagem que seleciona uma biblioteca registrada vincula o registro ao documento. Em outra página, inclusive em um iframe, as dependências desse registro são tratadas como ausentes. Uma requerida bloqueia o formulário. Uma opcional permite seguir o caminho independente. Crie outro registro para a outra página. O programa não resolve módulos nem solicita acesso à rede. O carregador abaixo representa uma biblioteca previamente aprovada pelo anfitrião.
 
 ```js
 const registry = SiteMath.createRegistry([{
@@ -74,7 +74,11 @@ on.init(() => {
 });
 ```
 
-Use `required` quando a ausência deve interromper o bloco antes de inserir o formulário. A posição do símbolo acompanha o diagnóstico `sitemath:error` no script. A guarda de um símbolo opcional usa o nome original. O alias só vale no bloco vinculado. A descoberta ocorre uma vez por registro. `registry.status("rates")` informa o estado. O carregador deve concluir ou rejeitar a promessa e observar o sinal de cancelamento. `registry.revoke("rates")` cancela a vinculação, descarta resultados tardios e impede novas chamadas. Para nova versão, crie outro registro.
+Use `required` quando a ausência deve interromper o bloco antes de inserir o formulário. A posição do símbolo acompanha o diagnóstico `sitemath:error` no script. A guarda de um símbolo opcional usa o nome original. O alias só vale no bloco vinculado. A descoberta ocorre uma vez por registro. `registry.status("rates")` informa o estado. O carregador deve concluir ou rejeitar a promessa e observar o sinal de cancelamento. `registry.revoke("rates")` cancela a vinculação, descarta resultados tardios e impede novas chamadas. Para trocar a versão de uma biblioteca sem descartar as demais, use `registry.replace(novaAprovacao)` no anfitrião.
+
+A nova aprovação deve usar o mesmo nome lógico. Uma identidade desconhecida gera `UNKNOWN_APPROVAL`. Um manifesto inválido falha antes de alterar o registro. A substituição bem-sucedida aborta a carga anterior e as esperas dos formulários antigos. Resultados tardios são ignorados. A entrada nova começa em `unverified` e só é carregada na primeira utilização. O registro não tenta restaurar a versão anterior se a carga nova falhar.
+
+Os blocos já montados conservam o vínculo original, agora revogado. Uma nova ação que depende dele como obrigatório gera `DEPENDENCY_REVOKED`. Se for opcional, a guarda volta a ser falsa. Descarte os formulários afetados e monte os respectivos blocos novamente para usar a nova versão. A troca não concede automaticamente permissões aos scripts antigos.
 
 O SiteMath segue as condições de curto-circuito. Em `if (!dependency.available("rates")) { notify.info(0); } else { notify.info(cost(100)); }`, o ramo `else` comprova a disponibilidade. Em `if (dependency.available("rates") || true)`, o resultado pode ser verdadeiro com a biblioteca ausente. Nesse caso, chamar `cost` no ramo positivo gera `OPTIONAL_UNGUARDED`. Uma guarda no teste de um laço vale no corpo e no incremento. Ao sair do laço, verifique o vínculo novamente.
 
@@ -158,7 +162,7 @@ const manifest = membersFromTypes(`
 });
 ```
 
-No navegador, o anfitrião fornece o manifesto e o objeto de confiança com os dois membros próprios. O método mantém seu receptor. A propriedade deve ser um dado escalar, mesmo quando o objeto muda. O registro confere seu tipo na descoberta e a cada leitura. Uma propriedade declarada com `get` ou um método herdado falha na descoberta. Ao substituir o catálogo ou a versão, revogue o registro anterior e monte um novo.
+No navegador, o anfitrião fornece o manifesto e o objeto de confiança com os dois membros próprios. O método mantém seu receptor. A propriedade deve ser um dado escalar, mesmo quando o objeto muda. O registro confere seu tipo na descoberta e a cada leitura. Uma propriedade declarada com `get` ou um método herdado falha na descoberta. Ao substituir o catálogo ou a versão, troque a aprovação e monte novamente os blocos afetados.
 
 ```ts
 const registry = SiteMath.createRegistry([{

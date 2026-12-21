@@ -53,19 +53,24 @@ export type Status = "unverified" | "loading" | "available" | "absent" | "incomp
 export interface Registry {
   status(name: string): Status;
   revoke(name: string): void;
+  /** Valida uma nova aprovação para a mesma identidade. Só novas montagens passam a usá-la. */
+  replace(approval: Approval): void;
 }
 
 type Entry = {
   version: string;
   signatures: Map<string, Signature[]>;
   members: Map<string, MemberBinding>;
-  load: Approval["load"];
+  load: Approval["load"] | null;
   controller: AbortController;
   status: Status;
   waiters: Set<() => void>;
   calls: Map<string, Function>;
 };
 const contexts = new WeakMap<Registry, Map<string, Entry>>();
+// O marcador não mantém vivo o documento que criou o vínculo.
+const pages = new WeakMap<Document, object>();
+const owners = new WeakMap<Registry, object>();
 const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 const types = new Set(["string", "number", "boolean"]);
 const protectedNames = new Set(["constructor", "prototype", "__proto__"]);
@@ -119,8 +124,8 @@ export function copyMembers(map: Approval["members"]): Map<string, MemberBinding
   return result;
 }
 
-/** Copia somente o manifesto aprovado. A descoberta ocorre no primeiro vínculo. */
-export function createRegistry(approvals: readonly Approval[]): Registry {
+/** Valida e copia o manifesto inteiro antes de tocar nos vínculos existentes. */
+function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
   const entries = new Map<string, Entry>();
   for (const approval of dataList(approvals, "INVALID_APPROVAL")) {
     const library = ownData(approval, "name", "INVALID_APPROVAL");
@@ -164,15 +169,32 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
     entries.set(library, { signatures, members, version, status: "unverified",
       load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
+  return entries;
+}
+
+/** Encerra a carga e acorda todos os formulários que ainda aguardam esta aprovação. */
+function invalidate(entry?: Entry) {
+  if (!entry || entry.status === "revoked") return;
+  entry.status = "revoked";
+  entry.load = null;
+  entry.calls.clear();
+  entry.controller.abort();
+  for (const wake of [...entry.waiters]) wake();
+}
+
+/** Copia somente o manifesto aprovado. A descoberta ocorre no primeiro vínculo. */
+export function createRegistry(approvals: readonly Approval[]): Registry {
+  const entries = snapshot(approvals);
   const registry: Registry = Object.freeze({
     status(name: string) { return entries.get(name)?.status ?? "absent"; },
-    revoke(name: string) {
-      const entry = entries.get(name);
-      if (!entry || entry.status === "revoked") return;
-      entry.status = "revoked";
-      entry.calls.clear();
-      entry.controller.abort();
-      for (const wake of [...entry.waiters]) wake();
+    revoke(name: string) { invalidate(entries.get(name)); },
+    replace(approval: Approval) {
+      const [[name, next]] = snapshot([approval]);
+      const previous = entries.get(name);
+      if (!previous) fail("UNKNOWN_APPROVAL");
+      // Um observador de abort pode montar outro bloco antes de invalidate retornar.
+      entries.set(name, next);
+      invalidate(previous);
     }
   });
   contexts.set(registry, entries);
@@ -214,7 +236,8 @@ function discover(entry: Entry): void {
   const signal = entry.controller.signal;
   // O registro possui a carga. Cada formulário pode retirar sua espera separadamente.
   const done = () => { for (const wake of [...entry.waiters]) wake(); };
-  const load = entry.load;
+  const load = entry.load!;
+  entry.load = null;
   Promise.resolve().then(() => signal.aborted ? null : load(signal)).then(implementation => {
     if (signal.aborted) return;
     const version = implementation && dataValue(implementation, "version");
@@ -271,17 +294,34 @@ function streamIterator(value: unknown, binding: Binding): AsyncIterator<unknown
   };
 }
 
-/** Estabelece uma vista privada para as declarações do bloco. */
-export async function bind(imports: readonly Binding[], registry: Registry | null, signal: AbortSignal) {
-  const entries = registry ? contexts.get(registry) : undefined;
+/** Cada registro pertence a uma página. Os demais documentos não recebem suas permissões. */
+function forPage(registry: Registry, page: Document): boolean {
+  let token = pages.get(page);
+  if (!token) { token = {}; pages.set(page, token); }
+  const owner = owners.get(registry);
+  if (!owner) owners.set(registry, token);
+  return !owner || owner === token;
+}
+
+/** Fixa as aprovações selecionadas na montagem. Uma troca jamais migra um bloco antigo. */
+export async function bind(imports: readonly Binding[], registry: Registry | null, signal: AbortSignal, page?: Document) {
   const declarations = imports.map(binding => ({ ...binding }));
+  const entries = new Map<string, Entry>();
+  if (registry) {
+    const approved = contexts.get(registry);
+    for (const binding of declarations) {
+      const entry = approved?.get(binding.library);
+      if (entry) entries.set(binding.library, entry);
+    }
+    if (entries.size && page && !forPage(registry, page)) entries.clear();
+  }
   function available(binding: Binding): boolean {
-    const entry = entries?.get(binding.library);
+    const entry = entries.get(binding.library);
     return entry?.status === "available" && entry.calls.has(binding.symbol);
   }
   function check(allowPending = false) {
     for (const binding of declarations) if (binding.required && !available(binding)) {
-      const entry = entries?.get(binding.library);
+      const entry = entries.get(binding.library);
       if (!entry) fail("DEPENDENCY_ABSENT", binding);
       if (!entry.signatures.has(binding.symbol)) fail("DEPENDENCY_UNEXPOSED", binding);
       if (allowPending && (entry.status === "unverified" || entry.status === "loading")) continue;
@@ -292,7 +332,7 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
     check(true);
     const selected = new Set<Entry>();
     for (const b of declarations) if (b.required || aliases.includes(b.alias)) {
-      const entry = entries?.get(b.library);
+      const entry = entries.get(b.library);
       if (entry?.signatures.has(b.symbol)) selected.add(entry);
     }
     for (const entry of selected) discover(entry);
@@ -314,7 +354,7 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
   await prepare([]);
   if (signal.aborted) throw Error("DISPOSED");
   check();
-  const required = new Set(declarations.filter(b => b.required).map(b => entries!.get(b.library)!));
+  const required = new Set(declarations.filter(b => b.required).map(b => entries.get(b.library)!));
   return {
     check, prepare,
     has(alias: string) { return declarations.some(b => b.alias === alias); },
@@ -326,7 +366,7 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
     call(alias: string, args: unknown[], forLoop: boolean) {
       const binding = declarations.find(b => b.alias === alias);
       if (!binding || !available(binding)) fail("DEPENDENCY_UNAVAILABLE", binding);
-      const entry = entries!.get(binding.library)!;
+      const entry = entries.get(binding.library)!;
       const spec = entry.signatures.get(binding.symbol)!.find(s =>
         args.length === s.args.length && args.every((value, i) => matches(value, s.args[i])));
       if (!spec) fail("INVALID_EXTENSION_ARGUMENTS", binding);
