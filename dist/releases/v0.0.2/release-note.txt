@@ -1,0 +1,89 @@
+Release v0.0.2
+
+- 5e8965f chore: prepara release v0.0.2
+- 37a4ea1 Extrair constantes de função e aliases de protocolos dos tipos aprovados
+- 29850e7 Validar OIDC no GitHub e integrar o tarball à montagem oficial de release
+- ac652e3 Validar filtros, entradas vazias e encerramento de iteradores aninhados
+- 7307360 ajuste: sincroniza governanca v0.1.24
+- 341a5b9 Controlar iteráveis de extensões com limite e descarte nos dois motores
+- 67505e1 Filtrar listas de exportações locais por nome público e preservar sobrecargas
+- 6a46d2d Retomar promessas escalares autorizadas em TS e Rust sem repetir efeitos
+- 54dbf84 Verificar guardas entre bibliotecas e efeitos nos motores TS e Rust
+- cc3faf2 Isolar cargas por evento e descartar formulários sem revogar extensões compartilhadas
+- 4c5b096 Validar exportações escalares, isolamento e recusas do manifesto na suíte oficial
+- 28814ef Consolidar as evidências das extensões e delimitar testes locais de manifesto
+- f9e1549 Extrair assinaturas escalares de declarações TypeScript e validar sobrecargas de extensões
+- 512fe85 Vincular extensões escalares aprovadas com guardas, cache de carga e revogação nos dois motores
+- 1f3d911 Registrar paridade observada nos motores e iniciar validação das extensões
+- 55afba3 Executar programas SiteMath em TS e Rust WASM com seletores do DSLens e validar paridade no navegador
+- 8531ee2 Atribuir ao SiteMath o parser dos formulários e ao DSLens a linguagem de seletores
+- d61ff93 Registrar revisão do Localworker e decisão sobre a linguagem do SiteMath
+- f190a30 Corrigir detecção de blocos aninhados em Markdown e templates HTML
+- 1478c93 Delimitar a responsabilidade do DSLens e planejar a retomada da detecção
+- ded01d8 Vincular as sete frentes às verificações, revisões e bloqueios de distribuição
+- 0616363 Isolar formulários, respeitar eventos declarados e rejeitar falsos marcadores HTML
+- d39672e Verificar dependências, perfil do DSLens e suíte integral na preparação da release
+- 0f48cdd Integrar site, portal e demo isolada com execução visual da suíte
+- 53a2e6c Integrar FormulaKit e DSLens, limitar ações e restaurar a verificação de release
+- 324516c Registrar autorização de implementação das sete FTs e retomar a execução
+- d86b4f7 Conferir análise do Localworker e registrar casos pendentes da FT-013
+- 509e2cc Normatizar motores, extensões, testes e publicação do SiteMath em três idiomas
+- a4b391b Registrar as FTs 010 a 019, fontes e plano integrado do SiteMath
+- f3c0b51 ajuste: sincroniza governanca v0.1.23 (reconcilia commits locais)
+- ce34ea6 ajuste: sincroniza governanca v0.1.23
+- bb4b60a ajuste: sincroniza governanca v0.1.23
+- 05bfd4f ajuste: sincroniza governanca v0.1.22 (reconcilia commits locais)
+- dc69ac7 ajuste: sincroniza governanca v0.1.22
+- 440f670 ajuste: sincroniza governanca v0.1.22
+- b116b4f Registrar o commit de sincronização e as evidências da FT-009 [skip rcf-trace]
+- caeb016 Sincronizar rastreabilidade histórica do RCF §§1–17 em três idiomas [skip rcf-trace]
+- 20d2623 Registrar FT-009 para reconciliar os vínculos históricos do RCF
+- b409fcf Sincronizar a rastreabilidade do RCF §18 nos três idiomas
+- fe13ebb Traduzir README e RCF e validar as seis páginas com entrada em inglês
+- 2c4a0d6 Definir no RCF os idiomas e a revisão conjunta do README e do contrato
+- 6bcbece Registrar FT-007 e FT-008 para os idiomas da documentação
+- 882c6d5 Registra a validação e a convergência da governança do SiteMath
+- 5672306 Adapta o SiteMath à governança v0.1.21 e preserva o empacotamento
+- 9d72b55 Integra as duas tarefas de main sob a governança de dev
+- 71f81ab ajuste: sincroniza governanca v0.1.21
+- 702c7ce ajuste: sincroniza governanca v0.1.21
+- e8de387 cria o TODO.ia.md com equalizer em modo governança
+- cd561bd Update TODO.ia.md
+- cbc20bb Update TODO.ia.md
+- 1a5224a Update TODO.ia.md
+- 4662ac6 Update TODO.ia.md
+- 2d7e974 Create TODO.ia.md
+- 6cf1322 docs: confirma convergência
+- cfb0c34 docs: fecha FT upstream
+- 3aa3593 docs: registra proposta upstream
+- 8e7bbc2 atualização de agents.md
+- cba9103 docs: atualiza handoff
+- 9082305 docs: conclui bootstrap npm
+- 067eb9c docs: sincroniza escopo npm
+- 85bc127 identidade publica ajustada
+- 5132757 docs: identifica escopo npm
+- 9ceb20a docs: registra bloqueio npm
+- 9639efe docs: registra publicacao npm
+- a5375e2 fix: ajusta publicacao npm
+- b99547c docs: ajusta bootstrap npm
+- 50ce2cb docs: registra bloqueio 2FA
+- 4e995a8 ci: habilita OIDC npm
+- 0ff30f8 docs: encerra FT-003
+- e69b4f1 docs: conclui FT-003
+- 6802e77 feat: adiciona entrega publica
+- 1750c09 feat: migra runtime TS
+- 76c8bb3 docs: define FT-003
+- 018f058 ajustes do package.json
+- 2efa0b6 docs: registra matriz de testes
+- 47a0a65 feat: adiciona matriz de testes
+- 75f2e0d docs: conclui SiteMath v0.1
+- a51cc1c test: valida runtime cliente
+- a625d48 feat: adiciona runtime SiteMath
+- aca3065 docs: define SiteMath v0.1
+- 20ce502 docs: registra diagnostico SiteMath
+- 87ffbac docs: migra contexto v2
+- c3b13c6 chore: atualiza governanca v2
+- a5b5ed3 docs: preserva governanca espelhada
+- ec8655e docs: registra FT inicial
+- a080cf4 chore: inicia SiteMath
+- dad5caa inicial
