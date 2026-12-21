@@ -1,0 +1,4 @@
+Release v0.0.10
+
+- 75e7ccb chore: prepara release v0.0.10
+- 033b34e Isolar aprovações por documento e invalidar vínculos na troca de versão
