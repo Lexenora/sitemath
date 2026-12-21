@@ -138,6 +138,53 @@ Todas as sobrecargas devem aceitar dois escalares e devolver um escalar, inclusi
 
 A suíte comum verifica 1.456 combinações com operadores nativos e 1.152 com três extensões. Para exercitar todos os níveis e associações nas seis ordens de importação, após `npm run build` execute `node .tmp/tools/tests/infix-matrix.js --exhaustive`. A segunda prova compara 395.136 árvores com as cinco formas de agrupar quatro operandos e confirma que nenhuma implementação foi carregada.
 
+### Hook de execução em Worker
+
+Use este perfil quando uma operação infixa assíncrona precisa de um prazo próprio. O anfitrião aprova a implementação e fornece uma fábrica síncrona de Workers dedicados. Só o primeiro uso do símbolo durante a execução cria o Worker. A análise, a consulta do cabeçalho e o registro não iniciam código do operador.
+
+```js
+const registry = SiteMath.createRegistry([{
+  name: "sensor", version: "1.0.0",
+  functions: { acima: { args: ["number", "number"], returns: "boolean", async: true } },
+  operators: {
+    acima: { token: "@", precedence: 4, associativity: "left", workerTimeoutMs: 2000 }
+  },
+  load: () => ({
+    version: "1.0.0",
+    functions: { acima: { spawn: () => new Worker("/workers/sensor.js") } }
+  })
+}]);
+SiteMath.mount(document, { registry, maxIterations: 100 });
+```
+
+O endereço do exemplo é do anfitrião. O arquivo `/workers/sensor.js` pode conter o seguinte código.
+
+```js
+self.onmessage = event => {
+  const { phase, token, args } = JSON.parse(event.data);
+  if (phase !== "execution" || token !== "@") {
+    self.postMessage({ status: "decline" });
+    return;
+  }
+  self.postMessage({ status: "accept", advance: 1, value: args[0] > args[1] });
+};
+```
+
+```sitemath
+import required { acima } from "sensor";
+on.init(() => {
+  notify.info((6 + 2 @ 5) && (10 @ 2 * 3));
+});
+```
+
+O núcleo controla o agrupamento e avalia cada argumento uma vez. A primeira comparação devolve verdadeiro e o operador nativo `&&` permite a segunda. Cada transferência envia somente uma string JSON com a fase, o token e os dois escalares. O Worker não recebe o programa, o formulário, a árvore ou referências internas. A primeira resposta encerra a instância. O avanço de uma operação devolve o controle ao núcleo, que confere o tipo retornado. Uma chamada por nome usa o mesmo contrato. As guardas de importações opcionais continuam obrigatórias.
+
+O prazo inteiro de 1 a 30000 ms inclui a criação e a resposta. Cada texto pode ter até 4096 unidades UTF-16. Cada ação admite no máximo 64 chamadas e respeita o menor orçamento de `maxIterations`. Todas as sobrecargas precisam ser assíncronas e binárias. Associações a membros são incompatíveis com este perfil. No build, use `Promise<T>` no arquivo de tipos e `workerTimeoutMs` no operador do JSON. Nunca coloque a fábrica ou o endereço no manifesto.
+
+Uma recusa explícita gera `HOOK_DECLINED` sem chamar outra implementação. Campos extras, avanço diferente de 1 e respostas sem o protocolo geram `HOOK_RESPONSE`. O executor distingue falha na criação, reutilização, erro no Worker, prazo, tamanho e orçamento por `HOOK_START`, `HOOK_REUSED`, `HOOK_FAILED`, `HOOK_TIMEOUT`, `HOOK_SIZE` e `HOOK_LIMIT`. Um valor incompatível produz `INVALID_EXTENSION_RESULT`. O descarte ou a revogação interrompe a espera e encerra o Worker.
+
+A fábrica pertence ao código confiável da página e precisa retornar imediatamente uma instância nova do mesmo ambiente. O temporizador não pode interromper uma fábrica síncrona bloqueada. A separação em Worker permite interromper a operação após a criação. O anfitrião deve restringir URLs, rede, armazenamento e outras permissões do Worker na origem e na política de segurança de conteúdo. A validação do protocolo não limita os recursos externos que o navegador concede ao código do anfitrião.
+
 ### Iteração controlada pelo formulário
 
 Para ler números, o anfitrião pode declarar `rows: { args: [], returns: "number", iteration: "async" }` e entregar uma função geradora assíncrona. Use `iteration: "sync"` para uma função que entrega um iterável síncrono. O perfil de iteração não se combina com `async: true`.

@@ -1,6 +1,8 @@
 // SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
 
+import { executeHook } from "./worker-hook.js";
+
 /** Distingue registros criados nesta instância de objetos de mesma forma. */
 export function isRegistry(value: Registry): boolean { return contexts.has(value); }
 
@@ -44,7 +46,11 @@ export interface InfixOperator {
   token: "@" | "^" | "~" | "#";
   precedence: number;
   associativity: "left" | "right";
+  /** Opta por um Worker por chamada com prazo integral entre 1 e 30000 ms. */
+  workerTimeoutMs?: number;
 }
+/** Fábrica confiável do anfitrião, fornecida em Implementation.functions para o símbolo isolado. */
+export interface WorkerHook { spawn: () => Worker }
 /** Aprovação explícita de funções escalares do anfitrião. */
 export interface Approval {
   name: string;
@@ -88,10 +94,12 @@ export function validName(name: string): boolean {
   return typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_-]*$/u.test(name) && !protectedNames.has(name);
 }
 
-function fail(code: string, binding?: Binding): never {
+function failure(code: string, binding?: Binding) {
   const message = binding ? code + " " + binding.library + "." + binding.symbol : code;
-  throw Object.assign(Error(message), { code, line: binding?.line ?? 0, column: binding?.column ?? 0 });
+  return Object.assign(Error(message), { code, line: binding?.line ?? 0, column: binding?.column ?? 0 });
 }
+
+function fail(code: string, binding?: Binding): never { throw failure(code, binding); }
 
 /** Lê cada dado do contrato uma vez, sem ativar getters nem procurar uma implementação no protótipo. */
 function ownData<T extends object, K extends keyof T>(object: T, key: K, code: string): T[K] {
@@ -154,12 +162,18 @@ function copyOperators(approval: Approval, signatures: Entry["signatures"]) {
     const precedence = ownData(spec, "precedence", code);
     const associativity = ownData(spec, "associativity", code);
     const variants = signatures.get(name);
-    if (Array.isArray(spec) || Reflect.ownKeys(spec).length !== 3 ||
+    const isolated = "workerTimeoutMs" in spec;
+    const timeout = isolated ? ownData(spec, "workerTimeoutMs", code) : undefined;
+    if (isolated && (typeof timeout !== "number" || !Number.isInteger(timeout) || timeout < 1 ||
+        timeout > 30000 || !variants?.every(item => item.async))) fail(code);
+    if (Array.isArray(spec) || Reflect.ownKeys(spec).length !== (isolated ? 4 : 3) ||
         typeof token !== "string" || !isInfixToken(token) ||
         !Number.isInteger(precedence) || precedence < 1 || precedence > 7 ||
         (associativity !== "left" && associativity !== "right") ||
         !variants?.every(item => item.args.length === 2 && !item.iteration)) fail(code);
-    result.set(name, { token, precedence, associativity });
+    const op: InfixOperator = { token, precedence, associativity };
+    if (isolated) op.workerTimeoutMs = timeout;
+    result.set(name, op);
   }
   return result;
 }
@@ -251,7 +265,9 @@ function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
       if (!variants || (property && (variants.length !== 1 || variants[0].args.length ||
           variants[0].async || variants[0].iteration))) fail("INVALID_MEMBER");
     }
-    entries.set(library, { signatures, members, operators: copyOperators(approval, signatures), version, status: "unverified",
+    const operators = copyOperators(approval, signatures);
+    for (const [name, op] of operators) if (op.workerTimeoutMs && members.has(name)) fail("INVALID_OPERATOR");
+    entries.set(library, { signatures, members, operators, version, status: "unverified",
       load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
   return entries;
@@ -296,6 +312,11 @@ function adapt(surface: object, name: string, entry: Entry): Function | undefine
   const link = entry.members.get(name);
   if (!link) {
     const fn = dataValue(surface, name);
+    if (entry.operators.get(name)?.workerTimeoutMs) {
+      if (typeof Worker === "undefined" || !fn || typeof fn !== "object") return;
+      const spawn = dataValue(fn, "spawn");
+      return typeof spawn === "function" ? spawn : undefined;
+    }
     return typeof fn === "function" ? fn : undefined;
   }
   const owner = dataValue(surface, link.owner);
@@ -448,21 +469,34 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
       if (!selected.length) fail("UNDECLARED_DEPENDENCY");
       return selected.every(available);
     },
-    call(alias: string, args: unknown[], forLoop: boolean) {
-      const binding = declarations.find(b => b.alias === alias);
-      if (!binding || !available(binding)) fail("DEPENDENCY_UNAVAILABLE", binding);
+    call(alias: string, args: unknown[], forLoop: boolean, budget: { left: number }, at?: { line: number; column: number }) {
+      const declaration = declarations.find(b => b.alias === alias);
+      if (!declaration || !available(declaration)) fail("DEPENDENCY_UNAVAILABLE", declaration);
+      const binding = at ? { ...declaration, line: at.line, column: at.column } : declaration;
       const entry = entries.get(binding.library)!;
       const spec = entry.signatures.get(binding.symbol)!.find(s =>
         args.length === s.args.length && args.every((value, i) => matches(value, s.args[i])));
       if (!spec) fail("INVALID_EXTENSION_ARGUMENTS", binding);
       if (spec.iteration && !forLoop) fail("ITERATION_REQUIRED", binding);
       const fn = entry.calls.get(binding.symbol)!;
-      let result: unknown;
-      try { result = fn(...args); } catch { fail("EXTENSION_FAILED", binding); }
       const validate = (value: unknown) => {
         if (!matches(value, spec.returns)) fail("INVALID_EXTENSION_RESULT", binding);
         return value;
       };
+      const operator = entry.operators.get(binding.symbol);
+      if (operator?.workerTimeoutMs) {
+        if (budget.left-- <= 0) fail("HOOK_LIMIT", binding);
+        const signals = [signal, ...[...new Set([...required, entry])].map(item => item.controller.signal)];
+        return executeHook(fn as WorkerHook["spawn"], operator.token, args, operator.workerTimeoutMs,
+          signals, code => failure(code, binding)).then(value => {
+            signal.throwIfAborted();
+            check();
+            if (!available(binding)) fail("DEPENDENCY_REVOKED", binding);
+            return validate(value);
+          });
+      }
+      let result: unknown;
+      try { result = fn(...args); } catch { fail("EXTENSION_FAILED", binding); }
       const wait = <T>(promise: unknown, accept: (value: unknown) => T) => {
         const owners = new Set([...required, entry]);
         return new Promise<T>((resolve, reject) => {

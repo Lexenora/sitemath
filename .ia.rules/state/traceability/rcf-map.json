@@ -743,6 +743,26 @@
     {
       "artifacts": [
         "guides/technical.md",
+        "schemas/association-v1.schema.json",
+        "src/extensions.ts",
+        "src/sitemath.ts",
+        "src/worker-hook.ts",
+        "tests/extensions.test.ts",
+        "tests/manifest.test.ts",
+        "tests/site.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "f27ac90c01efbc9e7eee3033",
+      "line": 143,
+      "rcf": "RCF.md",
+      "sentenceSha256": "558f49f3d44a0d250f9b637cebb3778bfe0ace2b1c435050e8a8b2367b75e078",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "guides/technical.md",
         "scripts/extension-manifest.ts",
         "src/engine.ts",
         "src/extensions.ts",

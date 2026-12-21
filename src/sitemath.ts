@@ -2,7 +2,7 @@
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
 import { bind, createRegistry, describeImports, ExtensionCursor, type ImportInfo, infixIndex, isInfixToken, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
 export { createRegistry };
-export type { Approval, Binding, Implementation, ImportInfo, InfixOperator, MemberBinding, Registry, Signature, Status } from "./extensions.js";
+export type { Approval, Binding, Implementation, ImportInfo, InfixOperator, MemberBinding, Registry, Signature, Status, WorkerHook } from "./extensions.js";
 import { runProgram, type Instruction } from "./engine";
 import { add, subtract, divide, multiply, mod, sum, min, max } from "@jeancarloem/formulakit/math/basic";
 import { resolveDslData } from "@jeancarloem/dslens/browser/components/resolve-data";
@@ -545,7 +545,8 @@ class Parser {
 }
 
 const extensions = Symbol("extensions");
-interface RuntimeScope { [extensions]?: Awaited<ReturnType<typeof bind>>; locals: Set<string>; fields: Record<string, unknown>; [key: string]: unknown; }
+const hookBudget = Symbol("hookBudget");
+interface RuntimeScope { [hookBudget]: { left: number }; [extensions]?: Awaited<ReturnType<typeof bind>>; locals: Set<string>; fields: Record<string, unknown>; [key: string]: unknown; }
 interface Reference { target: Record<string, unknown>; key: string; }
 
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null; }
@@ -625,7 +626,7 @@ function* evaluate(node: Expression, scope: RuntimeScope, forLoop = false): Eval
   if (node.kind === "call") {
     const linked = scope[extensions];
     if (linked && node.callee.kind === "identifier" && linked.has(node.callee.name)) {
-      const result = linked.call(node.callee.name, yield* evaluateArgs(node.args, scope), forLoop);
+      const result = linked.call(node.callee.name, yield* evaluateArgs(node.args, scope), forLoop, scope[hookBudget], node.origin);
       return result instanceof Promise ? yield result : result;
     }
     if (linked && node.callee.kind === "member" && node.callee.object.kind === "identifier" &&
@@ -931,6 +932,7 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
         if (signal.aborted) return;
         linked?.check();
         const scope: RuntimeScope = {
+          [hookBudget]: { left: Math.min(64, config.maxIterations) },
           [extensions]: linked, locals: new Set(), fields, event: event ?? {}, error: name === "error" ? event : undefined, submitting: name === "submit", notify,
           select: (...args: unknown[]) => {
             const [data, path] = args;

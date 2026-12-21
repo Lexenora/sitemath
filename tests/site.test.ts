@@ -443,6 +443,146 @@ test("um registro não transfere aprovações entre documentos nem versões de u
   } finally { await browser.close(); }
 });
 
+test("o hook isolado avança uma vez, respeita a guarda e libera Workers nos dois motores", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const reports = [];
+      const source = `
+        onmessage = event => {
+          if (typeof event.data !== "string") throw Error("mutável");
+          const request = JSON.parse(event.data);
+          if (Object.keys(request).sort().join() !== "args,phase,token" ||
+              request.phase !== "execution" || request.token !== "@" || request.args.length !== 2)
+            throw Error("contexto indevido");
+          const [x, y] = request.args;
+          const accept = value => postMessage({status:"accept", advance:1, value});
+          if (x === 11) return postMessage({status:"decline"});
+          if (x === 12) return postMessage({status:"accept",advance:0,value:1});
+          if (x === 13) return postMessage({status:"accept",advance:2,value:1});
+          if (x === 14) return postMessage({status:"accept",advance:1,value:1,scope:{}});
+          if (x === 15) throw Error("detalhes externos");
+          if (x === 16) return accept("incompatível");
+          if (x === 17) return accept("z".repeat(4097));
+          if (x === 18) return;
+          if (x === 19) return accept({then:"não é escalar"});
+          if (typeof x === "string") return accept(x + y);
+          accept(Object.is(x, -0) ? 99 : x - y);
+          accept(888);
+        };
+      `;
+      const workerUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      const terminate = Worker.prototype.terminate;
+      const counters = new WeakMap<Worker, () => void>();
+      Worker.prototype.terminate = function () {
+        counters.get(this)?.();
+        terminate.call(this);
+      };
+      try {
+        for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+          const results: [string, string, string, number, number][] = [];
+          const run = async (expression: string, mode = "") => {
+            const doc = document.implementation.createHTMLDocument();
+            const messages: string[] = [], errors: string[] = [];
+            let started = 0, terminated = 0, loads = 0;
+            let complete!: () => void;
+            const done = new Promise<void>(resolve => { complete = resolve; });
+            let block: ReturnType<Api["mount"]>[number];
+            let last: Worker | undefined;
+            const factory: import("../src/sitemath").WorkerHook = { spawn() {
+              if (mode === "throw") throw Error("não repassar");
+              if (mode === "reuse" && last) return last;
+              const worker = new Worker(workerUrl);
+              last = worker;
+              started++;
+              counters.set(worker, () => { terminated++; });
+              if (mode === "shadow") {
+                worker.postMessage = worker.terminate = worker.addEventListener = worker.removeEventListener =
+                  () => { throw Error("método substituído"); };
+              }
+              if (mode === "dispose") queueMicrotask(() => { block.dispose(); complete(); });
+              if (mode === "revoke") queueMicrotask(() => registry.revoke("math"));
+              return worker;
+            } };
+            const registry = api.createRegistry([{
+              name: "math", version: "1.0.0",
+              functions: { gap: [
+                { args: ["number", "number"], returns: "number", async: true },
+                { args: ["string", "string"], returns: "string", async: true }
+              ] },
+              operators: { gap: { token: "@", precedence: 7, associativity: "left",
+                workerTimeoutMs: mode === "timeout" ? 30 : 4000 } },
+              load() { loads++; return { version: "1.0.0", functions: { gap: mode === "invalid" ? () => 7 : factory } }; }
+            }]);
+            const script = doc.createElement("script");
+            script.type = "text/x-sitemath";
+            const call = "notify.info(" + expression + ");";
+            const optional = mode === "optional" || mode === "unguarded";
+            script.textContent = 'import ' + (optional ? 'optional' : 'required') + ' { gap } from "math";\n' +
+              'on.init(() => { ' + (mode === "optional" ? 'if (dependency.available("math")) { ' + call + ' }' : call) + ' });';
+            const report = (event: Event) => {
+              const detail = (event as CustomEvent).detail;
+              errors.push(detail.code + " " + detail.line + ":" + detail.column);
+              complete();
+            };
+            script.addEventListener("sitemath:error", report);
+            doc.body.append(script);
+            [block] = api.mount(doc, { registry, maxIterations: mode === "limit" ? 1 : 8,
+              onNotify: n => { messages.push(n.message); complete(); } });
+            block.form?.addEventListener("sitemath:error", report);
+            const safety = setTimeout(() => { errors.push("NO_RESULT"); complete(); }, 6000);
+            await done;
+            clearTimeout(safety);
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+            const beforeDispose = terminated;
+            block.dispose();
+            if (started !== terminated || beforeDispose !== started || doc.forms.length) throw Error("Worker ou formulário ainda ativo");
+            results.push([mode || expression.slice(0, 6), messages.join(), errors.join(), started, loads]);
+          };
+          await run("2 + (9 @ 3) * (7 @ 5)");
+          await run("-0 @ 1");
+          await run("gap(8, 3)");
+          await run("4 @ 1", "optional");
+          await run("4 @ 1", "unguarded");
+          for (const x of [11, 12, 13, 14, 15, 16, 17, 19]) await run(x + " @ 1");
+          await run("18 @ 1", "timeout");
+          await run("18 @ 1", "dispose");
+          await run("18 @ 1", "revoke");
+          await run("10 @ 2 @ 1", "limit");
+          await run("10 @ 2 @ 1", "reuse");
+          await run("10 @ 2", "throw");
+          await run("10 @ 2", "invalid");
+          await run('"' + "z".repeat(4097) + '" @ ""', "large");
+          await run('"' + "z".repeat(4096) + '" @ ""', "boundary");
+          await run("10 @ 1", "shadow");
+          await run("10 @ 1", "recovery");
+          reports.push(results);
+        }
+      } finally {
+        Worker.prototype.terminate = terminate;
+        URL.revokeObjectURL(workerUrl);
+      }
+      return reports;
+    }, url + "/sitemath.wasm.mjs");
+    expect(logs).toHaveLength(2);
+    for (const results of logs) {
+      expect(results.map(row => row.slice(1))).toEqual([
+        ["14", "", 2, 1], ["99", "", 1, 1], ["5", "", 1, 1], ["3", "", 1, 1], ["", "OPTIONAL_UNGUARDED 2:31", 0, 0],
+        ...["HOOK_DECLINED", "HOOK_RESPONSE", "HOOK_RESPONSE", "HOOK_RESPONSE", "HOOK_FAILED", "INVALID_EXTENSION_RESULT",
+          "HOOK_SIZE", "INVALID_EXTENSION_RESULT", "HOOK_TIMEOUT"].map(code => ["", code + " 2:32", 1, 1]),
+        ["", "", 1, 1], ["", "DEPENDENCY_REVOKED 2:32", 1, 1],
+        ["", "HOOK_LIMIT 2:36", 1, 1], ["", "HOOK_REUSED 2:36", 1, 1],
+        ["", "HOOK_START 2:32", 0, 1], ["", "DEPENDENCY_INCOMPATIBLE 1:19", 0, 1],
+        ["", "HOOK_SIZE 2:4129", 0, 1], ["z".repeat(4096), "", 1, 1], ["9", "", 1, 1], ["9", "", 1, 1]
+      ]);
+    }
+  } finally { await browser.close(); }
+});
+
 test("os dois motores consomem a seleção gerada pelo build e verificam a versão real", async () => {
   const types = "export declare function compare(a: number, b: number): boolean; export declare const info: { readonly unit: string };";
   const manifest = manifestFromJson(types, JSON.stringify({

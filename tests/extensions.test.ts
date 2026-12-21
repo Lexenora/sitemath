@@ -168,6 +168,28 @@ test("manifestos infixos recusam colisão nativa, acessores, assinatura e descri
   assert.doesNotThrow(() => api.parse(infixSource, registry));
 });
 
+test("o perfil Worker exige promessa, prazo inteiro limitado e fábrica sem vínculo de membro", () => {
+  const base = infix();
+  const op = base.operators!.gap;
+  const isolated = { ...base, functions: { gap: { args: ["number", "number"] as const, returns: "number" as const, async: true } } };
+  const options = (workerTimeoutMs: number) => ({ gap: { ...op, workerTimeoutMs } });
+  assert.throws(() => api.createRegistry([{ ...base, operators: options(2000) }]), { code: "INVALID_OPERATOR" });
+  for (const limit of [0, -1, 30001, 1.5, NaN, Infinity, null, "100", undefined]) {
+    assert.throws(() => api.createRegistry([{ ...isolated, operators: options(limit as number) }]), { code: "INVALID_OPERATOR" });
+  }
+  for (const limit of [1, 30000]) {
+    const registry = api.createRegistry([{ ...isolated, operators: options(limit) }]);
+    assert.equal(api.inspectImports(infixImport, registry)[0].operator!.workerTimeoutMs, limit);
+    assert.equal(registry.status("rates"), "unverified");
+  }
+  let reads = 0;
+  const trap = { ...op, get workerTimeoutMs() { reads++; return 100; } };
+  assert.throws(() => api.createRegistry([{ ...isolated, operators: { gap: trap } }]), { code: "INVALID_OPERATOR" });
+  assert.equal(reads, 0);
+  assert.throws(() => api.createRegistry([{ ...isolated, operators: options(5000),
+    members: { gap: { kind: "method", member: "gap", owner: "table" } } }]), { code: "INVALID_OPERATOR" });
+});
+
 test("a guarda opcional e o limite de 64 operadores valem por bloco", () => {
   const registry = api.createRegistry([infix()]);
   assert.throws(() => api.parse(infixSource.replace("required", "optional"), registry),

@@ -67,6 +67,22 @@ test("o schema fecha a exposição e rejeita redefinições, versões, caminhos 
   ]) assert.throws(() => manifestFromJson(declarations, malformed), /DUPLICATE_ASSOCIATION_KEY/);
 });
 
+test("o schema do Worker preserva as assinaturas assíncronas do .d.ts e recusa código no JSON", () => {
+  const types = "export declare function gap(x: number, y: number): Promise<number>;";
+  const compile = (options: object) => manifestFromJson(types, JSON.stringify({
+    ...association, typesSha256: createHash("sha256").update(types).digest("hex"),
+    members: undefined, operators: { gap: { ...association.operators.gap, ...options } }
+  }));
+  const info = compile({ workerTimeoutMs: 3000 });
+  assert.equal(info.operators?.gap.workerTimeoutMs, 3000);
+  assert.deepEqual(info.functions.gap, { args: ["number", "number"], returns: "number", async: true });
+  for (const patch of [{ workerTimeoutMs: 0 }, { workerTimeoutMs: 30001 }, { spawn: "worker.js" }, { url: "/worker" }])
+    assert.throws(() => compile(patch), /INVALID_ASSOCIATION/);
+  assert.throws(() => manifestFromJson(declarations, JSON.stringify({
+    ...association, operators: { gap: { ...association.operators.gap, workerTimeoutMs: 100 } }
+  })), /INVALID_OPERATOR/);
+});
+
 test("uma associação estruturalmente válida ainda precisa de exportações e semântica compatíveis", () => {
   const compile = (extra: object) => manifestFromJson(declarations, JSON.stringify({ ...association, ...extra }));
   assert.throws(() => compile({ expose: ["missing"] }), /NOT_EXPORTED/);
