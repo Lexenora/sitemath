@@ -10,6 +10,33 @@ import { recentSelector } from "../scripts/portal-history";
 
 import { publishedOrder, verifyChoices } from "../scripts/published-history.js";
 
+import { confirmUpload } from "../scripts/pages-artifact.js";
+
+test("Pages espera o índice da tentativa e recusa duplicação, troca, expiração e ausência persistente", async () => {
+  const sha = "a".repeat(40);
+  const upload = { name: "github-pages-2", id: "1234", sha };
+  const item = { id: 1234, name: upload.name, expired: false, size_in_bytes: 1, workflow_run: { head_sha: sha } };
+  const empty = { total_count: 0, artifacts: [] };
+  const one = { total_count: 1, artifacts: [item] };
+  const delays: number[] = [];
+  const pause = async (ms: number) => { delays.push(ms); };
+  let reads = 0;
+  await confirmUpload(upload, () => ++reads === 3 ? one : empty, pause);
+  assert.equal(reads, 3);
+  assert.deepEqual(delays, [2000, 4000]);
+  delays.length = 0;
+  for (const invalid of [{ ...one, total_count: 0 }, { total_count: 2, artifacts: [item, item] }])
+    await assert.rejects(confirmUpload(upload, () => invalid, pause), /PAGES_ARTIFACT_INDEX/);
+  for (const change of [{ id: 999 }, { expired: true }, { size_in_bytes: 0 }, { name: "github-pages-1" },
+    { workflow_run: { head_sha: "b".repeat(40) } }])
+    await assert.rejects(confirmUpload(upload, () => ({ ...one, artifacts: [{ ...item, ...change }] }), pause),
+      /PAGES_ARTIFACT_MISMATCH/);
+  await assert.rejects(confirmUpload(upload, () => { throw Error("403"); }, pause), /403/);
+  assert.deepEqual(delays, []);
+  await assert.rejects(confirmUpload(upload, () => empty, pause), /PAGES_ARTIFACT_PENDING/);
+  assert.deepEqual(delays, [2000, 4000, 6000, 8000, 10000]);
+});
+
 test("auditoria da publicação recusa revisão alheia, estados repetidos e navegação incorreta", () => {
   const states = ["a", "b"].map((key, i) => ({ label: "v0.0." + (i + 1), digest: key.repeat(64) }));
   const [a, b] = states.map(item => item.digest);

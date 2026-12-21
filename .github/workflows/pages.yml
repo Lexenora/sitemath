@@ -44,7 +44,10 @@ jobs:
   publish-pages:
     needs: validate
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    env:
+      PAGES_ARCHIVE: github-pages-${{ github.run_attempt }}
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -71,8 +74,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SITEMATH_SUITE: ${{ needs.validate.outputs.report }}
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - id: archive
+        uses: actions/upload-pages-artifact@v3
         with:
           path: .tmp/pages
+          name: ${{ env.PAGES_ARCHIVE }}
+      - name: Confirmar o artefato desta tentativa antes da implantação
+        run: node .tmp/tools/scripts/pages-artifact.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_UPLOAD_ID: ${{ steps.archive.outputs.artifact_id }}
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARCHIVE }}
