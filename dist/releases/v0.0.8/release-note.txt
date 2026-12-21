@@ -1,0 +1,5 @@
+Release v0.0.8
+
+- 622988d chore: prepara release v0.0.8
+- f1e6e2b Verificar fila, descarte e término de eventos no Node e nos dois motores
+- b639855 Adaptar eventos a fluxos limitados e remover ouvintes ao encerrar
