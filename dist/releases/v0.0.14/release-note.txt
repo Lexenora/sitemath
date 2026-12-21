@@ -1,0 +1,5 @@
+Release v0.0.14
+
+- ca61d6f chore: prepara release v0.0.14
+- 69944bb Isolar a execução de operadores assíncronos com prazo e cancelamento
+- 0533738 Conferir páginas publicadas e destinos do histórico por revisão e conteúdo
