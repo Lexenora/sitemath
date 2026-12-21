@@ -191,7 +191,8 @@ function table(asyncMode: boolean, create: () => unknown): Registry {
 
 test("matriz de eventos respeita capacidade, ordem e término único mesmo sob reentrada", async () => {
   const cases = JSON.parse(readFileSync("tests/fixtures/events.json", "utf8"));
-  assert.ok(Array.isArray(cases) && cases.length >= 2);
+  const scenarios = ["ordem", "falha", "excesso", "tardio", "invalido", "descarte"];
+  assert.ok(Array.isArray(cases) && cases.length >= scenarios.length);
   const names = new Set<string>();
   const sequences = new Set<string>();
   for (const row of cases) {
@@ -238,6 +239,7 @@ test("matriz de eventos respeita capacidade, ordem e término único mesmo sob r
     assert.equal(aborted, 1);
     console.log("EVENTO", row.case, failure ?? "fim", JSON.stringify(values));
   }
+  for (const scenario of scenarios) assert.ok(names.has(scenario), scenario);
 });
 
 test("assinatura inválida e capacidade fora do intervalo não iniciam a fonte", () => {

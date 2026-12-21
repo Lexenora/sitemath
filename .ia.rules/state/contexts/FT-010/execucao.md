@@ -1,5 +1,15 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · revisão da matriz de eventos
+
+[CI de b639855](https://github.com/Lexenora/sitemath/actions/runs/50756014301) aprovada. RevezorAÍ, instalação informada no recibo dc93acf. O job 5fd48175-da0b-4513-807b-63dad33ccba9 terminou por WORKER_INCOMPLETE, fase tool_result, passo 4, 347.810 ms. Contexto com 11 mensagens ativas, cinco de ferramenta, sem compactação. Último orçamento com 27 threads, 8.992.747.520 bytes de RAM disponíveis e 3.271 MiB de GPU livres.
+
+O Worker leu authority.md e tests/fixtures/events.json. Foram recusadas duas leituras (refused/index.json ausente e continue.ia existente) e duas operações write_file no único alvo de escrita. A estratégia repetida foi bloqueada. O retorno invalid_or_disallowed não indica qual argumento ou pré-condição foi recusado. Sem diagnóstico de falha de infraestrutura. Mesmo após a mudança de edit_file para write_file e inclusão da autoridade no contexto de leitura, não houve alteração. Para investigação na fonte do provedor, confrontar as permissões e argumentos efetivos dessas quatro operações na fase tool_result. Preservar o resultado terminal. Nenhuma intervenção na raiz externa.
+
+Git determinístico de 21/12/2026 às 08h04 UTC e conferência local em dev sincronizada em b639855. SHA-256 da matriz inicial 80671744C84E13C241F6DE7039D8162ACDFF25A3281B666EF211F95BE56CCCCF. O comando validarEventos funcionou independentemente com apenas os dois casos iniciais. Resultado recebido uma vez. Q8S 1/10 registrada com recibo após conferência. Separei a inclusão dos quatro casos da prova permanente. Os seis casos passaram no comando de leitura restrita, com excesso, eventos tardios, valor inválido e descarte da fila segundo o contrato anterior ao despacho. O teste Node exige os seis nomes. A matriz também é executada dentro do formulário nos dois motores em Chrome, exigindo o resultado ou diagnóstico correto, interrupção do programa em falha e encerramento único.
+
+npm run check:all aprovado com 4 testes documentais, 100 de produto e 12 em Chrome, lint, tipos, seis alvos, builds, pacote, doctor e trace. npm run release:asset -- 0.0.8 produziu nove arquivos no tarball, integridade sha512-/1aAOXEYXwbyyk1s2TpIgxj0sWc77T12d3QSGxw6jAirVecICs+JeIO0SURvKfjeo5EAvcEdt1NBjcwguh8rxg==. Aguardar os controles da revisão e conferir a entrega pública.
+
 ## FT-013 e FT-017 · eventos com fila limitada
 
 A função createEventStream do anfitrião reutiliza o perfil stream. Cada inscrição recebe callbacks congelados e um AbortSignal, sem referência ao runtime ou ao formulário. Fila com capacidade inteira de 1 a MAX_ITERATIONS e padrão 1. Sucesso preserva a ordem dos itens. Excesso, dados inválidos e falhas de inscrição interrompem o fluxo. O primeiro término aborta os ouvintes, inclusive sob reentrada. A promessa de inscrição não substitui o sinal de término. O guia técnico detalha as responsabilidades do produtor.

@@ -290,6 +290,58 @@ test("fontes de eventos mantêm inscrições separadas e removem ouvintes nos do
   } finally { await browser.close(); }
 });
 
+test("matriz de eventos entrega a fila ou o diagnóstico da extensão nos dois motores", async () => {
+  const cases: Array<{ capacity: number; steps: Array<number | null | "close" | "fail">; items: number[]; error: string | null }> =
+    JSON.parse(readFileSync("tests/fixtures/events.json", "utf8"));
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const results = await page.evaluate(async ({ cases, entry }) => {
+      type Api = typeof import("../src/sitemath");
+      const logs = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const batch = [];
+        for (const { capacity, steps } of cases) {
+          const messages: string[] = [];
+          const errors: string[] = [];
+          let stopped = 0;
+          const registry = api.createRegistry([{
+            name: "feed", version: "1.0.0", functions: { rows: { args: [], returns: "number", iteration: "stream" } },
+            load: () => ({ version: "1.0.0", functions: {
+              rows: () => api.createEventStream<number>(sink => {
+                sink.signal.addEventListener("abort", () => stopped++);
+                for (const step of steps) {
+                  if (step === "close") sink.close();
+                  else if (step === "fail") sink.fail();
+                  else sink.next(step as number);
+                }
+              }, capacity)
+            } })
+          }]);
+          const doc = document.implementation.createHTMLDocument();
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = 'import required { rows } from "feed"; on.init(() => { for (const n of rows()) { notify.info(n); } notify.info("fim"); });';
+          doc.body.append(script);
+          const [instance] = api.mount(doc, { registry, onNotify: n => messages.push(n.message) });
+          instance.form.addEventListener("sitemath:error", e => errors.push((e as CustomEvent).detail.code));
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          instance.dispose();
+          batch.push({ messages, errors, stopped });
+        }
+        logs.push(batch);
+      }
+      return logs;
+    }, { entry: url + "/sitemath.wasm.mjs", cases });
+    expect(results).toHaveLength(2);
+    for (const batch of results) expect(batch).toEqual(cases.map(({ items, error }) => ({
+      messages: error ? [] : [...items.map(String), "fim"], errors: error ? ["EXTENSION_FAILED"] : [], stopped: 1
+    })));
+  } finally { await browser.close(); }
+});
+
 let server: PreviewServer;
 let url: string;
 test.beforeAll(async () => {
