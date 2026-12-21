@@ -22,7 +22,7 @@ export interface Signature {
   returns: ScalarType;
   async?: boolean;
   /** A DSL controla o avanço. returns descreve cada item, sem expor o iterador ao programa. */
-  iteration?: "sync" | "async";
+  iteration?: "sync" | "async" | "stream";
 }
 /** Cursor privado do executor. Só pode ser aberto no operando direto de for-of. */
 export class ExtensionCursor {
@@ -142,7 +142,7 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
         const iteration = "iteration" in variant ? ownData(variant, "iteration", "INVALID_SIGNATURE") : undefined;
         if (!args.every(t => types.has(t)) || !types.has(returns) ||
             (async !== undefined && typeof async !== "boolean") ||
-            (iteration !== undefined && (async || !["sync", "async"].includes(iteration))))
+            (iteration !== undefined && (async || !["sync", "async", "stream"].includes(iteration))))
           fail("INVALID_SIGNATURE");
         const key = args.join(",");
         if (unique.has(key)) fail("AMBIGUOUS_SIGNATURE");
@@ -229,6 +229,40 @@ function discover(entry: Entry): void {
 
 function matches(value: unknown, type: ScalarType): boolean {
   return typeof value === type && (type !== "number" || Number.isFinite(value));
+}
+
+/** Um leitor por laço. Cancelar antes de soltar a trava interrompe uma leitura pendente. */
+function streamIterator(value: unknown, binding: Binding): AsyncIterator<unknown> {
+  let reader: ReadableStreamDefaultReader<unknown>;
+  try {
+    // A operação nativa confere a identidade do fluxo sem chamar métodos de um impostor.
+    const getReader: () => ReadableStreamDefaultReader<unknown> = ReadableStream.prototype.getReader;
+    reader = getReader.call(value);
+  } catch { fail("INVALID_ITERABLE", binding); }
+  let released = false;
+  function release() {
+    if (released) return;
+    released = true;
+    reader.releaseLock();
+  }
+  return {
+    async next() {
+      try {
+        const step = await reader.read();
+        if (!step.done) return { done: false, value: step.value };
+        release();
+        return { done: true, value: undefined };
+      } catch (error) { release(); throw error; }
+    },
+    async return() {
+      if (!released) {
+        let pending: Promise<void>;
+        try { pending = reader.cancel(); } finally { release(); }
+        await pending;
+      }
+      return { done: true, value: undefined };
+    }
+  };
 }
 
 /** Estabelece uma vista privada para as declarações do bloco. */
@@ -327,14 +361,17 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
       if (spec.async) return wait(result, validate);
       if (result instanceof Promise) { void result.catch(() => {}); fail("INVALID_EXTENSION_RESULT", binding); }
       if (spec.iteration) {
-        const asyncMode = spec.iteration === "async";
+        const asyncMode = spec.iteration !== "sync";
         const invoke = <T>(operation: () => T): T => {
           try { return operation(); } catch { fail("EXTENSION_FAILED", binding); }
         };
         const key = asyncMode ? Symbol.asyncIterator : Symbol.iterator;
         const collection = result as Record<symbol, () => Iterator<unknown> | AsyncIterator<unknown>>;
-        if (!collection || !invoke(() => typeof collection[key] === "function")) fail("INVALID_ITERABLE", binding);
-        const iterator = invoke(() => collection[key]());
+        const iterator = spec.iteration === "stream" ? streamIterator(result, binding) : (() => {
+          const open = collection && invoke(() => collection[key]);
+          if (typeof open !== "function") fail("INVALID_ITERABLE", binding);
+          return invoke(() => Reflect.apply(open, collection, []));
+        })();
         if (!iterator || !invoke(() => typeof iterator.next === "function")) fail("INVALID_ITERABLE", binding);
         const item = (step: unknown): IteratorResult<unknown> => {
           if (!available(binding)) fail("DEPENDENCY_REVOKED", binding);

@@ -97,6 +97,27 @@ on.init(() => {
 
 A função só pode aparecer como fonte direta do laço. O SiteMath pede um item por vez, valida o escalar antes de entregá-lo ao corpo e aplica o orçamento da ação. Quando chega ao limite, uma consulta adicional distingue o fim normal de um item excedente. O iterador fica privado. Na saída antecipada, no descarte e em caso de erro, o motor solicita `return()` se o protocolo o oferece. O adaptador deve liberar os recursos nesse método e cooperar com o sinal de revogação para interromper operações externas pendentes. A falha original tem prioridade sobre um erro posterior de encerramento.
 
+### Fluxos de leitura
+
+Para uma API que entrega um `ReadableStream<number>`, declare `rows: { args: [], returns: "number", iteration: "stream" }`. Use o mesmo laço do exemplo anterior. O anfitrião deve fornecer um fluxo novo e desbloqueado a cada chamada. Este exemplo só produz o próximo número quando o formulário pede uma leitura.
+
+```ts
+function rows(): ReadableStream<number> {
+  const values = [4, 7, 9].values();
+  return new ReadableStream<number>({
+    pull(controller) {
+      const next = values.next();
+      if (next.done) controller.close();
+      else controller.enqueue(next.value);
+    }
+  }, { highWaterMark: 0 });
+}
+```
+
+O registro usa o leitor padrão do ambiente. Um fluxo bloqueado, um objeto que apenas imita `getReader` ou a ausência da API nativa gera `INVALID_ITERABLE`. A aplicação pode escolher o perfil de iterável assíncrono quando fornece essa interface. O SiteMath não faz essa troca por conta própria.
+
+O fim natural libera o leitor. Saída antecipada, erro de item, excesso do limite, descarte e revogação solicitam o cancelamento e liberam a trava sem aguardar a conclusão externa. Se a fonte mantiver assinaturas ou recursos próprios, implemente `cancel()` e libere-os também no término natural e na falha da própria fonte. Uma falha de leitura gera `EXTENSION_FAILED`. Dados já entregues permanecem válidos. O leitor e o controlador não ficam acessíveis ao programa.
+
 ### Métodos e propriedades do anfitrião
 
 Para conectar um objeto, aprove cada membro separadamente. Este exemplo usa um catálogo que já oferece cotação e moeda. No build, passe o texto das declarações a `membersFromTypes` de `scripts/extension-manifest.ts`. Grave o resultado como JSON.
@@ -138,7 +159,7 @@ A associação limita o que o programa pode pedir. Cabe ao anfitrião verificar 
 
 ### Extração das assinaturas
 
-No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>` e `AsyncIterable<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.
+No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>`, `AsyncIterable<T>` e `ReadableStream<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.
 
 Uma constante pode declarar uma função ou um conjunto de assinaturas de chamada. O extrator segue aliases locais também no retorno, inclusive para promessas e iteráveis. Com estas declarações, selecione apenas `rate` e forneça a implementação pelo registro do anfitrião.
 

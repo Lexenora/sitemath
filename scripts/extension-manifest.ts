@@ -89,6 +89,7 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
       switch (result.typeName.name) {
         case "Promise": variants.push({ args, returns, async: true }); break;
         case "Iterable": variants.push({ args, returns, iteration: "sync" }); break;
+        case "ReadableStream": variants.push({ args, returns, iteration: "stream" }); break;
         case "AsyncIterable": variants.push({ args, returns, iteration: "async" }); break;
         default: throw Error("UNSUPPORTED_TYPE");
       }

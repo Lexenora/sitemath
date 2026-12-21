@@ -1,5 +1,19 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · leitura de fluxos do anfitrião
+
+Perfil stream de §20. O extrator reconhece ReadableStream de escalares sem aceitar um tipo local homônimo. O adaptador toma o leitor padrão do fluxo no laço, valida cada item e usa o orçamento existente. O cancelamento libera a trava mesmo quando a fonte demora a concluir. A falha original tem precedência. O motor não recebe a fonte nem seu controlador. A primeira checagem acusou TS2322 porque o método sobrecarregado também pode produzir um leitor BYOB. A seleção explícita da assinatura sem argumentos corrigiu a ambiguidade.
+
+Passaram os 70 testes de extensões e manifestos. Chrome exercitou os nove programas da matriz de iteração para três protocolos em dois motores, incluindo saída antecipada, limite e laços aninhados, verificando liberação dos leitores. Testes Node de descarte e revogação com leitura pendente, fluxo já bloqueado, objeto impostor, erro de leitura, recuperação e falha ao cancelar. npm run check:all com 4 documentais, 96 de produto e 10 em navegador, lint, tipos, seis alvos, pacote, doctor e trace aprovados. JS de 39.745 para 40.199 bytes (14.746 gzip), fachada WASM de 55.517 para 56.265 (17.185 gzip), módulo de 339 bytes. Medição com gzipSync. npm run release:asset -- 0.0.7 produziu nove arquivos, integridade sha512-kCEomPJEPYjQsQGf287US6HsPiwm78knjsRyhuoFA332EiCxfdpqun/dzrYdgvHDeUoShvGJQ4aKa4S2OrpS9Q==.
+
+## FT-013, FT-017, FT-018 e FT-019 · v0.0.6
+
+[CI de 728ef91](https://github.com/Lexenora/sitemath/actions/runs/50752140113), dez casos Chrome, ZIP de nove documentos e ensaios de release e publish aprovados. [Publicação](https://github.com/Lexenora/sitemath/actions/runs/50752371844) por 62a2ac8, 0c0a758 e 43713e3. [Tag e release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.6) em 43713e3. O npm atualizou latest antes do download. Às 07h40 UTC o pacote ainda respondia 404. A mesma execução confirmou a entrega. Às 07h43, [tarball](https://registry.npmjs.org/@jeancarloem/sitemath/-/sitemath-0.0.6.tgz) com HTTP 200 e 39.561 bytes idênticos, SHA-256 1dd205c9cb4fdca55c7f185c891ea220b73d24aecc1970e8d9319c23372c2ebd. Os três anexos conferem com o [manifesto](../../../../dist/releases/v0.0.6/release.json). As branches convergiram em d4986c7.
+
+Em diretórios temporários isolados, os tarballs 0.0.6 e 0.0.7 passaram no consumo dos tipos de ambas as entradas pelo TypeScript em modo estrito NodeNext (sem skipLibCheck), incluindo a opção stream para 0.0.7. O carregamento CommonJS em Node 24 criou o registro com estado unverified em ambas as versões.
+
+[Pages](https://github.com/Lexenora/sitemath/actions/runs/50753563582/attempts/1) aprovado. Chrome a 375 px validou versão, revisão e tentativa, painel de 106 testes (4 + 92 + 10), demo 36 → 48 e 42, cinco versões com [estado documental atualizado](https://sitemath.jcem.pro/history/states/599ffc967108998c47a3e4d8a1e9c892f9032a295516aebd3cd96b3b834b20a7/README.md.html), três idiomas e RCF com HTTP 200. Sem erro de página, rolagem horizontal ou botão de execução local em produção.
+
 ## FT-013 e FT-017 · revisão e ampliação da matriz de membros
 
 [CI de 337e568](https://github.com/Lexenora/sitemath/actions/runs/50742704246) aprovada. O job 451b3a79-baee-41e7-96ec-6d827384102f terminou em WORKER_INCOMPLETE, fase tool_result, passo 5, após 370.979 ms. Leu tests/fixtures/members.json. O comando de validação, a leitura de authority.md e duas edições do JSON foram recusados como invalid_or_disallowed. A repetição sem progresso bloqueou edit_file. O retorno não diferencia erro de argumentos de restrição de acesso. Sem evidência de falha de infraestrutura. Recursos informados no último orçamento de 27 threads, 8.557.404.160 bytes de RAM disponíveis, 3.030 MiB de GPU livres, sem compactação.

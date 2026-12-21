@@ -80,7 +80,7 @@ test("membros sem origem local, valor somente de tipo e associações protegidas
 });
 
 test("constantes de função expõem somente a seleção e seguem aliases de itens e retornos", () => {
-  for (const [wrapper, iteration] of [["Iterable", "sync"], ["AsyncIterable", "async"]]) {
+  for (const [wrapper, iteration] of [["Iterable", "sync"], ["AsyncIterable", "async"], ["ReadableStream", "stream"]]) {
     const result = signaturesFromTypes(`
       type Row = string;
       type Stream = ${wrapper}<Row>;
@@ -110,7 +110,7 @@ test("constantes recusam ciclos, propriedades, construtores, genéricos, parâme
 });
 
 test("um alias de retorno não contorna o bloqueio de protocolos com significado local", () => {
-  for (const name of ["Promise", "Iterable", "AsyncIterable"]) {
+  for (const name of ["Promise", "Iterable", "AsyncIterable", "ReadableStream"]) {
     for (const prefix of [`type ${name}<T> = T;`, `import type { ${name} } from "other";`,
       `export default class ${name}<T> {}`]) {
       const source = prefix + `type Result = ${name}<string>; export declare const f: () => Result;`;

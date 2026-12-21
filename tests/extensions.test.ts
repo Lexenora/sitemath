@@ -189,6 +189,105 @@ function table(asyncMode: boolean, create: () => unknown): Registry {
     load: () => ({ version: "1.0.0", functions: { rows: create } }) }]);
 }
 
+const readStream = streamImport + init("for (const n of rows()) { notify.info(n); }");
+function readableTable(create: () => unknown) {
+  const functions = signaturesFromTypes("export declare function rows(): ReadableStream<number>;", ["rows"]);
+  return api.createRegistry([{ name: "table", version: "1.0.0", functions,
+    load: () => ({ version: "1.0.0", functions: { rows: create } }) }]);
+}
+
+test("fluxos pendentes liberam o leitor imediatamente no descarte e na revogação", async () => {
+  for (const revoke of [false, true]) {
+    let pulls = 0;
+    let cancels = 0;
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    const input = new ReadableStream<number>({
+      pull() { pulls++; },
+      cancel() { cancels++; return pending; }
+    }, { highWaterMark: 0 });
+    const registry = readableTable(() => input);
+    const { report, instance } = mount(readStream, registry);
+    await tick();
+    assert.equal(pulls, 1);
+    assert.equal(input.locked, true);
+    if (revoke) registry.revoke("table");
+    else instance.dispose();
+    await tick();
+    assert.equal(cancels, 1);
+    assert.equal(input.locked, false);
+    assert.deepEqual(report.messages, []);
+    assert.deepEqual(report.errors, revoke ? ["DEPENDENCY_REVOKED"] : []);
+    finish();
+    instance.dispose();
+    await tick();
+    assert.equal(cancels, 1);
+  }
+});
+
+test("fluxos recusam impostores, leitores concorrentes e chamadas fora do laço", async () => {
+  let reads = 0;
+  const fake = {
+    get getReader() { reads++; throw Error("privado"); },
+    get [Symbol.asyncIterator]() { reads++; throw Error("privado"); }
+  };
+  const real = new ReadableStream<number>();
+  const owner = real.getReader();
+  for (const input of [fake, real, null]) {
+    const { instance, report } = mount(readStream, readableTable(() => input));
+    await tick();
+    assert.deepEqual(report, { attached: 1, messages: [], errors: ["INVALID_ITERABLE"] });
+    instance.dispose();
+  }
+  assert.equal(real.locked, true);
+  owner.releaseLock();
+  await real.cancel();
+  const invalid = mount(streamImport + init("notify.info(rows());"), readableTable(() => { reads++; return real; }));
+  await tick();
+  assert.deepEqual(invalid.report.errors, ["ITERATION_REQUIRED"]);
+  assert.equal(reads, 0);
+  invalid.instance.dispose();
+});
+
+test("uma falha de leitura libera o fluxo e a próxima ação começa em um novo leitor", async () => {
+  let calls = 0;
+  const inputs: ReadableStream<number>[] = [];
+  const registry = readableTable(() => {
+    const input = new ReadableStream<number>({
+      pull(controller) {
+        if (!calls++) controller.error(Error("privado"));
+        else { controller.enqueue(42); controller.close(); }
+      }
+    }, { highWaterMark: 0 });
+    inputs.push(input);
+    return input;
+  });
+  const { report, instance } = mount(readStream, registry);
+  await tick();
+  assert.deepEqual(report, { attached: 1, messages: [], errors: ["EXTENSION_FAILED"] });
+  assert.equal(inputs[0].locked, false);
+  instance.run("init");
+  await tick();
+  assert.deepEqual(report, { attached: 1, messages: ["42"], errors: ["EXTENSION_FAILED"] });
+  assert.equal(inputs.length, 2);
+  assert.equal(inputs[1].locked, false);
+  instance.dispose();
+});
+
+test("cancelamento rejeitado não substitui a falha do item nem mantém a trava", async () => {
+  let cancels = 0;
+  const input = new ReadableStream<number>({
+    pull(controller) { controller.enqueue(Infinity); },
+    cancel() { cancels++; throw Error("privado"); }
+  }, { highWaterMark: 0 });
+  const { instance, report } = mount(readStream, readableTable(() => input));
+  await tick();
+  assert.deepEqual(report, { attached: 1, messages: [], errors: ["INVALID_EXTENSION_RESULT"] });
+  assert.equal(cancels, 1);
+  assert.equal(input.locked, false);
+  instance.dispose();
+});
+
 test("matriz de iteração controla avanço, entrega e descarte em ambos os protocolos", async () => {
   const cases = JSON.parse(readFileSync("tests/fixtures/iteration.json", "utf8"));
   assert.ok(Array.isArray(cases) && cases.length >= 4);
@@ -237,7 +336,7 @@ test("recusa perfis de iteração ambíguos, tipos sombreados e falhas do protoc
   assert.throws(() => api.createRegistry([{
     ...approved(() => values()), functions: { double: { args: [], returns: "number", iteration: "sync", async: true } }
   }]), { code: "INVALID_SIGNATURE" });
-  for (const type of ["Iterable", "AsyncIterable"]) {
+  for (const type of ["Iterable", "AsyncIterable", "ReadableStream"]) {
     assert.throws(() => signaturesFromTypes("type " + type + "<T> = T; export function rows(): " + type + "<number>;", ["rows"]),
       /UNSUPPORTED_TYPE/);
   }

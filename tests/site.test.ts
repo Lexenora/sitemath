@@ -168,7 +168,7 @@ test("as duas máquinas retomam promessas sem repetir expressões ou reiniciar o
   } finally { await browser.close(); }
 });
 
-test("iteráveis aprovados expõem apenas itens escalares e fecham os dois protocolos nos dois motores", async () => {
+test("iteráveis e fluxos aprovados expõem apenas escalares e liberam recursos nos dois motores", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {
     const page = await browser.newPage();
@@ -180,7 +180,7 @@ test("iteráveis aprovados expõem apenas itens escalares e fecham os dois proto
       type Api = typeof import("../src/sitemath");
       const logs = [];
       for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
-        for (const iteration of ["sync", "async"] as const) {
+        for (const iteration of ["sync", "async", "stream"] as const) {
           const batch = [];
           for (const { body, rows } of cases) {
             let closed = 0;
@@ -192,9 +192,23 @@ test("iteráveis aprovados expõem apenas itens escalares e fecham os dois proto
               finally { if (!exhausted) closed++; }
             }
             async function* stream() { yield* source(); }
+            const readers: ReadableStream[] = [];
+            function readable() {
+              const values = rows.values();
+              const data = new ReadableStream({
+                pull(controller) {
+                  const step = values.next();
+                  if (step.done) controller.close();
+                  else controller.enqueue(step.value);
+                },
+                cancel() { closed++; }
+              }, { highWaterMark: 0 });
+              readers.push(data);
+              return data;
+            }
             const registry = api.createRegistry([{
               name: "table", version: "1.0.0", functions: { rows: { args: [], returns: "number", iteration } },
-              load: () => ({ version: "1.0.0", functions: { rows: iteration === "sync" ? source : stream } })
+              load: () => ({ version: "1.0.0", functions: { rows: { sync: source, async: stream, stream: readable }[iteration] } })
             }]);
             const doc = document.implementation.createHTMLDocument();
             const script = doc.createElement("script");
@@ -204,7 +218,7 @@ test("iteráveis aprovados expõem apenas itens escalares e fecham os dois proto
             const [instance] = api.mount(doc, { registry, maxIterations: 3, onNotify: n => messages.push(n.message) });
             instance.form.addEventListener("sitemath:error", e => errors.push((e as CustomEvent).detail.code));
             await new Promise<void>(done => setTimeout(done, 0));
-            batch.push({ messages, errors, closed });
+            batch.push({ messages, errors, closed, locked: readers.some(data => data.locked) });
             instance.dispose();
           }
           logs.push(batch);
@@ -212,9 +226,9 @@ test("iteráveis aprovados expõem apenas itens escalares e fecham os dois proto
       }
       return logs;
     }, { entry: url + "/sitemath.wasm.mjs", cases });
-    expect(results).toHaveLength(4);
+    expect(results).toHaveLength(6);
     for (const log of results) expect(log).toEqual(cases.map(({ messages, error, closed }) => ({
-      messages, errors: error ? [error] : [], closed
+      messages, errors: error ? [error] : [], closed, locked: false
     })));
   } finally { await browser.close(); }
 });
