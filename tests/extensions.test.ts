@@ -979,6 +979,106 @@ const promised = (fn: unknown): Approval => ({
   functions: signaturesFromTypes("type Unit = number; export function double(x: Unit): Promise<Unit>;", ["double"])
 });
 
+const cooperative = (fn: unknown): Approval => ({
+  ...promised(fn), functions: { double: { args: ["number"], returns: "number", async: true, signal: "last" } }
+});
+
+test("o sinal exige promessa e dado próprio, sem criar uma sobrecarga ou permissão de Worker", () => {
+  const base = promised(() => 0);
+  const valid = { args: ["number"], returns: "number", async: true, signal: "last" };
+  let reads = 0;
+  for (const spec of [{ ...valid, async: false }, { ...valid, signal: true }, { ...valid, signal: undefined },
+    { ...valid, signal: "first" }, { ...valid, iteration: "async" },
+    Object.create({ signal: "last" }, { args: { value: ["number"] }, returns: { value: "number" }, async: { value: true } }),
+    Object.defineProperty({ ...valid }, "signal", { get() { reads++; return "last"; } })])
+    assert.throws(() => api.createRegistry([{ ...base, functions: { double: spec } }]), { code: "INVALID_SIGNATURE" });
+  assert.equal(reads, 0);
+  assert.throws(() => api.createRegistry([{ ...base, functions: { double: [valid, { args: ["number"], returns: "number" }] } } as Approval]),
+    { code: "AMBIGUOUS_SIGNATURE" });
+  assert.throws(() => api.createRegistry([{ ...infix(),
+    functions: { gap: { args: ["number", "number"], returns: "number", async: true, signal: "last" } },
+    operators: { gap: { token: "@", precedence: 4, associativity: "left", workerTimeoutMs: 100 } }
+  }]), { code: "INVALID_OPERATOR" });
+});
+
+test("a DSL não fornece o sinal e só a variante aprovada recebe o argumento extra", async () => {
+  const seen: unknown[][] = [];
+  const entry = cooperative((...args: unknown[]) => { seen.push(args); return Promise.resolve(3); });
+  entry.functions = signaturesFromTypes([
+    "export function double(n: number, s: AbortSignal): Promise<number>;",
+    "export function double(n: string): Promise<number>;"
+  ].join("\n"), ["double"]);
+  const registry = api.createRegistry([entry]);
+  const ok = mount(required + init(call + 'notify.info(twice("x"));'), registry);
+  const bad = mount(required + init('notify.info(twice(1, "fake"));'), registry);
+  await tick();
+  assert.deepEqual(ok.report.messages, ["3", "3"]);
+  assert.deepEqual(bad.report.errors, ["INVALID_EXTENSION_ARGUMENTS"]);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].length, 2);
+  assert.ok(seen[0][1] instanceof AbortSignal);
+  assert.deepEqual(seen[1], ["x"]);
+  ok.instance.dispose();
+  bad.instance.dispose();
+});
+
+test("cancelamento por chamada não atinge a carga nem outro formulário e não sobrevive ao término", async () => {
+  let shared!: AbortSignal;
+  const requests: { signal: AbortSignal; finish: (n: number) => void }[] = [];
+  const calls = cooperative(() => 0);
+  calls.load = signal => {
+    shared = signal;
+    return values((n: number, signal: AbortSignal) => new Promise<number>(finish => requests.push({ signal, finish })));
+  };
+  const registry = api.createRegistry([calls]);
+  assert.equal(api.inspectImports(required, registry)[0].signatures[0].signal, "last");
+  const first = mount(required + init(call), registry);
+  const second = mount(required + init(call), registry);
+  await tick();
+  assert.equal(requests.length, 2);
+  const [a, b] = requests;
+  assert.equal(new Set([a.signal, b.signal, shared]).size, 3);
+  let stops = 0;
+  a.signal.addEventListener("abort", () => stops++);
+  first.instance.dispose();
+  first.instance.dispose();
+  assert.equal(stops, 1);
+  assert.ok(a.signal.aborted && !b.signal.aborted && !shared.aborted);
+  a.finish(1);
+  b.finish(2);
+  await tick();
+  assert.deepEqual(first.report.messages, []);
+  assert.deepEqual(second.report.messages, ["2"]);
+  second.instance.dispose();
+  registry.revoke("rates");
+  assert.ok(shared.aborted && !b.signal.aborted);
+  assert.equal(stops, 1);
+});
+
+test("troca, revogação e falhas no protocolo encerram somente a operação pendente", async () => {
+  for (const mode of ["replace", "revoke", "throw", "invalid", "reject", "inside"]) {
+    let request!: AbortSignal;
+    const registry = api.createRegistry([cooperative((n: number, signal: AbortSignal) => {
+      request = signal;
+      if (mode === "throw") throw Error("externo");
+      if (mode === "invalid") return n;
+      if (mode === "reject") return Promise.reject(Error("externo"));
+      if (mode === "inside") registry.revoke("rates");
+      return new Promise<number>((_, reject) => signal.addEventListener("abort", () => reject(Error("tardio"))));
+    })]);
+    const block = mount(required + init(call), registry);
+    await tick();
+    if (mode === "replace") registry.replace(approved(() => values()));
+    if (mode === "revoke") registry.revoke("rates");
+    await tick();
+    assert.equal(request.aborted, mode !== "reject", mode);
+    assert.deepEqual(block.report.messages, []);
+    assert.deepEqual(block.report.errors, [mode === "invalid" ? "INVALID_EXTENSION_RESULT" :
+      mode === "reject" || mode === "throw" ? "EXTENSION_FAILED" : "DEPENDENCY_REVOKED"], mode);
+    block.instance.dispose();
+  }
+});
+
 test("a assinatura de promessa valida tipo, rejeição e sincronismo sem confiar em then arbitrário", async () => {
   let reads = 0;
   for (const [fn, code] of [

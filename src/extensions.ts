@@ -23,6 +23,8 @@ export interface Signature {
   args: readonly ScalarType[];
   returns: ScalarType;
   async?: boolean;
+  /** O adaptador recebe um AbortSignal privado após os escalares da chamada assíncrona. */
+  signal?: "last";
   /** A DSL controla o avanço. returns descreve cada item, sem expor o iterador ao programa. */
   iteration?: "sync" | "async" | "stream";
 }
@@ -173,7 +175,7 @@ function copyOperators(approval: Approval, signatures: Entry["signatures"]) {
     const isolated = "workerTimeoutMs" in spec;
     const timeout = isolated ? ownData(spec, "workerTimeoutMs", code) : undefined;
     if (isolated && (typeof timeout !== "number" || !Number.isInteger(timeout) || timeout < 1 ||
-        timeout > 30000 || !variants?.every(item => item.async))) fail(code);
+        timeout > 30000 || !variants?.every(item => item.async && !item.signal))) fail(code);
     if (Array.isArray(spec) || Reflect.ownKeys(spec).length !== (isolated ? 4 : 3) ||
         typeof token !== "string" || !isInfixToken(token) ||
         !Number.isInteger(precedence) || precedence < 1 || precedence > 7 ||
@@ -266,10 +268,15 @@ function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
             (async !== undefined && typeof async !== "boolean") ||
             (iteration !== undefined && (async || !["sync", "async", "stream"].includes(iteration))))
           fail("INVALID_SIGNATURE");
+        const cancellable = "signal" in variant;
+        if (cancellable && (async !== true || ownData(variant, "signal", "INVALID_SIGNATURE") !== "last"))
+          fail("INVALID_SIGNATURE");
         const key = args.join(",");
         if (unique.has(key)) fail("AMBIGUOUS_SIGNATURE");
         unique.add(key);
-        copies.push({ args, returns, async: async === true, iteration });
+        const signature: Signature = { args, returns, async: async === true, iteration };
+        if (cancellable) signature.signal = "last";
+        copies.push(signature);
       }
       signatures.set(name, copies);
     }
@@ -516,8 +523,11 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
             return validate(value);
           });
       }
+      // Um bloco não pode receber o controlador do registro nem cancelar outra chamada.
+      const operation = Object.hasOwn(spec, "signal") ? new AbortController() : undefined;
       let result: unknown;
-      try { result = fn(...args); } catch { fail("EXTENSION_FAILED", binding); }
+      try { result = operation ? fn(...args, operation.signal) : fn(...args); }
+      catch { operation?.abort(); fail("EXTENSION_FAILED", binding); }
       const wait = <T>(promise: unknown, accept: (value: unknown) => T) => {
         const owners = new Set([...required, entry]);
         return new Promise<T>((resolve, reject) => {
@@ -535,10 +545,14 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
               resolve(accept(value));
             } catch (error) { reject(error); }
           };
-          const cancel = () => finish(undefined, true);
+          function cancel() {
+            if (done) return;
+            finish(undefined, true);
+            operation?.abort();
+          }
           // Reconhece Promise inclusive de outro contexto, sem chamar then de objetos arbitrários.
-          try { Promise.prototype.then.call(promise, (value: unknown) => finish(value), cancel); }
-          catch { fail("INVALID_EXTENSION_RESULT", binding); }
+          try { Promise.prototype.then.call(promise, (value: unknown) => finish(value), () => finish(undefined, true)); }
+          catch { operation?.abort(); fail("INVALID_EXTENSION_RESULT", binding); }
           if (signal.aborted || [...owners].some(owner => owner.controller.signal.aborted)) { cancel(); return; }
           signal.addEventListener("abort", cancel, { once: true });
           for (const owner of owners) owner.controller.signal.addEventListener("abort", cancel, { once: true });

@@ -53,12 +53,13 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
       aliases.set(decl.id.name, decl.typeAnnotation);
     }
   }
-  function resolveType(type: TypeNode): TypeNode {
+  function resolveType(type: TypeNode, allowSignal = false): TypeNode {
     const seen = new Set<string>();
     while (true) {
       if (type.type === "TSParenthesizedType") { type = type.typeAnnotation; continue; }
       if (type.type !== "TSTypeReference" || type.typeName.type !== "Identifier" || type.typeParameters) return type;
       const name = type.typeName.name;
+      if (allowSignal && name === "AbortSignal" && !localTypes.has(name)) return type;
       const next = aliases.get(name);
       if (!next || seen.has(name)) throw Error("UNSUPPORTED_TYPE");
       seen.add(name);
@@ -80,18 +81,25 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
     const annotation = declaration ? fn.returnType : fn.typeAnnotation;
     if (fn.typeParameters || annotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
     const parameters = declaration ? fn.params : fn.parameters;
-    const args = parameters.map(parameter => {
+    const args: ScalarType[] = [];
+    let signal = false;
+    for (const [index, parameter] of parameters.entries()) {
       if (parameter.type !== "Identifier" || parameter.optional || parameter.name === "this" ||
           parameter.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_PARAMETER");
-      return scalar(parameter.typeAnnotation.typeAnnotation);
-    });
+      const type = resolveType(parameter.typeAnnotation.typeAnnotation, index === parameters.length - 1);
+      if (type.type === "TSTypeReference" && type.typeName.type === "Identifier" &&
+          type.typeName.name === "AbortSignal" && !type.typeParameters) signal = true;
+      else args.push(scalar(type));
+    }
     const variants = functions.get(name) ?? [];
     const result = resolveType(annotation.typeAnnotation);
+    if (signal && !(result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
+        result.typeName.name === "Promise")) throw Error("UNSUPPORTED_SIGNATURE");
     if (result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
         !localTypes.has(result.typeName.name) && result.typeParameters?.params.length === 1) {
       const returns = scalar(result.typeParameters.params[0]);
       switch (result.typeName.name) {
-        case "Promise": variants.push({ args, returns, async: true }); break;
+        case "Promise": variants.push(signal ? { args, returns, async: true, signal: "last" } : { args, returns, async: true }); break;
         case "Iterable": variants.push({ args, returns, iteration: "sync" }); break;
         case "ReadableStream": variants.push({ args, returns, iteration: "stream" }); break;
         case "AsyncIterable": variants.push({ args, returns, iteration: "async" }); break;

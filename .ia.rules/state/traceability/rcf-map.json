@@ -804,6 +804,23 @@
     },
     {
       "artifacts": [
+        "scripts/extension-manifest.ts",
+        "src/extensions.ts",
+        "tests/extensions.test.ts",
+        "tests/manifest.test.ts",
+        "tests/site.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "bbd2f0cd6aa9775e482f5af7",
+      "line": 145,
+      "rcf": "RCF.md",
+      "sentenceSha256": "696d1e11b6ce573bf886741e9e42a470c74e7b5d589ec659949ee4a7669cbe89",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
         "DSL-INTEGRATION-COMPLIANCE.md"
       ],
       "commit": "",

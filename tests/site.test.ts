@@ -628,6 +628,69 @@ test("os dois motores consomem a seleção gerada pelo build e verificam a vers�
   } finally { await browser.close(); }
 });
 
+test("a promessa recebe cancelamento por formulário nos dois motores", async () => {
+  const types = "export const desk: { quote(n: number, stop: AbortSignal): Promise<number> };";
+  const manifest = manifestFromJson(types, JSON.stringify({
+    format: "sitemath/association/v1", name: "rates", version: "1.0.0",
+    typesSha256: createHash("sha256").update(types).digest("hex"),
+    members: { fee: { owner: "desk", member: "quote", kind: "method" } }
+  }));
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const reports = await page.evaluate(async ({ entry, approval }) => {
+      type Api = typeof import("../src/sitemath");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const doc = document.implementation.createHTMLDocument();
+        const calls: AbortSignal[] = [], stops: number[] = [], messages: string[] = [], errors: string[] = [];
+        let shared!: AbortSignal;
+        let loads = 0;
+        const pending: (() => void)[] = [];
+        const desk = { factor: 5, quote(n: number, stop: AbortSignal) {
+          calls.push(stop);
+          return new Promise<number>((resolve, reject) => {
+            stop.addEventListener("abort", () => { stops.push(n); reject(Error("cancelled")); });
+            pending.push(() => resolve(n * this.factor));
+          });
+        } };
+        const registry = api.createRegistry([{ ...approval, load(signal) {
+          loads++;
+          shared = signal;
+          return { version: "1.0.0", functions: { desk } };
+        } }]);
+        for (const n of [1, 2, 3]) {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = 'import required { fee } from "rates"; on.init(() => { notify.info(fee(' + n + ')); });';
+          doc.body.append(script);
+        }
+        const blocks = api.mount(doc, { registry, onNotify: n => messages.push(n.message) });
+        for (const block of blocks) block.form.addEventListener("sitemath:error", e => errors.push((e as CustomEvent).detail.code));
+        const tick = () => new Promise<void>(done => setTimeout(done, 0));
+        await tick();
+        blocks[0].dispose();
+        blocks[0].dispose();
+        const state = [shared, ...calls].map(s => s.aborted);
+        pending[1]();
+        await tick();
+        registry.revoke("rates");
+        await tick();
+        for (const block of blocks) block.dispose();
+        results.push({ loads, distinct: new Set([shared, ...calls]).size, state, stops, errors, messages,
+          final: [shared, ...calls].map(s => s.aborted), forms: doc.forms.length });
+      }
+      return results;
+    }, { entry: url + "/sitemath.wasm.mjs", approval: JSON.parse(JSON.stringify(manifest)) as typeof manifest });
+    expect(reports).toHaveLength(2);
+    for (const report of reports) expect(report).toEqual({ loads: 1, distinct: 4,
+      state: [false, true, false, false], final: [true, true, false, true],
+      stops: [1, 3], errors: ["DEPENDENCY_REVOKED"], messages: ["10"], forms: 0 });
+  } finally { await browser.close(); }
+});
+
 test("o contrato exato separa adaptadores da mesma versão nos dois motores", async () => {
   const types = "export declare function fee(): number;";
   const data = { format: "sitemath/association/v1", name: "rates", version: "1.0.0", pinContract: true,

@@ -67,6 +67,37 @@ test("o schema fecha a exposição e rejeita redefinições, versões, caminhos 
   ]) assert.throws(() => manifestFromJson(declarations, malformed), /DUPLICATE_ASSOCIATION_KEY/);
 });
 
+test("o último AbortSignal pertence ao adaptador e não aumenta a aridade pública", () => {
+  const text = [
+    "type Stop = AbortSignal; type Job = Promise<number>;",
+    "export function gap(n: number, stop: Stop): Job;",
+    "export const now: (s: AbortSignal) => Promise<boolean>;",
+    "export const desk: { get(n: number, s: AbortSignal): Job };"
+  ].join("\n");
+  const result = manifestFromJson(text, JSON.stringify({
+    format: association.format, name: "rates", version: "1.0.0",
+    typesSha256: createHash("sha256").update(text).digest("hex"), expose: ["gap", "now"],
+    members: { price: { owner: "desk", member: "get", kind: "method" } }
+  }));
+  const signature = { args: ["number"], returns: "number", async: true, signal: "last" };
+  assert.deepEqual({ ...result.functions }, { gap: signature, price: signature,
+    now: { ...signature, args: [], returns: "boolean" } });
+  for (const declaration of [
+    "export function gap(s: AbortSignal, n: number): Job;",
+    "export function gap(s: AbortSignal, t: AbortSignal): Job;",
+    "export function gap(s?: AbortSignal): Job;",
+    "export function gap(s: AbortSignal): number;",
+    "export function gap(s: AbortSignal): AsyncIterable<number>;",
+    "export function gap(s: AbortSignal<number>): Job;",
+    "export function gap(s: AbortSignal): Promise<AbortSignal>;",
+    "interface AbortSignal {} export function gap(s: AbortSignal): Job;",
+    'import {AbortSignal} from "other"; export function gap(s: AbortSignal): Job;',
+    "type AbortSignal = {aborted: boolean}; export function gap(s: AbortSignal): Job;"
+  ]) assert.throws(() => signaturesFromTypes("type Job = Promise<number>;" + declaration, ["gap"]), /UNSUPPORTED/);
+  assert.deepEqual(signaturesFromTypes("type AbortSignal = number; export function gap(x: AbortSignal): Promise<number>;", ["gap"]).gap,
+    { args: ["number"], returns: "number", async: true });
+});
+
 test("pinContract identifica o JSON exato, incluindo o vínculo com os tipos", () => {
   const data = { ...association, pinContract: true };
   const json = JSON.stringify(data);

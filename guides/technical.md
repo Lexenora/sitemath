@@ -88,6 +88,20 @@ Para uma função que devolve `Promise<number>`, declare a assinatura `{ args: [
 
 O registro lê os dados próprios de cada aprovação, função e assinatura no momento da criação. Use listas densas de argumentos e sobrecargas, sem getters, campos herdados ou posições vazias. Uma declaração inválida gera `INVALID_APPROVAL` ou `INVALID_SIGNATURE` antes da carga. Alterar as listas originais depois do registro não muda o contrato aprovado. Forneça objetos de dados confiáveis. Um `Proxy` pode executar código até em operações de reflexão e fica fora dessa garantia.
 
+### Cancelamento por chamada
+
+Uma operação assíncrona pode cooperar com o descarte sem encerrar o carregador compartilhado. Declare o último parâmetro externo como `AbortSignal` obrigatório. Por exemplo, neste arquivo de tipos o script só fornece o número.
+
+```ts
+export declare function quote(n: number, stop: AbortSignal): Promise<number>;
+```
+
+O extrator produz `{ args: ["number"], returns: "number", async: true, signal: "last" }`. O anfitrião pode aprovar essa mesma assinatura diretamente. A chamada `quote(3)` recebe um sinal exclusivo depois do argumento escalar. A implementação deve observar `stop.aborted`, interromper a operação quando receber `abort` e liberar seus ouvintes ao concluir. Mantenha o sinal da carga separado. Uma implementação que ignora o sinal pode continuar trabalhando, mas o SiteMath descarta a resposta tardia.
+
+O descarte do formulário cancela apenas suas chamadas pendentes. Revogar ou substituir uma aprovação cancela as operações pendentes que dependem dela, inclusive nos demais formulários vinculados. Aprovações independentes continuam ativas. Exceção síncrona ou ausência da promessa contratada também aciona o sinal. Depois que o SiteMath processa a resolução ou rejeição da promessa, a chamada sai da espera e o sinal deixa de receber cancelamentos.
+
+O sinal não aparece nos argumentos da DSL nem distingue sobrecargas. O perfil aceita funções e métodos que retornam promessas escalares. Não se aplica a iteradores, a parâmetros opcionais nem a operadores executados por Worker. A extração respeita tipos locais que usam o mesmo nome. Sem a opção, a implementação continua recebendo só os argumentos declarados na DSL.
+
 ### Inspeção antes da execução
 
 Use `SiteMath.inspectImports(source, registry)` para preparar as dependências de um bloco antes de analisar todo o programa. O adaptador de Node oferece a mesma operação em `SiteMath.createNodeAdapter().inspectImports`. Sem o registro, a consulta identifica os símbolos mesmo quando a página ainda aguarda os recursos do anfitrião.
