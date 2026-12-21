@@ -111,6 +111,43 @@ test("o npm pode exibir a versão antes do download público, inclusive na retom
   await assert.rejects(verifyDownload(version, bytes, async () => new Response(null, { status: 403 })), /HTTP_403/);
 });
 
+test("os dois bundles reais incluem apenas os componentes aprovados e nenhum compilador de manifesto", async () => {
+  const { build } = await import("vite");
+  const { engines } = JSON.parse(readFileSync("dist/sitemath.manifest.json", "utf8"));
+  const previous = { SITEMATH_WASM_SHA256: process.env.SITEMATH_WASM_SHA256, NODE_ENV: process.env.NODE_ENV };
+  const root = process.cwd().replaceAll("\\", "/") + "/";
+  try {
+    for (const hash of ["", engines.wasm.sha256]) {
+      process.env.SITEMATH_WASM_SHA256 = hash;
+      const output = await build({ configFile: "vite.library.config.ts", logLevel: "silent", build: { write: false } });
+      const chunks = [output].flat().flatMap(item => {
+        assert.ok("output" in item);
+        return item.output;
+      });
+      assert.equal(chunks.length, 1);
+      const chunk = chunks[0];
+      assert.ok(chunk.type === "chunk");
+      assert.equal(chunk.fileName, hash ? "sitemath.wasm.mjs" : "sitemath.js");
+      assert.equal(chunk.code, readFileSync(resolve("dist", chunk.fileName), "utf8"));
+      assert.deepEqual([...chunk.imports, ...chunk.dynamicImports], []);
+      assert.deepEqual(chunk.moduleIds.map(id => {
+        const path = id.replaceAll("\\", "/");
+        assert.ok(path.startsWith(root), path);
+        return path.slice(root.length);
+      }).sort(), [
+        "src/sitemath.ts", "src/extensions.ts", "src/worker-hook.ts", hash ? "src/rust/engine.mts" : "src/engine.ts",
+        "node_modules/@jeancarloem/dslens/dist/javascript/browser/components/resolve-data.js",
+        "node_modules/@jeancarloem/formulakit/dist/math/basic/index.mjs"
+      ].sort());
+    }
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test("inventário de dependências do bundle e integridade dos hooks gerados", () => {
   const manifest = JSON.parse(readFileSync("dist/sitemath.manifest.json", "utf8"));
   const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));

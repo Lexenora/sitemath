@@ -5,6 +5,8 @@ import { preview, type PreviewServer } from "vite";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { manifestFromJson } from "../scripts/association";
 
 import { recentSelector } from "../scripts/portal-history";
@@ -440,6 +442,42 @@ test("um registro não transfere aprovações entre documentos nem versões de u
       messages: ["1", "1", "0", "3", "2"], errors: ["DEPENDENCY_ABSENT", "DEPENDENCY_REVOKED"],
       forms: [3, 2], loads: [1, 3, 2], remaining: 0
     });
+  } finally { await browser.close(); }
+});
+
+test("duas instâncias compartilham a descoberta apenas dentro de cada processo ou Worker", async () => {
+  const fixture = resolve("tests/fixtures/registry-realm.cjs");
+  const expected = ["left", "right"].map(id => ({
+    before: "unverified", active: "available", after: id === "left" ? "revoked" : "available",
+    loads: 1, attachments: 2, transfer: "DataCloneError", messages: Array(id === "left" ? 3 : 4).fill(id),
+    errors: id === "left" ? ["DEPENDENCY_REVOKED"] : []
+  }));
+  const children = await Promise.all(["left", "right"].map(async id => {
+    const { stdout, stderr } = await promisify(execFile)(process.execPath, [fixture, id], { timeout: 10000 });
+    expect(stderr).toBe("");
+    return JSON.parse(stdout);
+  }));
+  expect(children).toEqual(expected);
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    const logs = await page.evaluate(async ({ text, base }) => {
+      const source = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+      const run = (entry: string, id: string) => new Promise((resolve, reject) => {
+        const worker = new Worker(source);
+        const timeout = setTimeout(() => { worker.terminate(); reject(Error("REALM_TIMEOUT")); }, 10000);
+        const release = () => { clearTimeout(timeout); worker.terminate(); };
+        worker.onmessage = event => { release(); resolve(event.data); };
+        worker.onerror = event => { release(); reject(Error(event.message)); };
+        worker.postMessage({ entry: base + entry, id });
+      });
+      try {
+        return await Promise.all(["/sitemath.js", "/sitemath.wasm.mjs"].map(path =>
+          Promise.all([run(path, "left"), run(path, "right")])));
+      } finally { URL.revokeObjectURL(source); }
+    }, { text: readFileSync(fixture, "utf8"), base: url });
+    expect(logs).toEqual([expected, expected]);
   } finally { await browser.close(); }
 });
 
