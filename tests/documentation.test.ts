@@ -8,6 +8,26 @@ import { test } from "node:test";
 import { prepareDocumentation } from "../scripts/documentation.js";
 import { recentSelector } from "../scripts/portal-history";
 
+import { publishedOrder, verifyChoices } from "../scripts/published-history.js";
+
+test("auditoria da publicação recusa revisão alheia, estados repetidos e navegação incorreta", () => {
+  const states = ["a", "b"].map((key, i) => ({ label: "v0.0." + (i + 1), digest: key.repeat(64) }));
+  const [a, b] = states.map(item => item.digest);
+  const history = { latest: b, states, releases: states };
+  const order = publishedOrder(history, "v0.0.2", b);
+  assert.deepEqual(order, [b, a]);
+  assert.throws(() => publishedOrder(history, "v0.0.1", a), /HISTORY_REVISION/);
+  assert.throws(() => publishedOrder({ ...history, states: [states[1], states[1]] }, "v0.0.2", b), /HISTORY_INVENTORY/);
+  const file = "states/" + a + "/guides/usage.md.html";
+  const html = '<header><select id="version"><option value="../../' + b +
+    '/README.md.html">B</option><option value="../README.md.html" selected>A</option></select></header>';
+  assert.doesNotThrow(() => verifyChoices(html, file, order));
+  assert.throws(() => verifyChoices(html, file, [a]), /HISTORY_COUNT/);
+  assert.throws(() => verifyChoices(html.replace(" selected", ""), file, order), /HISTORY_SELECTION/);
+  for (const target of ["https://example.invalid/", "javascript:alert(1)", "../../" + a + "/README.md.html"])
+    assert.throws(() => verifyChoices(html.replace("../../" + b + "/README.md.html", target), file, order), /HISTORY_TARGET/);
+});
+
 test("o histórico preserva dez estados distintos, versões repetidas e arquivos antigos", () => {
   const states = Array.from({ length: 12 }, (_, index) => ({ digest: "id" + (12 - index) }));
   const render = (list: typeof states, selected: number) => '<label><select id="version">' +

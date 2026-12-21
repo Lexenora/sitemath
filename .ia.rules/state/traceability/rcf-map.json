@@ -871,6 +871,7 @@
         "docs/index.html",
         "scripts/documentation.ts",
         "scripts/portal-history.ts",
+        "scripts/published-history.ts",
         "scripts/site.ts",
         "tests/documentation.test.ts",
         "tests/site.test.ts"
@@ -893,9 +894,11 @@
         "scripts/validate-package.ts",
         "scripts/sitemath-build.ts",
         "scripts/publish.ts",
+        "scripts/published-history.ts",
         "scripts/release.ts",
         ".ia.rules/hooks/release.js",
         ".ia.rules/hooks/publish.js",
+        "tests/documentation.test.ts",
         "tests/runtime.test.ts"
       ],
       "commit": "",
