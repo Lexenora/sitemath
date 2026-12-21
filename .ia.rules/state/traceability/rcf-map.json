@@ -635,6 +635,7 @@
         "src/sitemath.ts",
         "tests/approval.test.ts",
         "tests/extensions.test.ts",
+        "tests/fixtures/members.json",
         "tests/manifest.test.ts",
         "tests/site.test.ts",
         "tests/sitemath.test.ts"

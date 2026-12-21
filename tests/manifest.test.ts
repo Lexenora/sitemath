@@ -5,6 +5,30 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { signaturesFromTypes, membersFromTypes } = require(process.cwd() + "/.tmp/tools/scripts/extension-manifest.js");
 
+test("matriz de rejeição de membros valida o diagnóstico e a forma de cada declaração", () => {
+  const data = JSON.parse(require("node:fs").readFileSync("tests/fixtures/members.json", "utf8"));
+  assert.ok(Array.isArray(data) && data.length >= 2);
+  const names = new Set<string>();
+  const fields = new Set<string>();
+  for (const row of data) {
+    const { field, kind, error } = row;
+    assert.deepEqual(Object.keys(row).sort(), ["case", "error", "field", "kind"]);
+    assert.ok(typeof row.case === "string" && row.case.trim() && !names.has(row.case));
+    names.add(row.case);
+    assert.ok(kind === "method" || kind === "property");
+    assert.ok(typeof field === "string" && field.length < 120 && /^[^;\n]+;$/.test(field));
+    const key = field.replace(/\s+/gu, "");
+    assert.ok(!fields.has(key), field);
+    fields.add(key);
+    assert.ok(["UNSUPPORTED_MEMBER", "UNSUPPORTED_TYPE", "UNSUPPORTED_SIGNATURE",
+      "UNSUPPORTED_PARAMETER", "NOT_EXPORTED:fee"].includes(error));
+    const text = "export declare const catalog: { " + field + " };";
+    const selection = { fee: { owner: "catalog", member: "quote", kind } };
+    assert.throws(() => membersFromTypes(text, selection), { message: error }, field);
+    console.log("RECUSADO", row.case, error);
+  }
+});
+
 test("membros selecionados preservam aliases e sobrecargas sem incluir estado privado", () => {
   const links = {
     convert: { kind: "method", owner: "rates", member: "quote" },

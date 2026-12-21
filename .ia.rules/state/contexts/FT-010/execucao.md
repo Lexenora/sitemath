@@ -1,5 +1,11 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-017 · matriz de declarações de membros
+
+[CI de e072f1d](https://github.com/Lexenora/sitemath/actions/runs/50742369463) aprovada em dev. Teste de matriz em tests/manifest.test.ts vinculado ao §20 com duas recusas iniciais. Passaram 22 testes do extrator, compilação, trace e ensaio do comando com permissão limitada. A consulta local indicou outro escopo ativo, sem SiteMath na fila.
+
+Próxima unidade de baixo risco, escrita apenas em tests/fixtures/members.json, sem Git, rede ou alteração do verificador. Nenhuma dependência da tarefa externa. Estimativa inferior a 5 mil tokens entre instrução, norma de Worker, leitura dos dois casos, oito novos exemplos, comando e resposta. O novo verificador deve exigir os diagnósticos por caso para evitar a lacuna dos testes de listas do job anterior. Revisar cada declaração e resultado, consolidar o teste permanente, confirmar Q8S e repetir check:all antes de gerar e conferir a v0.0.6. A compactação de estado do projeto está disponível por agent:compress. Sem controle manual da compactação da conversa nesta interface.
+
 ## FT-013 e FT-017 · associação de membros
 
 O perfil de associação seleciona métodos próprios e propriedades escalares de leitura em constantes tipadas locais. A ferramenta de build usa o mesmo extrator de tipos e o registro copia os vínculos. O anfitrião continua responsável pela confiança no código carregado. Não há acesso geral a classes ou protótipos. Os testes cobrem receptor, retorno assíncrono, leitura posterior, revogação, sobrecargas, ocultação, não execução de getters, ausência de alternativa implícita e rejeição antes do primeiro efeito. O navegador exerceu as associações em ambos os motores. Guia técnico atualizado.

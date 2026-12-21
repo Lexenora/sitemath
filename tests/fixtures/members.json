@@ -1,0 +1,4 @@
+[
+  { "case": "método opcional", "kind": "method", "field": "quote?(x: number): number;", "error": "UNSUPPORTED_MEMBER" },
+  { "case": "propriedade gravável", "kind": "property", "field": "quote: string;", "error": "UNSUPPORTED_MEMBER" }
+]
