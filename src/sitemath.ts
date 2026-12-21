@@ -196,8 +196,11 @@ const reservedBindings = new Set([
   "event", "error", "fields", "locals", "notify", "price", "sum", "limit", "min", "max", "dependency", "select", "submitting"
 ]);
 
+const optionalUses = new WeakMap<SiteMathEvent, string[]>();
+
 /** Propaga uma guarda positiva apenas ao ramo em que ela é verdadeira. */
 function verifyBindings(imports: Binding[], fields: SiteMathField[], events: SiteMathEvent[]) {
+  const used = new Set<string>();
   const aliases = new Map<string, Binding>();
   const protectedId = (id: string) => id === "dependency" || aliases.has(id);
   for (const b of imports) {
@@ -215,6 +218,7 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
         const [name, symbol] = node.args as LiteralExpression[];
         const selected = imports.filter(b => b.library === name.value && (!symbol || b.symbol === symbol.value));
         if (!selected.length) throw new SiteMathError("UNDECLARED_DEPENDENCY", "Dependência não declarada.");
+        for (const b of selected) if (!b.required) used.add(b.alias);
         return selected.map(b => b.alias);
       }
       const b = target.kind === "identifier" && aliases.get(target.name);
@@ -252,7 +256,11 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
       }
     }
   }
-  for (const event of events) block(event.body, new Set());
+  for (const event of events) {
+    used.clear();
+    block(event.body, new Set());
+    if (used.size) optionalUses.set(event, [...used]);
+  }
 }
 
 class Parser {
@@ -507,12 +515,12 @@ function evaluate(node: Expression, scope: RuntimeScope): unknown {
 }
 
 /** Traduz o programa validado uma vez por ação. Os motores não analisam texto. */
-function execute(statements: Statement[], scope: RuntimeScope, budget: number): void {
+function execute(statements: Statement[], scope: RuntimeScope, budget: number, signal: AbortSignal): void {
   const code: Instruction[] = [];
   const iterators = new Set<Iterator<unknown>>();
-  const effect = (fn: () => void) => code.push({ op: 0, effect: fn });
+  const effect = (fn: () => void) => code.push({ op: 0, effect() { signal.throwIfAborted(); fn(); } });
   const branch = (test: () => boolean) => {
-    const instruction = { op: 1 as const, test, target: 0 };
+    const instruction = { op: 1 as const, test() { signal.throwIfAborted(); return test(); }, target: 0 };
     code.push(instruction);
     return instruction;
   };
@@ -697,6 +705,8 @@ export interface MountedSiteMath {
   fields: Record<string, unknown>;
   form: HTMLFormElement;
   run(name: EventName, event?: unknown): void;
+  /** Cancela eventos pendentes e remove o formulário, preservando o registro do anfitrião. */
+  dispose(): void;
 }
 
 /** Monta todos os blocos HTML SiteMath do documento no cliente. */
@@ -707,7 +717,7 @@ export function mount(document: Document, config?: SiteMathConfig): MountedSiteM
 
 function mountBlock(script: HTMLScriptElement, document: Document, config: Readonly<Required<SiteMathConfig>>): MountedSiteMath {
   let ast: SiteMathProgram;
-  try { ast = parse(script.textContent ?? ""); } catch (error) { emit(script, "sitemath:error", diagnostic(error)); return { error: diagnostic(error) } as unknown as MountedSiteMath; }
+  try { ast = parse(script.textContent ?? ""); } catch (error) { emit(script, "sitemath:error", diagnostic(error)); return { error: diagnostic(error), dispose() {} } as unknown as MountedSiteMath; }
   const form = document.createElement("form"); form.className = "sitemath"; form.noValidate = true;
   const attach = () => {
     if (document.head?.contains(script) && document.body) document.body.append(form);
@@ -725,52 +735,72 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
   }
   const notify = Object.fromEntries((["info", "success", "error", "debug"] as const).map((level) => [level, (message: unknown): void => { const payload: SiteMathNotification = { level, message: String(message) }; emit(form, "sitemath:notify", payload); config.onNotify?.(payload); }]));
   let linked: Awaited<ReturnType<typeof bind>> | undefined;
+  const lifetime = new (document.defaultView?.AbortController ?? AbortController)();
+  const signal = lifetime.signal;
   let blocked = false;
-  let queue: Promise<void> = ast.imports ? bind(ast.imports, config.registry).then(result => {
+  let queue: Promise<void> = ast.imports ? bind(ast.imports, config.registry, signal).then(result => {
+    if (signal.aborted) return;
     result.check();
     linked = result;
     attach();
   }).catch((error: unknown) => {
+    if (signal.aborted) return;
     blocked = true;
     emit(script, "sitemath:error", diagnostic(error));
   }) : Promise.resolve();
   const run = (name: EventName, event?: unknown): void => {
+    if (signal.aborted) return;
     queue = queue.then(() => {
-      if (blocked) return;
+      if (blocked || signal.aborted) return;
       linked?.check();
       const changed = name === "change" && isRecord(event) ? event.field : undefined;
       const actions = handlers.get(name)?.filter(handler =>
         typeof changed !== "string" || !handler.dependencies.length || handler.dependencies.includes(changed));
       if (!actions?.length) return;
-      const scope: RuntimeScope = {
-        [extensions]: linked, locals: new Set(), fields, event: event ?? {}, error: name === "error" ? event : undefined, submitting: name === "submit", notify,
-        select: (...args: unknown[]) => {
-          const [data, path] = args;
-          if (args.length !== 2 || typeof path !== "string" || !isRecord(data)) throw new SiteMathError("INVALID_SELECTOR", "Informe dados estruturados e um caminho textual.");
-          return resolveDslData(data, path);
-        },
-        min: (...values: unknown[]) => extreme(min, values),
-        max: (...values: unknown[]) => extreme(max, values),
-        sum: (input: unknown): number => {
-          const values = bounded(input, config.maxIterations + 1).map(Number);
-          if (values.length > config.maxIterations) throw new SiteMathError("ITERATION_LIMIT", "Coleção excede o limite.");
-          return values.every(Number.isFinite) ? sum(values) : values.reduce((total, value) => arithmetic("+", total, value), 0);
-        },
-        price: (value: unknown): unknown => { if (!config.price) throw new SiteMathError("PRICE_RESOLVER_MISSING", "Resolvedor price ausente."); return config.price(value); },
-        limit: (values: unknown, limit: unknown): unknown[] => bounded(values, Math.min(Number(limit), config.maxIterations))
+      const dispatch = () => {
+        if (signal.aborted) return;
+        linked?.check();
+        const scope: RuntimeScope = {
+          [extensions]: linked, locals: new Set(), fields, event: event ?? {}, error: name === "error" ? event : undefined, submitting: name === "submit", notify,
+          select: (...args: unknown[]) => {
+            const [data, path] = args;
+            if (args.length !== 2 || typeof path !== "string" || !isRecord(data)) throw new SiteMathError("INVALID_SELECTOR", "Informe dados estruturados e um caminho textual.");
+            return resolveDslData(data, path);
+          },
+          min: (...values: unknown[]) => extreme(min, values),
+          max: (...values: unknown[]) => extreme(max, values),
+          sum: (input: unknown): number => {
+            const values = bounded(input, config.maxIterations + 1).map(Number);
+            if (values.length > config.maxIterations) throw new SiteMathError("ITERATION_LIMIT", "Coleção excede o limite.");
+            return values.every(Number.isFinite) ? sum(values) : values.reduce((total, value) => arithmetic("+", total, value), 0);
+          },
+          price: (value: unknown): unknown => { if (!config.price) throw new SiteMathError("PRICE_RESOLVER_MISSING", "Resolvedor price ausente."); return config.price(value); },
+          limit: (values: unknown, limit: unknown): unknown[] => bounded(values, Math.min(Number(limit), config.maxIterations))
+        };
+        for (const action of actions) execute(action.body, { ...scope, locals: new Set() }, config.maxIterations, signal);
+        if (signal.aborted) return;
+        syncControls(ast.fields, fields, controls);
+        if (name !== "error") errorRegion.textContent = "";
       };
-      for (const action of actions) execute(action.body, { ...scope, locals: new Set() }, config.maxIterations);
-      syncControls(ast.fields, fields, controls);
-      if (name !== "error") errorRegion.textContent = "";
+      const pending = linked?.prepare(actions.flatMap(action => optionalUses.get(action) ?? []));
+      return pending ? pending.then(dispatch) : dispatch();
     }).catch((error: unknown) => {
+      if (signal.aborted) return;
       const payload = diagnostic(error); errorRegion.textContent = payload.message; emit(form, "sitemath:error", payload);
       if (handlers.has("error") && name !== "error") run("error", payload);
     });
   };
-  for (const [id, control] of Object.entries(controls)) control.addEventListener("change", () => { fields[id] = readControl(control); run("change", { type: "change", field: id }); });
-  form.addEventListener("submit", (event) => { if (handlers.has("submit")) event.preventDefault(); run("submit", { preventDefault: (): void => event.preventDefault() }); });
+  for (const [id, control] of Object.entries(controls)) control.addEventListener("change", () => { fields[id] = readControl(control); run("change", { type: "change", field: id }); }, { signal });
+  form.addEventListener("submit", (event) => { if (handlers.has("submit")) event.preventDefault(); run("submit", { preventDefault: (): void => event.preventDefault() }); }, { signal });
+  const dispose = () => {
+    if (signal.aborted) return;
+    lifetime.abort();
+    handlers.clear();
+    linked = undefined;
+    form.remove?.();
+  };
   run("init", { type: "init" });
-  return { ast, fields, form, run };
+  return { ast, fields, form, run, dispose };
 }
 
 function renderField(document: Document, form: HTMLFormElement, field: SiteMathField, values: Record<string, unknown>, controls: Record<string, Control>): void {

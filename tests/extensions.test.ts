@@ -4,6 +4,7 @@
 import assert = require("node:assert/strict");
 import { test } from "node:test";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 import type { Approval, Implementation, Registry } from "../src/sitemath";
 import { signaturesFromTypes } from "../scripts/extension-manifest";
 
@@ -18,6 +19,24 @@ const approved = (load: Approval["load"]): Approval => ({
 });
 const values = (fn: unknown = (x: number) => x * 2): Implementation => ({ version: "1.0.0", functions: { double: fn } });
 const tick = () => new Promise<void>(done => setImmediate(done));
+
+test("corpus de importações do §20 verifica diagnósticos por programa", () => {
+  const corpus = JSON.parse(readFileSync("tests/fixtures/imports.json", "utf8"));
+  assert.ok(Array.isArray(corpus) && corpus.length >= 3);
+  const sources = new Set<string>();
+  const names = new Set<string>();
+  for (const { case: title, source, error } of corpus) {
+    assert.ok(typeof title === "string" && title.trim() && !names.has(title));
+    assert.ok(typeof source === "string" && source.startsWith("import ") && !sources.has(source), title);
+    names.add(title);
+    sources.add(source);
+    if (error === null) assert.ok(api.parse(source).imports?.length, title);
+    else {
+      assert.match(error, /^[A-Z_]+$/);
+      assert.throws(() => api.parse(source), { code: error }, title);
+    }
+  }
+});
 
 class NodeStub extends EventTarget {
   setAttribute() {}
@@ -100,6 +119,85 @@ test("ausência, versão, superfície e falha de carga impedem qualquer efeito d
   await tick();
   assert.equal(loads, 0);
   assert.deepEqual(unexposed.report.errors, ["DEPENDENCY_UNEXPOSED"]);
+});
+
+test("requerida inválida não fica atrás de uma carga sem término", async () => {
+  for (const mode of ["absent", "failed", "unexposed"]) {
+    let loads = 0;
+    const pending = { ...approved(() => { loads++; return new Promise<Implementation>(() => {}); }), name: "slow" };
+    const registry = api.createRegistry(mode === "absent" ? [pending] :
+      [pending, approved(() => { throw Error("indisponível"); })]);
+    const declaration = mode === "unexposed" ? required.replace("double", "hidden") : required;
+    const slow = required.replace("rates", "slow").replace("twice", "other");
+    const { report } = mount(slow + declaration + init(call), registry);
+    await tick();
+    assert.deepEqual(report, { attached: 0, messages: [], errors: ["DEPENDENCY_" + mode.toUpperCase()] });
+    assert.equal(loads, mode === "failed" ? 1 : 0);
+    registry.revoke("slow");
+  }
+});
+
+test("opcional de submit não atrasa init e aguarda carga apenas no evento correspondente", async () => {
+  let finish!: (result: Implementation) => void;
+  const registry = api.createRegistry([approved(() => new Promise(resolve => { finish = resolve; }))]);
+  const block = mount(optional + init("notify.info(1);") + "on.submit(() => { " + guard + " });", registry);
+  await tick();
+  assert.equal(registry.status("rates"), "unverified");
+  assert.deepEqual(block.report, { attached: 1, messages: ["1"], errors: [] });
+  block.instance.run("submit");
+  await tick();
+  assert.equal(registry.status("rates"), "loading");
+  assert.deepEqual(block.report.messages, ["1"]);
+  finish(values());
+  await tick();
+  assert.deepEqual(block.report.messages, ["1", "8"]);
+});
+
+test("descartar um bloco não revoga a carga compartilhada nem permite efeitos tardios", async () => {
+  let finish!: (result: Implementation) => void;
+  const registry = api.createRegistry([approved(() => new Promise(resolve => { finish = resolve; }))]);
+  const first = mount(required + init(call), registry);
+  const second = mount(required + init(call), registry);
+  await tick();
+  first.instance.dispose();
+  first.instance.dispose();
+  finish(values());
+  await tick();
+  first.instance.run("init");
+  second.instance.run("init");
+  await tick();
+  assert.equal(registry.status("rates"), "available");
+  assert.deepEqual(first.report, { attached: 0, messages: [], errors: [] });
+  assert.deepEqual(second.report, { attached: 1, messages: ["8", "8"], errors: [] });
+});
+
+test("revogação durante a espera opcional invalida o evento antes de seus efeitos", async () => {
+  const registry = api.createRegistry([approved(() => values()), {
+    ...approved(() => new Promise<Implementation>(() => {})), name: "slow"
+  }]);
+  const slow = optional.replace("rates", "slow").replace("twice", "other");
+  const block = mount(required + slow + init(call + guard.replace("rates", "slow").replace("twice", "other")), registry);
+  await tick();
+  assert.equal(registry.status("slow"), "loading");
+  registry.revoke("rates");
+  await tick();
+  assert.deepEqual(block.report, { attached: 1, messages: [], errors: ["DEPENDENCY_REVOKED"] });
+  registry.revoke("slow");
+});
+
+test("o carregador não libera getters ou implementações herdadas", async () => {
+  let reads = 0;
+  for (const implementation of [
+    Object.create(values()),
+    { version: "1.0.0", get functions() { reads++; return values().functions; } },
+    { version: "1.0.0", functions: { get double() { reads++; return () => 3; } } }
+  ]) {
+    const registry = api.createRegistry([approved(() => implementation)]);
+    const block = mount(required + init(call), registry);
+    await tick();
+    assert.deepEqual(block.report, { attached: 0, messages: [], errors: ["DEPENDENCY_INCOMPATIBLE"] });
+    assert.equal(reads, 0);
+  }
 });
 
 test("concorrência compartilha uma carga e revogação invalida blocos ativos e resultados tardios", async () => {

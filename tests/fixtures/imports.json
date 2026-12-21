@@ -1,0 +1,17 @@
+[
+  {
+    "case": "guarda integral habilita a lista declarada e preserva aliases",
+    "source": "import optional { fee as cost, tax } from \"rates\"; on.init(() => { if (dependency.available(\"rates\")) { notify.info(cost(3) + tax(3)); } });",
+    "error": null
+  },
+  {
+    "case": "a guarda de um símbolo não confirma o outro",
+    "source": "import optional { fee as cost, tax } from \"rates\"; on.init(() => { if (dependency.available(\"rates\", \"fee\")) { notify.info(tax(3)); } });",
+    "error": "OPTIONAL_UNGUARDED"
+  },
+  {
+    "case": "a consulta usa o símbolo original e não o alias local",
+    "source": "import optional { fee as cost } from \"rates\"; on.init(() => { if (dependency.available(\"rates\", \"cost\")) { notify.info(cost(3)); } });",
+    "error": "UNDECLARED_DEPENDENCY"
+  }
+]

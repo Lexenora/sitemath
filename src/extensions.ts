@@ -41,7 +41,7 @@ type Entry = {
   load: Approval["load"];
   controller: AbortController;
   status: Status;
-  pending?: Promise<void>;
+  waiters: Set<() => void>;
   calls: Map<string, Function>;
 };
 const contexts = new WeakMap<Registry, Map<string, Entry>>();
@@ -84,7 +84,7 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
     }
     if (!signatures.size) fail("INVALID_APPROVAL");
     entries.set(approval.name, { signatures, version: approval.version, status: "unverified",
-      load: approval.load, controller: new AbortController(), calls: new Map() });
+      load: approval.load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
   const registry: Registry = Object.freeze({
     status(name: string) { return entries.get(name)?.status ?? "absent"; },
@@ -94,35 +94,36 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
       entry.status = "revoked";
       entry.calls.clear();
       entry.controller.abort();
+      for (const wake of [...entry.waiters]) wake();
     }
   });
   contexts.set(registry, entries);
   return registry;
 }
 
-function discover(entry: Entry): Promise<void> {
-  if (entry.pending) return entry.pending;
-  if (entry.status === "revoked") return Promise.resolve();
+function discover(entry: Entry): void {
+  if (entry.status !== "unverified") return;
   entry.status = "loading";
   const signal = entry.controller.signal;
-  // Uma única promessa por aprovação. A revogação solta consumidores mesmo se o loader não cooperar.
-  entry.pending = new Promise<void>(resolve => {
-    const done = () => { signal.removeEventListener("abort", done); resolve(); };
-    signal.addEventListener("abort", done, { once: true });
-    const load = entry.load;
-    Promise.resolve().then(() => signal.aborted ? null : load(signal)).then(implementation => {
-      if (signal.aborted) return;
-      if (!implementation || implementation.version !== entry.version) { entry.status = "incompatible"; return; }
-      const calls = new Map<string, Function>();
+  // O registro possui a carga. Cada formulário pode retirar sua espera separadamente.
+  const done = () => { for (const wake of [...entry.waiters]) wake(); };
+  const load = entry.load;
+  Promise.resolve().then(() => signal.aborted ? null : load(signal)).then(implementation => {
+    if (signal.aborted) return;
+    const version = implementation && Object.getOwnPropertyDescriptor(implementation, "version")?.value;
+    const surface = implementation && Object.getOwnPropertyDescriptor(implementation, "functions")?.value;
+    const calls = new Map<string, Function>();
+    if (version === entry.version && surface && typeof surface === "object") {
       for (const name of entry.signatures.keys()) {
-        const fn = Object.getOwnPropertyDescriptor(implementation.functions, name)?.value;
-        if (typeof fn !== "function") { entry.status = "incompatible"; return; }
-        calls.set(name, fn);
+        const fn = Object.getOwnPropertyDescriptor(surface, name)?.value;
+        if (typeof fn === "function") calls.set(name, fn);
       }
-      if (!signal.aborted) { entry.calls = calls; entry.status = "available"; }
-    }).catch(() => { if (!signal.aborted) entry.status = "failed"; }).finally(done);
-  });
-  return entry.pending;
+    }
+    if (signal.aborted) return;
+    if (calls.size !== entry.signatures.size) { entry.status = "incompatible"; return; }
+    entry.calls = calls;
+    entry.status = "available";
+  }).catch(() => { if (!signal.aborted) entry.status = "failed"; }).finally(done);
 }
 
 function matches(value: unknown, type: ScalarType): boolean {
@@ -130,26 +131,50 @@ function matches(value: unknown, type: ScalarType): boolean {
 }
 
 /** Estabelece uma vista privada para as declarações do bloco. */
-export async function bind(imports: readonly Binding[], registry: Registry | null) {
+export async function bind(imports: readonly Binding[], registry: Registry | null, signal: AbortSignal) {
   const entries = registry ? contexts.get(registry) : undefined;
   const declarations = imports.map(binding => ({ ...binding }));
-  await Promise.all(declarations.map(({ library, symbol }) => {
-    const entry = entries?.get(library);
-    if (entry?.signatures.has(symbol)) return discover(entry);
-  }));
   function available(binding: Binding): boolean {
     const entry = entries?.get(binding.library);
     return entry?.status === "available" && entry.calls.has(binding.symbol);
   }
-  function check() {
+  function check(allowPending = false) {
     for (const binding of declarations) if (binding.required && !available(binding)) {
-      const state = entries?.get(binding.library)?.status;
-      fail("DEPENDENCY_" + (state === "available" || state === "unverified" ? "UNEXPOSED" : (state ?? "absent").toUpperCase()), binding);
+      const entry = entries?.get(binding.library);
+      if (!entry) fail("DEPENDENCY_ABSENT", binding);
+      if (!entry.signatures.has(binding.symbol)) fail("DEPENDENCY_UNEXPOSED", binding);
+      if (allowPending && (entry.status === "unverified" || entry.status === "loading")) continue;
+      fail("DEPENDENCY_" + entry.status.toUpperCase(), binding);
     }
   }
+  function prepare(aliases: readonly string[]) {
+    check(true);
+    const selected = new Set<Entry>();
+    for (const b of declarations) if (b.required || aliases.includes(b.alias)) {
+      const entry = entries?.get(b.library);
+      if (entry?.signatures.has(b.symbol)) selected.add(entry);
+    }
+    for (const entry of selected) discover(entry);
+    if (![...selected].some(entry => entry.status === "loading")) return;
+    return new Promise<void>((resolve, reject) => {
+      const finish = () => {
+        signal.removeEventListener("abort", finish);
+        for (const entry of selected) entry.waiters.delete(wake);
+        resolve();
+      };
+      const wake = () => {
+        try { check(true); } catch (error) { reject(error); finish(); return; }
+        if (![...selected].some(entry => entry.status === "loading")) finish();
+      };
+      signal.addEventListener("abort", finish, { once: true });
+      for (const entry of selected) entry.waiters.add(wake);
+    });
+  }
+  await prepare([]);
+  if (signal.aborted) throw Error("DISPOSED");
   check();
   return {
-    check,
+    check, prepare,
     has(alias: string) { return declarations.some(b => b.alias === alias); },
     query(library: string, symbol?: string) {
       const selected = declarations.filter(b => b.library === library && (symbol === undefined || b.symbol === symbol));

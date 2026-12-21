@@ -3,6 +3,7 @@
 import { test, expect, chromium } from "@playwright/test";
 import { preview, type PreviewServer } from "vite";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 
 test("imports nos dois motores aguardam aprovações, preservam o ramo opcional e isolam erros", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
@@ -10,7 +11,8 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
     const page = await browser.newPage();
     await page.goto(url + "/docs/");
     await page.addScriptTag({ url: url + "/sitemath.js" });
-    const results = await page.evaluate(async entry => {
+    const corpus: { source: string; error: string | null }[] = JSON.parse(readFileSync("tests/fixtures/imports.json", "utf8"));
+    const results = await page.evaluate(async ({ entry, corpus }) => {
       type Api = typeof import("../src/sitemath");
       const logs = [];
       for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
@@ -18,6 +20,10 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
         let loads = 0;
         const notices: string[] = [];
         const failures: string[] = [];
+        const diagnostics = corpus.map(({ source }) => {
+          try { api.parse(source); return null; }
+          catch (error) { return api.diagnostic(error).code; }
+        });
         const registry = api.createRegistry([{
           name: "rates", version: "1.0.0",
           functions: { fee: { args: ["number"], returns: "number" } },
@@ -25,7 +31,7 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
         }]);
         for (const code of [
           'import required { fee as cost } from "rates"; on.init(() => { notify.info(cost(3)); });',
-          'import optional { fee } from "rates"; on.init(() => { if (dependency.available("rates")) { notify.info(fee(4)); } });',
+          'import optional { fee } from "rates"; on.init(() => { if (dependency.available("rates")) { notify.info(fee(4)); } }); on.submit(() => { notify.info(100); });',
           'import optional { fee } from "absent"; on.init(() => { if (dependency.available("absent")) { notify.info(fee(4)); } else { notify.info(0); } });',
           'import required { fee } from "absent"; on.init(() => { notify.info(1000); });'
         ]) {
@@ -42,12 +48,22 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
         instances[0].form.addEventListener("sitemath:error", e => failures.push((e as CustomEvent).detail.code));
         instances[0].run("init");
         await new Promise<void>(done => setTimeout(done, 0));
-        logs.push({ before, loads, attached: doc.forms.length, notices: notices.sort(), failures });
+        const attached = doc.forms.length;
+        const detached = instances[1];
+        detached.dispose();
+        detached.dispose();
+        detached.run("init");
+        const submit = new Event("submit", { cancelable: true });
+        detached.form.dispatchEvent(submit);
+        await new Promise<void>(done => setTimeout(done, 0));
+        logs.push({ before, loads, attached, notices: notices.sort(), failures, diagnostics,
+          remaining: doc.forms.length, prevented: submit.defaultPrevented });
       }
       return logs;
-    }, url + "/sitemath.wasm.mjs");
+    }, { entry: url + "/sitemath.wasm.mjs", corpus });
     expect(results[0]).toEqual({ before: 0, loads: 1, attached: 3, notices: ["0", "6", "8"],
-      failures: ["DEPENDENCY_ABSENT", "DEPENDENCY_REVOKED"] });
+      diagnostics: corpus.map(row => row.error),
+      remaining: 2, prevented: false, failures: ["DEPENDENCY_ABSENT", "DEPENDENCY_REVOKED"] });
     expect(results[1]).toEqual(results[0]);
   } finally { await browser.close(); }
 });

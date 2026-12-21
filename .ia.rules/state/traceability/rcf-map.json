@@ -595,6 +595,7 @@
         "src/extensions.ts",
         "src/sitemath.ts",
         "tests/extensions.test.ts",
+        "tests/fixtures/imports.json",
         "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
@@ -674,7 +675,11 @@
     },
     {
       "artifacts": [
+        "guides/technical.md",
+        "src/extensions.ts",
         "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
       "commit": "",

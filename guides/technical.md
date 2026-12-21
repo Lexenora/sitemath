@@ -1,5 +1,9 @@
 # Referência técnica
 
+A montagem confere os nomes e permissões obrigatórios antes de iniciar os carregadores. Uma falha obrigatória interrompe a espera mesmo quando outra carga ainda não terminou. O evento que contém uma consulta opcional aguarda a respectiva carga antes de executar suas ações. Uma consulta em `on.submit` não atrasa `on.init`. A verificação é por evento e inclui as consultas nos ramos condicionais desse evento.
+
+Ao retirar um bloco, chame `instance.dispose()` no item retornado por `mount`. Isso remove o formulário e os ouvintes, cancela a espera do bloco e ignora eventos enfileirados. A operação é idempotente. O registro pertence ao anfitrião e mantém a carga para os demais blocos até a revogação. Para encerrar também o recurso compartilhado, use `registry.revoke("rates")`.
+
 ## Seleção de dados locais
 
 ```sitemath
@@ -68,7 +72,7 @@ on.init(() => {
 
 Use `required` quando a ausência deve interromper o bloco antes de inserir o formulário. A posição do símbolo acompanha o diagnóstico `sitemath:error` no script. A guarda de um símbolo opcional usa o nome original. O alias só vale no bloco vinculado. A descoberta ocorre uma vez por registro. `registry.status("rates")` informa o estado. O carregador deve concluir ou rejeitar a promessa e observar o sinal de cancelamento. `registry.revoke("rates")` cancela a vinculação, descarta resultados tardios e impede novas chamadas. Para nova versão, crie outro registro.
 
-Somente funções síncronas com tipos `string`, `boolean` e `number` finito atravessam este adaptador. O carregamento pode ser assíncrono. As funções são código de confiança do anfitrião. O registro limita símbolos, argumentos e retornos. Não isola código hostil dentro de uma função fornecida pelo próprio anfitrião.
+Somente funções síncronas com tipos `string`, `boolean` e `number` finito atravessam este adaptador. O carregamento pode ser assíncrono. Forneça `version`, `functions` e cada função como propriedades próprias de dados. O registro rejeita membros herdados e getters, limita símbolos, argumentos e retornos. As funções são código de confiança do anfitrião. Não há isolamento de código hostil dentro de uma função fornecida pelo próprio anfitrião.
 
 No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele filtra exportações declaradas diretamente, resolve aliases escalares locais e preserva sobrecargas distinguíveis. O analisador Babel fica nas ferramentas. Tipos externos, genéricos, objetos e parâmetros opcionais não são aceitos nesse perfil.
 

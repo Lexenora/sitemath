@@ -62,7 +62,7 @@ origem=TODO:68–501 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/stat
 dependencia=FT-012, FT-011, FT-017 e autorização humana posterior à norma
 plano=1/2 Integrar manifestos, descoberta, hooks, fluxos e descarte. 2/2 validar e registrar evidências antes de integrar.
 aceite=Cada caso das linhas 464–501 validado nos dois motores, com medição do bundle.
-resultado=512fe85 e f9e1549. Importações lógicas, aliases, guardas, cache, revogação, assinaturas .d.ts e sobrecargas escalares nos dois motores.
+resultado=512fe85 e f9e1549. Importações lógicas, aliases, guardas, cache, revogação, assinaturas .d.ts e sobrecargas escalares nos dois motores. Cargas opcionais por evento, rejeição antecipada de obrigatórias e dispose por formulário.
 pendencias=Testes de manifesto recuperados em tests/manifest.test.ts. Completar matriz de filtragem de tipos, associação, hooks linguísticos, perfis adicionais, fluxos e descarte antes da FT-014. Priorizar Localworker conforme FT-010/adendo-06.md.
 
 FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=pendente|criado_em=2026-12-20T19:20:04-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
@@ -90,7 +90,7 @@ dependencia=FT-016 e autorização humana posterior à norma
 plano=1/2 Criar corpus independente, corrigir limites e integrar Actions. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 1–6 e 13, incluindo controles negativos e badge da execução real.
 resultado=53a2e6c, 0f48cdd, d39672e e 0616363. Fixtures, simulações, limites, controle de dependências, CI e navegador. Ver contextos da FT-010.
-pendencias=Detecção em f190a30, motores e importações em 55afba3 e 512fe85. Doze controles do extrator em tests/manifest.test.ts. Completar perfis avançados, recuperação e matriz de extensões.
+pendencias=Detecção em f190a30, motores e importações em 55afba3 e 512fe85. Doze controles do extrator em tests/manifest.test.ts (4c5b096). Matriz compartilhada em tests/fixtures/imports.json. Completar perfis avançados, recuperação e matriz de extensões.
 
 FT-018|nome=Site, portal e demo|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:08-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
