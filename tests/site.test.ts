@@ -1283,6 +1283,66 @@ test.beforeAll(async () => {
   url = "http://127.0.0.1:" + address.port;
 });
 
+test("guias atuais funcionam sem scripts e a receita de preço trata edição, envio e falha", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+    await plain.goto(url + "/");
+    await plain.locator('a[href="./docs/usage.html"]').press("Enter");
+    await expect(plain.locator("h1")).toContainText("Uso");
+    await expect(plain.locator("article")).toContainText("units * 12");
+    await plain.locator('article a[href="technical.html"]').first().press("Enter");
+    await expect(plain.locator("h1")).toHaveText("Referência técnica");
+    for (const width of [375, 1280]) {
+      await plain.setViewportSize({ width, height: 800 });
+      await expect(plain.locator("article")).toContainText("PRICE_RESOLVER_MISSING");
+      expect(await plain.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    await plain.getByRole("link", { name: "Eventos e ciclo de vida", exact: true }).press("Enter");
+    await expect(plain).toHaveURL(/#eventos-e-ciclo-de-vida$/);
+
+    // Executa os exemplos lidos da página gerada. O preço e a quantidade vêm do guia.
+    const snippets = await plain.locator("article pre code").allTextContents();
+    const program = snippets.find(text => text.startsWith("field qty:"));
+    const setup = snippets.find(text => text.startsWith("const options = SiteMath.configure"));
+    const change = snippets.find(text => text.startsWith("const input = order.form"));
+    if (!program || !setup || !change) throw Error("EXEMPLO_DE_PRECO_AUSENTE");
+    const page = await browser.newPage();
+    const messages: string[] = [];
+    page.on("console", message => { if (message.type() === "log") messages.push(message.text()); });
+    for (const missing of [false, true]) {
+      await page.goto(url + "/docs/");
+      await page.addScriptTag({ url: url + "/sitemath.js" });
+      await page.evaluate(source => {
+        const script = document.createElement("script");
+        script.type = "text/x-sitemath";
+        script.textContent = source;
+        document.body.append(script);
+      }, program);
+      await page.addScriptTag({ content: missing ? setup.replace(/^\s*price:.*$/mu, "") : setup });
+      if (missing) {
+        await expect.poll(() => messages.at(-1)).toBe("error PRICE_RESOLVER_MISSING");
+        await expect(page.getByRole("alert")).not.toBeEmpty();
+        continue;
+      }
+      const qty = page.locator('[name="qty"]');
+      const total = page.locator('[name="total"]');
+      const confirm = page.getByRole("button", { name: "Confirmar" });
+      await expect(total).toHaveValue("24");
+      await qty.fill("3");
+      await qty.blur();
+      await expect(total).toHaveValue("36");
+      await confirm.click();
+      await expect.poll(() => messages).toEqual(["info qty", "success 36"]);
+      await qty.fill("0");
+      await confirm.click();
+      await expect.poll(() => messages.at(-1)).toBe("error Informe ao menos um item");
+      await page.addScriptTag({ content: change });
+      await expect(total).toHaveValue("48");
+    }
+  } finally { await browser.close(); }
+});
+
 test("paridade de AST, diagnósticos, seletores, laços, retorno e isolamento dos motores", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {

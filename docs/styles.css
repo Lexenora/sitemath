@@ -44,7 +44,8 @@ aside nav {
   border-right: 1px solid var(--line);
   line-height: 1.4;
 }
-article { overflow-wrap: anywhere; color: #d5e0f0; font-size: 1.055rem }
+aside .level-3 { padding-left: .9rem; font-size: .9em }
+article { min-width: 0; overflow-wrap: anywhere; color: #d5e0f0; font-size: 1.055rem }
 .eyebrow { text-transform: uppercase; font-size: .78rem; letter-spacing: .12em; font-weight: 750; margin: 0 }
 h1, h2, h3 { color: var(--ink); line-height: 1.15; letter-spacing: -.035em }
 h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); margin: .6rem 0 1.5rem }
@@ -68,7 +69,7 @@ footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem }
   header nav:last-child { flex-basis: 100%; margin: 0 }
   nav { gap: .35rem .9rem; font-size: .88rem }
   main { display: block; padding: 1.5rem 0 }
-  aside nav { display: flex; position: static; max-height: 9rem; gap: .15rem 1rem; border: 0; padding: .4rem; margin-bottom: 1.8rem }
+  aside nav { display: grid; position: static; max-height: 12rem; gap: .15rem; border: 1px solid var(--line); border-radius: .6rem; padding: .6rem; margin-bottom: 1.8rem }
   article { font-size: 1rem }
   pre { padding: .9rem }
 }

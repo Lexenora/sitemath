@@ -29,6 +29,12 @@ const pages = ["README", "RCF"].flatMap(doc => languages.map(lang => ({
 /** Uma edição do mesmo documento, com nome estável no repositório e no Pages. */
 type Page = typeof pages[number];
 
+// Os guias acompanham a revisão pública em português. O arquivo de releases conserva seu próprio conteúdo.
+const guides: Page[] = [
+  { doc: "Guia de uso", lang: languages[0], source: "guides/usage.md", output: "usage.html" },
+  { doc: "Referência técnica", lang: languages[0], source: "guides/technical.md", output: "technical.html" }
+];
+
 /** Normaliza apenas as quebras do checkout para que a CI reproduza o HTML local. */
 function read(path: string): string {
   return readFileSync(resolve(root, path), "utf8").replaceAll("\r\n", "\n");
@@ -77,15 +83,16 @@ function render(page: Page, source: string) {
 }
 
 /** Conserva os destinos publicados no primeiro site, inclusive em URLs com prefixo de projeto. */
-function layout(page: Page, body: string): string {
+function layout(page: Page, body: string, title = page.doc === "README" ? "SiteMath" : "RCF — SiteMath"): string {
   const { doc, lang } = page;
   const variants = pages.filter(p => p.doc === doc);
   const alternates = variants.map(p => `<link rel="alternate" hreflang="${p.lang.code}" href="${p.output}">`).join("\n");
   const menu = variants.map(p => `<a lang="${p.lang.code}" hreflang="${p.lang.code}" href="${p.output}"${p === page ? ' aria-current="page"' : ""}>${p.lang.label}</a>`).join("\n");
-  const tabs = pages.filter(p => p.lang === lang).map(p =>
-    `<a href="${p.output}"${p === page ? ' aria-current="page"' : ""}>${p.doc}</a>`).join("\n");
+  const tabs = [...pages.filter(p => p.lang === lang), ...guides].map(p =>
+    `<a href="${p.output}"${p === page ? ' aria-current="page"' : ""}>${p.lang === lang ? p.doc : '<span lang="pt-BR">' + p.doc + ' (PT-BR)</span>'}</a>`).join("\n");
   const headings = [...body.matchAll(/<h2 id="([^"]+)">([^<]+)<\/h2>/g)];
-  const index = headings.map(([, id, heading]) => `<a href="#${id}">${heading}</a>`).join("\n");
+  const sections = [...body.matchAll(/<h([23]) id="([^"]+)">([^<]+)<\/h\1>/g)];
+  const index = sections.map(([, level, id, heading]) => `<a href="#${id}" class="level-${level}">${heading}</a>`).join("\n");
   if (doc === "README") {
     ["primeiros-passos", "linguagem", "integracao"].forEach((alias, i) => {
       const heading = headings[i];
@@ -108,19 +115,41 @@ ${alternates}
 <header>
 <a class="brand" href="index${lang.suffix}.html">Site<span>Math</span></a>
 <nav>${tabs}</nav>
-<nav aria-label="${lang.menu}">${menu}</nav>
+${menu ? `<nav aria-label="${lang.menu}">${menu}</nav>` : ""}
 </header>
 <main id="conteudo">
 <aside><nav aria-label="${doc}">${index}</nav></aside>
 <article>
 <p class="eyebrow">jcem.pro/sitemath · ${doc}</p>
-<h1>${doc === "README" ? "SiteMath" : "RCF — SiteMath"}</h1>
+<h1>${title}</h1>
 ${body}</article>
 </main>
 <footer><a href="${repository}">GitHub</a><a href="https://jeancarloem.com">JeanCarloEM</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
 </body>
 </html>
 `;
+}
+
+/** Reutiliza o renderizador seguro. Somente referências públicas conhecidas podem apontar ao repositório. */
+export function prepareGuides(load: (file: string) => string = read) {
+  const references = new Set(["DSL-INTEGRATION-COMPLIANCE.md", "schemas/compliance-v1.schema.json",
+    "examples/integration/sensor.mjs", "examples/integration/adapter.mjs", "examples/integration/unit.mjs",
+    "examples/integration/report.json"]);
+  return guides.map(page => {
+    const { html } = documentPage(load(page.source), href => {
+      if (href.startsWith("https://")) return href;
+      const name = posix.normalize(posix.join(posix.dirname(page.source), href));
+      const local = [...pages, ...guides].find(p => p.source === name && p.lang === page.lang);
+      if (local) return local.output;
+      assert(references.has(name) && existsSync(resolve(root, name)), "Link inválido: " + href);
+      return repository + "/blob/main/" + name;
+    });
+    const title = /^<h1 id="[^"]+">([^<]+)<\/h1>\s*/u.exec(html);
+    assert(title, page.source);
+    const path = "docs/" + page.output;
+    return { path, previous: existsSync(resolve(root, path)) ? read(path) : "",
+      next: layout(page, html.slice(title[0].length), title[1]) };
+  });
 }
 
 /** Compara cada bloco com a última edição gerada. Uma revisão parcial não pode sobrescrever a referência. */
@@ -171,12 +200,12 @@ export function prepareDocumentation(load: (file: string) => string = read) {
 
 /** A CI compara sem escrever. Somente a sincronização explícita atualiza a revisão publicada. */
 function documentation(sync: boolean): void {
-  for (const { path, previous, next } of prepareDocumentation()) {
+  for (const { path, previous, next } of [...prepareDocumentation(), ...prepareGuides()]) {
     if (previous === next) continue;
     if (!sync) throw new Error(path + " desatualizado. Revise os três idiomas e execute npm run docs:sync.");
     replaceRepositoryFile(root, path, next);
   }
-  console.log("README e RCF verificados em pt-BR, en-US e es.");
+  console.log("README e RCF verificados em pt-BR, en-US e es. Guias verificados em pt-BR.");
 }
 
 if (require.main === module) documentation(process.argv[2] === "--sync");

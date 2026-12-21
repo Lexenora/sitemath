@@ -34,7 +34,7 @@ async function buildSite(): Promise<void> {
   prepareSelectors(resolve(out, "history"), history);
   cpSync(resolve(root, "docs"), resolve(out, "docs"), { recursive: true });
   // Mantém as URLs estáticas já referenciadas por consumidores.
-  for (const name of ["styles.css", "index-pt-BR.html", "index-es.html", "rcf.html", "rcf-es.html", "rcf-pt-BR.html"]) {
+  for (const name of ["styles.css", "index-pt-BR.html", "index-es.html", "rcf.html", "rcf-es.html", "rcf-pt-BR.html", "usage.html", "technical.html"]) {
     copyFileSync(resolve(root, "docs", name), resolve(out, name));
   }
   for (const asset of ["sitemath.js", "sitemath.wasm.mjs", "sitemath.wasm"]) {

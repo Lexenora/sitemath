@@ -102,7 +102,7 @@ SiteMath.mount(document, options);
 | `maxIterations` | `500` | Entero de 1 a 1000000. Los bucles anidados de la acción comparten el presupuesto. Superarlo produce `ITERATION_LIMIT`. |
 | `onNotify` | `null` | Función que recibe `{ level, message }` en cada notificación. Sin ella, el formulario sigue emitiendo `sitemath:notify`. No aparece un aviso visual automáticamente. |
 | `price` | `null` | Función del anfitrión. La llamada `price("A")` pasa el argumento al resolvedor. Ejecutarla sin resolvedor produce `PRICE_RESOLVER_MISSING`. No hay servicio de precios integrado. |
-| `registry` | `null` | Registro creado por `SiteMath.createRegistry()` para extensiones aprobadas. Sin registro, una importación obligatoria no consigue cargar la biblioteca. |
+| `registry` | `null` | Registro creado por `SiteMath.createRegistry(approvals)` para extensiones aprobadas. Sin registro, una importación obligatoria no consigue cargar la biblioteca. |
 
 Solo el presupuesto consulta `sources`. Se usa el primer valor definido en este orden `options.maxIterations` → `sources.exported.maxIterations` → `sources.file.sitemath.runtime.defaultMaxIterations` → 500. El anfitrión aporta el JSON ya cargado. Un valor inválido como `0` produce `INVALID_ITERATION_LIMIT` sin probar la siguiente fuente. Una función inválida produce `INVALID_CALLBACK` y un registro inválido produce `INVALID_REGISTRY`.
 

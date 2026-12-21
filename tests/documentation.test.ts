@@ -5,12 +5,29 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { prepareDocumentation } from "../scripts/documentation.js";
+import { prepareDocumentation, prepareGuides } from "../scripts/documentation.js";
 import { recentSelector } from "../scripts/portal-history";
 
 import { publishedOrder, verifyChoices } from "../scripts/published-history.js";
 
 import { confirmUpload } from "../scripts/pages-artifact.js";
+
+test("guias atuais usam somente destinos públicos e recusam conteúdo privado", () => {
+  const pages = [...prepareDocumentation(), ...prepareGuides()];
+  const files = new Set(pages.map(item => item.path));
+  for (const { path, next } of pages) {
+    assert.match(next, /href="usage.html"/);
+    assert.match(next, /href="technical.html"/);
+    assert.doesNotMatch(next, /<script\b/i);
+    for (const [, href] of next.matchAll(/<a [^>]*href="([^"]+)"/gu)) {
+      if (href.startsWith("https://")) continue;
+      if (href.startsWith("#")) assert(next.includes('id="' + href.slice(1) + '"'), path + " " + href);
+      else assert(files.has("docs/" + href), path + " " + href);
+    }
+  }
+  for (const name of ["../package.json", "../.git/config", "../.ia.rules/continue.ia", "missing.md"])
+    assert.throws(() => prepareGuides(file => source(file) + "\n[Interno](" + name + ")\n"), /Link inválido/);
+});
 
 test("Pages espera o índice da tentativa e recusa duplicação, troca, expiração e ausência persistente", async () => {
   const sha = "a".repeat(40);

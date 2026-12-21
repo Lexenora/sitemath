@@ -45,7 +45,7 @@ small {color:#bdd9d1;letter-spacing:0}
 iframe {border:0;width:100%;height:172px}
 output {display:block;background:#edf5e5;padding:16px;border-radius:10px;color:$teal;font:600 24px/1.4 monospace;overflow-wrap:anywhere}
 pre {white-space:pre-wrap;overflow-wrap:anywhere}
-.links {padding:36px 0;border-bottom:1px solid #baced0}
+.links {flex-wrap:wrap;padding:36px 0;border-bottom:1px solid #baced0}
 .suite {padding:26px 0;border-bottom:1px solid #baced0}
 .suite button {background:$teal;color:white}
 .suite pre {max-height:24rem;overflow:auto}

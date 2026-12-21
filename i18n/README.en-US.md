@@ -102,7 +102,7 @@ SiteMath.mount(document, options);
 | `maxIterations` | `500` | Integer from 1 to 1000000. Nested loops in the action share the budget. Exceeding it raises `ITERATION_LIMIT`. |
 | `onNotify` | `null` | Function receiving `{ level, message }` on every notification. Without it, the form still emits `sitemath:notify`. There is no automatic visual alert. |
 | `price` | `null` | Host function. Calling `price("A")` passes the argument to the resolver. Running it without a resolver raises `PRICE_RESOLVER_MISSING`. There is no built-in price service. |
-| `registry` | `null` | Registry created by `SiteMath.createRegistry()` for approved extensions. Without a registry, a required import cannot load its library. |
+| `registry` | `null` | Registry created by `SiteMath.createRegistry(approvals)` for approved extensions. Without a registry, a required import cannot load its library. |
 
 Only the budget uses `sources`. The first defined value wins in this order `options.maxIterations` → `sources.exported.maxIterations` → `sources.file.sitemath.runtime.defaultMaxIterations` → 500. The host supplies parsed JSON. An invalid value such as `0` raises `INVALID_ITERATION_LIMIT` without trying the next source. Invalid callbacks raise `INVALID_CALLBACK` and invalid registries raise `INVALID_REGISTRY`.
 

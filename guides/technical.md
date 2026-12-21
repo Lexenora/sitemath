@@ -1,5 +1,104 @@
 # Referência técnica
 
+Para montar uma calculadora, comece pelo [guia de uso](usage.md). Para receber notificações ou conectar uma biblioteca, use o JavaScript da página. Os nomes que começam com `SiteMath.` pertencem ao anfitrião. O bloco de formulário só conhece a linguagem descrita no [README](../README.md), os próprios campos e as extensões explicitamente importadas.
+
+## Como escolher a API
+
+Todos os argumentos na coluna central são obrigatórios. A última coluna indica o que se pode omitir. Um programa é o texto entre as tags de um único bloco, sem HTML. Um documento é o objeto `document` do navegador.
+
+| Chamada e retorno | Entradas obrigatórias | Opcionais e efeito |
+| --- | --- | --- |
+| `SiteMath.parse` → árvore com campos e eventos | Programa | Registro como segundo argumento, padrão `null`. Analisa a sintaxe sem criar o formulário. Lança erro se a análise falhar. |
+| `SiteMath.inspectImports` → lista de vínculos | Programa | Registro, padrão `null`. Inspeciona só o início, sem validar o corpo nem carregar bibliotecas. |
+| `SiteMath.detectHtml` ou `SiteMath.detectMarkdown` → relatório | Texto HTML ou Markdown completo | Registro, padrão `null`. Informa blocos encontrados e válidos, inclusive resultados individuais. |
+| `SiteMath.createNodeAdapter()` → adaptador | Nenhuma | Expõe `languageId`, os dois detectores e `inspectImports` para o gerador de páginas. |
+| `SiteMath.configure` → configuração | Nenhuma | Opções e fontes, ambas vazias por padrão. Valida antes de montar. |
+| `SiteMath.mount` → uma entrada por bloco | Documento | Opções como segundo argumento. Sem blocos retorna lista vazia. Cada chamada percorre o documento inteiro. |
+| `SiteMath.diagnostic` → diagnóstico | Erro capturado | Sem segundo argumento. Retorna código, mensagem, linha e coluna. Uma posição desconhecida vale 0. O fim exclusivo só aparece quando disponível. |
+| `SiteMath.createRegistry` → registro | Lista de aprovações, inclusive `[]` para começar sem bibliotecas | Sem segundo argumento. Só as capacidades declaradas ficam disponíveis. |
+| `SiteMath.createEventStream` → fluxo de escalares | Função de assinatura | Capacidade inteira de 1 a 1000000, padrão 1. Uma fila cheia gera `EVENT_OVERFLOW`. |
+
+As constantes `LANGUAGE_ID`, `SCRIPT_TYPE` e `MAX_ITERATIONS` valem, respectivamente, `jcem.pro/sitemath`, `text/x-sitemath` e `1000000`. O campo `code` de um erro permite tratar uma falha sem comparar mensagens traduzidas.
+
+Para relatar um erro no JavaScript de integração, `new SiteMath.SiteMathError(code, message, token)` recebe dois textos obrigatórios e uma posição opcional como `{ line: 3, column: 5 }`. Sem posição, as duas coordenadas valem 0. O programa declarativo não cria objetos com `new`.
+
+### Detectar erros durante o build
+
+Salve o exemplo abaixo como `check.cjs` em uma pasta com o pacote instalado e execute `node check.cjs`. O primeiro bloco é válido. O segundo contém um campo visível sem rótulo. A saída esperada é `2 1 MISSING_FIELD_LABEL`. Um site que exige todos os blocos válidos deve comparar `found` e `valid`. Testar somente `valid > 0` serve para decidir se há algo executável.
+
+```js
+const SiteMath = require("@jeancarloem/sitemath");
+const html = [
+  '<script type="text/x-sitemath">field qty: number = { label: "Itens" };</script>',
+  '<script type="text/x-sitemath">field cost: number = {};</script>'
+].join("\n");
+const report = SiteMath.createNodeAdapter().detectHtml(html);
+console.log(report.found, report.valid, report.results[1].error.code);
+```
+
+Cada entrada de `results` tem `valid` e, conforme o caso, `ast` ou `error`. Os detectores não transformam uma cerca Markdown em HTML, não montam formulários nem confirmam que um preço ou uma extensão estarão disponíveis.
+
+## Eventos e ciclo de vida
+
+O bloco abaixo depende de um preço fornecido pela página. Cole apenas o conteúdo da cerca no elemento `script` do tipo `text/x-sitemath`. Use o JavaScript seguinte em lugar da chamada simples de montagem.
+
+```sitemath
+field qty: number = { label: "Itens", value: 2 };
+field total: number = { label: "Total", readonly: true };
+on.init(() => { total = qty * price("A"); });
+on.change([qty], (event) => {
+  total = qty * price("A");
+  notify.info(event.field);
+});
+on.submit((event) => {
+  event.preventDefault();
+  if (qty < 1) { notify.error("Informe ao menos um item"); return; }
+  notify.success(total);
+});
+on.error((error) => { notify.error(error.code); });
+```
+
+```js
+const options = SiteMath.configure({
+  price: id => id === "A" ? 12 : 0,
+  onNotify: ({ level, message }) => console.log(level, message)
+}, { file: { sitemath: { runtime: { defaultMaxIterations: 50 } } } });
+const [order] = SiteMath.mount(document, options);
+if (order && order.form) {
+  const button = document.createElement("button");
+  button.type = "submit";
+  button.textContent = "Confirmar";
+  order.form.append(button);
+}
+```
+
+O total começa em 24. Alterar a quantidade para 3 e sair do campo produz 36 e registra `info qty` no console. Confirmar registra `success 36`. Com 0, a ação termina após o aviso. Remover a opção `price` provoca `PRICE_RESOLVER_MISSING` quando a fórmula roda. O próprio bloco não busca preços na rede.
+
+| Evento | Quando ocorre | Como usar |
+| --- | --- | --- |
+| `on.init(() => { ... });` | Uma vez na montagem bem-sucedida, pela fila do bloco | Inicializar totais sem esperar a primeira edição. |
+| `on.change([qty], (event) => { ... });` | Quando o controle confirma a mudança pelo evento HTML `change` | A lista é obrigatória. Use `[]` para qualquer campo ou identificadores sem aspas para filtrar. `event.field` identifica o campo editado. Uma atribuição no programa não emite outro `change`. |
+| `on.submit((event) => { ... });` | Ao enviar o formulário | Havendo ação de envio, o runtime já impede o envio nativo. `event.preventDefault()` só está disponível no envio. O botão é responsabilidade do anfitrião. |
+| `on.error((error) => { ... });` | Após falha na fila de execução | Consultar `error.code` e `error.message`. Uma falha dentro do próprio tratamento não dispara recursão. `notify.error` sozinho não aciona este evento. |
+
+O parâmetro da seta é opcional. Use os nomes especiais `event` e `error` no corpo. O parser aceita um identificador na seta, mas não cria aliases arbitrários. Escreva o ponto e vírgula após cada declaração. Mudanças de campos são visíveis ao final da ação. A chamada de montagem não espera a fila terminar.
+
+### Inspecionar, repetir e descartar
+
+Em uma montagem válida, `order.ast` descreve o programa, `order.fields` contém os valores e `order.form` é o formulário HTML. Para recalcular após uma edição feita pelo JavaScript, prefira alterar o controle e disparar `change`. A simples escrita em `input.value` não atualiza o modelo.
+
+```js
+const input = order.form.elements.namedItem("qty");
+input.value = "4";
+input.dispatchEvent(new Event("change"));
+```
+
+Após a ação, o total é 48. `order.run("init")` enfileira uma nova inicialização. `order.run("change", { field: "qty" })` filtra os manipuladores sem reler o controle. O primeiro argumento é o nome obrigatório do evento, o segundo é um objeto opcional. Para um envio real, use `order.form.requestSubmit()` para obter o evento do navegador.
+
+Erros de configuração são lançados antes da montagem. Uma falha de análise produz uma entrada com `error` e `dispose`, sem formulário. Para erros de análise ou de vínculo, instale um ouvinte de `sitemath:error` diretamente no script antes de montar. Falhas em ações usam o formulário e a região de alerta. O evento `sitemath:notify` também sai do formulário. Leia `event.detail` no JavaScript. Esses eventos não se propagam até o documento.
+
+## Montagem com dependências
+
 A montagem confere os nomes e permissões obrigatórios antes de iniciar os carregadores. Uma falha obrigatória interrompe a espera mesmo quando outra carga ainda não terminou. O evento que contém uma consulta opcional aguarda a respectiva carga antes de executar suas ações. Uma consulta em `on.submit` não atrasa `on.init`. A verificação é por evento. Condições literais como `if (false)` e `true || ...` dispensam a carga do ramo inalcançável, preservando a verificação de escopo. Para condições dinâmicas, o evento prepara todas as consultas possíveis antes de produzir efeitos.
 
 Ao retirar um bloco, chame `instance.dispose()` no item retornado por `mount`. Isso remove o formulário e os ouvintes, cancela a espera do bloco e ignora eventos enfileirados. A operação é idempotente. O registro pertence ao anfitrião e mantém a carga para os demais blocos até a revogação. Para encerrar também o recurso compartilhado, use `registry.revoke("rates")`.
@@ -48,9 +147,51 @@ O subcaminho npm `@jeancarloem/sitemath/wasm` expõe a fachada ES. Ao usar um em
 
 Passe o resultado como segundo argumento de `SiteMath.mount`. Valores acima do máximo e funções inválidas geram diagnósticos antes da montagem. A contagem inclui voltas vazias e aninhadas. Ações independentes recebem orçamentos próprios.
 
-O pacote incorpora FormulaKit 0.1.0 para operações no domínio finito e DSLens 0.1.1 para seleção de dados. O lock fixa a origem, a versão e a integridade de ambos sob MPL-2.0. O SiteMath interpreta campos, eventos e declarações. O DSLens interpreta a linguagem de seletores, assim como document.querySelector interpreta seletores CSS. A seleção do DSLens percorre dados locais, sem consultar o DOM. O §19 descreve a função `select(dados, caminho)` e os critérios de paridade.
+Nenhum dos quatro parâmetros de `options` é obrigatório. As fontes já devem estar carregadas. A biblioteca não lê arquivos nem variáveis globais. Com `options.maxIterations` igual a 20 e `sources.exported.maxIterations` igual a 50 prevalece 20. Com 0 no primeiro, a configuração falha em vez de tentar 50.
+
+| Opção | Valor inicial | Contrato e consequência |
+| --- | --- | --- |
+| `maxIterations` | 500 na ausência de outras fontes | Inteiro. Texto como `"50"` provoca `INVALID_ITERATION_LIMIT`. O orçamento mede iterações e limita coleções, sem garantir um prazo em milissegundos. |
+| `price` | `null` | Função do anfitrião com um argumento. Retorne o preço diretamente. Uma promessa não é aguardada como preço. |
+| `onNotify` | `null` | Função que recebe um objeto com `level` e `message` textual. Trate a mensagem como texto ao exibi-la. Nenhuma caixa de diálogo é criada. |
+| `registry` | `null` | Registro criado pelo mesmo runtime. Um objeto que apenas imita os métodos provoca `INVALID_REGISTRY`. |
+
+Em `price` e `onNotify`, fornecer algo diferente de função, `null` ou `undefined` causa `INVALID_CALLBACK`. A configuração resultante é congelada no primeiro nível. Guarde o retorno e passe-o a `mount`.
+
+## De onde vêm as funções
+
+Os dois motores incorporam os módulos necessários. O arquivo de dependências fixa origem, versão e integridade sob MPL-2.0. Cada biblioteca mantém seu próprio contrato. Não importe seus pacotes diretamente na linguagem do formulário.
+
+| Expressão do programa | Exemplo e limite | Responsável |
+| --- | --- | --- |
+| `min(a, b, ...)`, `max(a, b, ...)` | `min(4, 9)` dá 4. Use argumentos separados. Sem argumentos os resultados são respectivamente infinito positivo e negativo. | [FormulaKit 0.1.0, math/basic](https://github.com/Lexenora/FormulaKit/blob/v0.1.0/README.md#escopos-e-níveis) para valores finitos, com conversão e tratamento dos extremos pelo SiteMath. |
+| `sum(colecao)` | `sum([2, 3, 4])` dá 9. Uma lista vazia dá 0. Uma lista maior que o orçamento causa `ITERATION_LIMIT`. | [FormulaKit](https://github.com/Lexenora/FormulaKit/blob/v0.1.0/README.md#uso) após a conversão dos itens finitos pelo SiteMath. |
+| `+`, `-`, `*`, `/`, `%` | `"2" + 3` dá `"23"`. `-5 % 2` dá -1. Valide o divisor antes de dividir para evitar valores não finitos. | FormulaKit no domínio compatível. O SiteMath conserva concatenação, resto com sinal, divisão por zero e tratamento de não finitos. |
+| `select(dados, caminho)` | Dois argumentos obrigatórios. `select({a: 7}, ".a")` dá texto. Teste a ausência com `== null` antes de calcular. | [DSLens 0.1.1, seletores estruturais](https://github.com/Lexenora/DSLens/blob/v0.1.1/README.md#seletores-estruturais). Percorre dados locais. A gramática dos formulários é do SiteMath. |
+| `limit(colecao, n)` | `sum(limit([8, 5, 9], 2))` dá 13. Use um inteiro positivo. A quantidade é limitada ao orçamento da ação. | SiteMath. Limita a leitura de um iterável comum. |
+| `notify.info(x)`, `notify.success(x)`, `notify.debug(x)`, `notify.error(x)` | Um valor por notificação. `notify.debug(3)` envia nível `debug` e mensagem `"3"`. | SiteMath. A página decide onde apresentar a mensagem. |
+| `price(chave)` | `price("A")` só funciona se o anfitrião instalar o resolvedor. | Aplicação hospedeira. |
+| `dependency.available(nome, simbolo)` | O primeiro argumento é o nome literal importado. O segundo é opcional. Sem ele, verifica a seleção inteira. | SiteMath. Para uma importação opcional, chame a função somente no ramo em que a guarda confirma disponibilidade. |
 
 ## Extensões com funções escalares
+
+### Ler uma aprovação
+
+O argumento de `createRegistry` é uma lista obrigatória. Cada aprovação permite apenas as operações declaradas. Os nomes `rates` e `fee` nos exemplos são fictícios, fornecidos pela página.
+
+| Propriedade da aprovação | Presença | Efeito |
+| --- | --- | --- |
+| `name` e `version` | Ambas obrigatórias | Nome lógico único e versão numérica em três partes. A implementação precisa devolver a mesma versão. |
+| `functions` | Obrigatória | Mapa não vazio. Cada símbolo recebe uma assinatura ou lista de sobrecargas. Não repita a mesma sequência de tipos de entrada. |
+| `load(signal)` | Obrigatória | Recebe o sinal do registro e retorna `{ version, functions }` diretamente ou por promessa. Um carregador assíncrono não torna todas as funções assíncronas. |
+| `contractSha256` | Opcional | Quando presente, exige 64 dígitos hexadecimais minúsculos e o mesmo valor no resultado de `load`. |
+| `members` | Opcional | Liga o símbolo a `owner`, `member` e `kind`. Escolha `method`, `property`, `staticMethod` ou `staticProperty`. Uma leitura de propriedade não recebe argumentos. |
+| `operators` | Opcional | Exige `token`, `precedence` de 1 a 7 e `associativity` igual a `left` ou `right` para a operação binária. O prazo opcional `workerTimeoutMs` ativa isolamento com limite de 1 a 30000 ms. |
+| `literals` | Opcional | Exige `token`, `phases` em ordem terminando em `transform` e `workerTimeoutMs` de 1 a 30000 ms. A seção de literais detalha as fases e o Worker. |
+
+Em cada assinatura, `args` e `returns` são obrigatórios. Use `[]` quando não houver argumentos. Os tipos escalares são `number`, `string` e `boolean`. Sem opções a chamada é síncrona. Para uma promessa, declare `async: true`. A opção `signal: "last"` acrescenta o sinal de cancelamento ao adaptador assíncrono sem mudar os argumentos do programa. Para receber uma sequência, use `iteration` com `sync`, `async` ou `stream` sem combinar com `async: true`. Nesse caso `returns` identifica cada item.
+
+### Registrar e chamar uma função
 
 O anfitrião define permissões por registro. Crie um registro por documento e conjunto de permissões. A primeira montagem que seleciona uma biblioteca registrada vincula o registro ao documento. Em outra página, inclusive em um iframe, as dependências desse registro são tratadas como ausentes. Uma requerida bloqueia o formulário. Uma opcional permite seguir o caminho independente. Crie outro registro para a outra página. O programa não resolve módulos nem solicita acesso à rede. O carregador abaixo representa uma biblioteca previamente aprovada pelo anfitrião.
 

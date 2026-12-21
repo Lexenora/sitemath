@@ -16,19 +16,26 @@
 <header>
 <a class="brand" href="index-pt-BR.html">Site<span>Math</span></a>
 <nav><a href="index-pt-BR.html" aria-current="page">README</a>
-<a href="rcf-pt-BR.html">RCF</a></nav>
+<a href="rcf-pt-BR.html">RCF</a>
+<a href="usage.html">Guia de uso</a>
+<a href="technical.html">Referência técnica</a></nav>
 <nav aria-label="Idioma"><a lang="pt-BR" hreflang="pt-BR" href="index-pt-BR.html" aria-current="page">Português (Brasil)</a>
 <a lang="en-US" hreflang="en-US" href="index.html">English (US)</a>
 <a lang="es" hreflang="es" href="index-es.html">Español</a></nav>
 </header>
 <main id="conteudo">
-<aside><nav aria-label="README"><a href="#primeiros-passos">Primeiros passos</a>
-<a href="#linguagem-e-api">Linguagem e API</a>
-<a href="#integração-de-build">Integração de build</a>
-<a href="#operação-local">Operação local</a>
-<a href="#matriz-de-desenvolvimento">Matriz de desenvolvimento</a>
-<a href="#baseline-de-navegador">Baseline de navegador</a>
-<a href="#documentação-pública">Documentação pública</a></nav></aside>
+<aside><nav aria-label="README"><a href="#primeiros-passos" class="level-2">Primeiros passos</a>
+<a href="#publicar-só-o-formulário" class="level-3">Publicar só o formulário</a>
+<a href="#quando-o-leitor-deve-ver-o-programa" class="level-3">Quando o leitor deve ver o programa?</a>
+<a href="#linguagem-e-api" class="level-2">Linguagem e API</a>
+<a href="#o-que-dá-para-escrever-no-bloco" class="level-3">O que dá para escrever no bloco?</a>
+<a href="#operações-e-origem" class="level-3">Operações e origem</a>
+<a href="#configurar-a-montagem" class="level-3">Configurar a montagem</a>
+<a href="#integração-de-build" class="level-2">Integração de build</a>
+<a href="#operação-local" class="level-2">Operação local</a>
+<a href="#matriz-de-desenvolvimento" class="level-2">Matriz de desenvolvimento</a>
+<a href="#baseline-de-navegador" class="level-2">Baseline de navegador</a>
+<a href="#documentação-pública" class="level-2">Documentação pública</a></nav></aside>
 <article>
 <p class="eyebrow">jcem.pro/sitemath · README</p>
 <h1>SiteMath</h1>
@@ -119,7 +126,7 @@ SiteMath.mount(document, options);
 <tr>
 <td><code>registry</code></td>
 <td><code>null</code></td>
-<td>Registro criado por <code>SiteMath.createRegistry()</code> para extensões aprovadas. Sem registro, um import obrigatório não consegue carregar a biblioteca.</td>
+<td>Registro criado por <code>SiteMath.createRegistry(approvals)</code> para extensões aprovadas. Sem registro, um import obrigatório não consegue carregar a biblioteca.</td>
 </tr>
 </tbody>
 </table>

@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- SiteMath · JeanCarloEM https://jeancarloem.com · MPL-2.0 https://www.mozilla.org/MPL/2.0/
+     https://github.com/Lexenora/sitemath · RCF §§14,18 · guides/usage.md → npm run docs:sync -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteMath — Guia de uso (pt-BR)</title>
+<link rel="stylesheet" href="styles.css">
+
+</head>
+<body id="inicio">
+<a class="skip-link" href="#conteudo">Ir ao conteúdo</a>
+<header>
+<a class="brand" href="index-pt-BR.html">Site<span>Math</span></a>
+<nav><a href="index-pt-BR.html">README</a>
+<a href="rcf-pt-BR.html">RCF</a>
+<a href="usage.html" aria-current="page">Guia de uso</a>
+<a href="technical.html">Referência técnica</a></nav>
+
+</header>
+<main id="conteudo">
+<aside><nav aria-label="Guia de uso"></nav></aside>
+<article>
+<p class="eyebrow">jcem.pro/sitemath · Guia de uso</p>
+<h1>Uso · cálculo em um formulário</h1>
+<p>Use uma página com o bundle do projeto e um bloco do tipo <code>text/x-sitemath</code>. Monte os formulários após carregar o documento com <code>SiteMath.mount(document)</code>. No editor da demo, basta colar o conteúdo do bloco.</p>
+<pre><code class="language-sitemath">field units: number = { label: &quot;Unidades&quot;, value: 3 };
+field total: number = { label: &quot;Total&quot;, readonly: true };
+on.init(() =&gt; { total = units * 12; notify.info(total); });
+on.change([units], () =&gt; { total = units * 12; notify.info(total); });
+</code></pre>
+<p>O total inicial é 36. Alterar a quantidade para 4 produz 48. O modo de diagnóstico da demo mostra os erros e a posição de origem quando disponível.</p>
+<p>Consulte <a href="technical.html">a referência técnica</a> e o <a href="rcf-pt-BR.html">contrato</a>.</p>
+</article>
+</main>
+<footer><a href="https://github.com/Lexenora/sitemath">GitHub</a><a href="https://jeancarloem.com">JeanCarloEM</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
+</body>
+</html>

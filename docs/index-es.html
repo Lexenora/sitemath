@@ -16,19 +16,26 @@
 <header>
 <a class="brand" href="index-es.html">Site<span>Math</span></a>
 <nav><a href="index-es.html" aria-current="page">README</a>
-<a href="rcf-es.html">RCF</a></nav>
+<a href="rcf-es.html">RCF</a>
+<a href="usage.html"><span lang="pt-BR">Guia de uso (PT-BR)</span></a>
+<a href="technical.html"><span lang="pt-BR">Referência técnica (PT-BR)</span></a></nav>
 <nav aria-label="Idioma"><a lang="pt-BR" hreflang="pt-BR" href="index-pt-BR.html">Português (Brasil)</a>
 <a lang="en-US" hreflang="en-US" href="index.html">English (US)</a>
 <a lang="es" hreflang="es" href="index-es.html" aria-current="page">Español</a></nav>
 </header>
 <main id="conteudo">
-<aside><nav aria-label="README"><a href="#primeros-pasos">Primeros pasos</a>
-<a href="#lenguaje-y-api">Lenguaje y API</a>
-<a href="#integración-en-la-compilación">Integración en la compilación</a>
-<a href="#desarrollo-local">Desarrollo local</a>
-<a href="#matriz-de-desarrollo">Matriz de desarrollo</a>
-<a href="#compatibilidad-del-navegador">Compatibilidad del navegador</a>
-<a href="#documentación-pública">Documentación pública</a></nav></aside>
+<aside><nav aria-label="README"><a href="#primeros-pasos" class="level-2">Primeros pasos</a>
+<a href="#publicar-solo-el-formulario" class="level-3">Publicar solo el formulario</a>
+<a href="#cuándo-debe-ver-el-lector-el-programa" class="level-3">¿Cuándo debe ver el lector el programa?</a>
+<a href="#lenguaje-y-api" class="level-2">Lenguaje y API</a>
+<a href="#qué-se-admite-en-el-bloque" class="level-3">¿Qué se admite en el bloque?</a>
+<a href="#operaciones-y-procedencia" class="level-3">Operaciones y procedencia</a>
+<a href="#configurar-el-montaje" class="level-3">Configurar el montaje</a>
+<a href="#integración-en-la-compilación" class="level-2">Integración en la compilación</a>
+<a href="#desarrollo-local" class="level-2">Desarrollo local</a>
+<a href="#matriz-de-desarrollo" class="level-2">Matriz de desarrollo</a>
+<a href="#compatibilidad-del-navegador" class="level-2">Compatibilidad del navegador</a>
+<a href="#documentación-pública" class="level-2">Documentación pública</a></nav></aside>
 <article>
 <p class="eyebrow">jcem.pro/sitemath · README</p>
 <h1>SiteMath</h1>
@@ -119,7 +126,7 @@ SiteMath.mount(document, options);
 <tr>
 <td><code>registry</code></td>
 <td><code>null</code></td>
-<td>Registro creado por <code>SiteMath.createRegistry()</code> para extensiones aprobadas. Sin registro, una importación obligatoria no consigue cargar la biblioteca.</td>
+<td>Registro creado por <code>SiteMath.createRegistry(approvals)</code> para extensiones aprobadas. Sin registro, una importación obligatoria no consigue cargar la biblioteca.</td>
 </tr>
 </tbody>
 </table>

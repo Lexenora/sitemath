@@ -1,0 +1,743 @@
+<!doctype html>
+<!-- SiteMath · JeanCarloEM https://jeancarloem.com · MPL-2.0 https://www.mozilla.org/MPL/2.0/
+     https://github.com/Lexenora/sitemath · RCF §§14,18 · guides/technical.md → npm run docs:sync -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteMath — Referência técnica (pt-BR)</title>
+<link rel="stylesheet" href="styles.css">
+
+</head>
+<body id="inicio">
+<a class="skip-link" href="#conteudo">Ir ao conteúdo</a>
+<header>
+<a class="brand" href="index-pt-BR.html">Site<span>Math</span></a>
+<nav><a href="index-pt-BR.html">README</a>
+<a href="rcf-pt-BR.html">RCF</a>
+<a href="usage.html">Guia de uso</a>
+<a href="technical.html" aria-current="page">Referência técnica</a></nav>
+
+</header>
+<main id="conteudo">
+<aside><nav aria-label="Referência técnica"><a href="#como-escolher-a-api" class="level-2">Como escolher a API</a>
+<a href="#detectar-erros-durante-o-build" class="level-3">Detectar erros durante o build</a>
+<a href="#eventos-e-ciclo-de-vida" class="level-2">Eventos e ciclo de vida</a>
+<a href="#inspecionar-repetir-e-descartar" class="level-3">Inspecionar, repetir e descartar</a>
+<a href="#montagem-com-dependências" class="level-2">Montagem com dependências</a>
+<a href="#seleção-de-dados-locais" class="level-2">Seleção de dados locais</a>
+<a href="#motores-de-navegador" class="level-2">Motores de navegador</a>
+<a href="#configuração" class="level-2">Configuração</a>
+<a href="#de-onde-vêm-as-funções" class="level-2">De onde vêm as funções</a>
+<a href="#extensões-com-funções-escalares" class="level-2">Extensões com funções escalares</a>
+<a href="#ler-uma-aprovação" class="level-3">Ler uma aprovação</a>
+<a href="#registrar-e-chamar-uma-função" class="level-3">Registrar e chamar uma função</a>
+<a href="#cancelamento-por-chamada" class="level-3">Cancelamento por chamada</a>
+<a href="#inspeção-antes-da-execução" class="level-3">Inspeção antes da execução</a>
+<a href="#operadores-infixos" class="level-3">Operadores infixos</a>
+<a href="#hook-de-execução-em-worker" class="level-3">Hook de execução em Worker</a>
+<a href="#literais-de-extensão" class="level-3">Literais de extensão</a>
+<a href="#iteração-controlada-pelo-formulário" class="level-3">Iteração controlada pelo formulário</a>
+<a href="#fluxos-de-leitura" class="level-3">Fluxos de leitura</a>
+<a href="#eventos-e-callbacks" class="level-3">Eventos e callbacks</a>
+<a href="#métodos-e-propriedades-do-anfitrião" class="level-3">Métodos e propriedades do anfitrião</a>
+<a href="#membros-estáticos-de-classes" class="level-3">Membros estáticos de classes</a>
+<a href="#associação-em-json-no-build" class="level-3">Associação em JSON no build</a>
+<a href="#fontes-de-eventos-declaradas-em-typescript" class="level-3">Fontes de eventos declaradas em TypeScript</a>
+<a href="#vínculo-exato-do-adaptador" class="level-3">Vínculo exato do adaptador</a>
+<a href="#requisitos-e-política-do-anfitrião" class="level-3">Requisitos e política do anfitrião</a>
+<a href="#entradas-opcionais-e-anuláveis" class="level-3">Entradas opcionais e anuláveis</a>
+<a href="#extração-das-assinaturas" class="level-3">Extração das assinaturas</a>
+<a href="#conformidade-de-bibliotecas-externas" class="level-2">Conformidade de bibliotecas externas</a></nav></aside>
+<article>
+<p class="eyebrow">jcem.pro/sitemath · Referência técnica</p>
+<h1>Referência técnica</h1>
+<p>Para montar uma calculadora, comece pelo <a href="usage.html">guia de uso</a>. Para receber notificações ou conectar uma biblioteca, use o JavaScript da página. Os nomes que começam com <code>SiteMath.</code> pertencem ao anfitrião. O bloco de formulário só conhece a linguagem descrita no <a href="index-pt-BR.html">README</a>, os próprios campos e as extensões explicitamente importadas.</p>
+<h2 id="como-escolher-a-api">Como escolher a API</h2>
+<p>Todos os argumentos na coluna central são obrigatórios. A última coluna indica o que se pode omitir. Um programa é o texto entre as tags de um único bloco, sem HTML. Um documento é o objeto <code>document</code> do navegador.</p>
+<table>
+<thead>
+<tr>
+<th>Chamada e retorno</th>
+<th>Entradas obrigatórias</th>
+<th>Opcionais e efeito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SiteMath.parse</code> → árvore com campos e eventos</td>
+<td>Programa</td>
+<td>Registro como segundo argumento, padrão <code>null</code>. Analisa a sintaxe sem criar o formulário. Lança erro se a análise falhar.</td>
+</tr>
+<tr>
+<td><code>SiteMath.inspectImports</code> → lista de vínculos</td>
+<td>Programa</td>
+<td>Registro, padrão <code>null</code>. Inspeciona só o início, sem validar o corpo nem carregar bibliotecas.</td>
+</tr>
+<tr>
+<td><code>SiteMath.detectHtml</code> ou <code>SiteMath.detectMarkdown</code> → relatório</td>
+<td>Texto HTML ou Markdown completo</td>
+<td>Registro, padrão <code>null</code>. Informa blocos encontrados e válidos, inclusive resultados individuais.</td>
+</tr>
+<tr>
+<td><code>SiteMath.createNodeAdapter()</code> → adaptador</td>
+<td>Nenhuma</td>
+<td>Expõe <code>languageId</code>, os dois detectores e <code>inspectImports</code> para o gerador de páginas.</td>
+</tr>
+<tr>
+<td><code>SiteMath.configure</code> → configuração</td>
+<td>Nenhuma</td>
+<td>Opções e fontes, ambas vazias por padrão. Valida antes de montar.</td>
+</tr>
+<tr>
+<td><code>SiteMath.mount</code> → uma entrada por bloco</td>
+<td>Documento</td>
+<td>Opções como segundo argumento. Sem blocos retorna lista vazia. Cada chamada percorre o documento inteiro.</td>
+</tr>
+<tr>
+<td><code>SiteMath.diagnostic</code> → diagnóstico</td>
+<td>Erro capturado</td>
+<td>Sem segundo argumento. Retorna código, mensagem, linha e coluna. Uma posição desconhecida vale 0. O fim exclusivo só aparece quando disponível.</td>
+</tr>
+<tr>
+<td><code>SiteMath.createRegistry</code> → registro</td>
+<td>Lista de aprovações, inclusive <code>[]</code> para começar sem bibliotecas</td>
+<td>Sem segundo argumento. Só as capacidades declaradas ficam disponíveis.</td>
+</tr>
+<tr>
+<td><code>SiteMath.createEventStream</code> → fluxo de escalares</td>
+<td>Função de assinatura</td>
+<td>Capacidade inteira de 1 a 1000000, padrão 1. Uma fila cheia gera <code>EVENT_OVERFLOW</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>As constantes <code>LANGUAGE_ID</code>, <code>SCRIPT_TYPE</code> e <code>MAX_ITERATIONS</code> valem, respectivamente, <code>jcem.pro/sitemath</code>, <code>text/x-sitemath</code> e <code>1000000</code>. O campo <code>code</code> de um erro permite tratar uma falha sem comparar mensagens traduzidas.</p>
+<p>Para relatar um erro no JavaScript de integração, <code>new SiteMath.SiteMathError(code, message, token)</code> recebe dois textos obrigatórios e uma posição opcional como <code>{ line: 3, column: 5 }</code>. Sem posição, as duas coordenadas valem 0. O programa declarativo não cria objetos com <code>new</code>.</p>
+<h3 id="detectar-erros-durante-o-build">Detectar erros durante o build</h3>
+<p>Salve o exemplo abaixo como <code>check.cjs</code> em uma pasta com o pacote instalado e execute <code>node check.cjs</code>. O primeiro bloco é válido. O segundo contém um campo visível sem rótulo. A saída esperada é <code>2 1 MISSING_FIELD_LABEL</code>. Um site que exige todos os blocos válidos deve comparar <code>found</code> e <code>valid</code>. Testar somente <code>valid &gt; 0</code> serve para decidir se há algo executável.</p>
+<pre><code class="language-js">const SiteMath = require(&quot;@jeancarloem/sitemath&quot;);
+const html = [
+  '&lt;script type=&quot;text/x-sitemath&quot;&gt;field qty: number = { label: &quot;Itens&quot; };&lt;/script&gt;',
+  '&lt;script type=&quot;text/x-sitemath&quot;&gt;field cost: number = {};&lt;/script&gt;'
+].join(&quot;\n&quot;);
+const report = SiteMath.createNodeAdapter().detectHtml(html);
+console.log(report.found, report.valid, report.results[1].error.code);
+</code></pre>
+<p>Cada entrada de <code>results</code> tem <code>valid</code> e, conforme o caso, <code>ast</code> ou <code>error</code>. Os detectores não transformam uma cerca Markdown em HTML, não montam formulários nem confirmam que um preço ou uma extensão estarão disponíveis.</p>
+<h2 id="eventos-e-ciclo-de-vida">Eventos e ciclo de vida</h2>
+<p>O bloco abaixo depende de um preço fornecido pela página. Cole apenas o conteúdo da cerca no elemento <code>script</code> do tipo <code>text/x-sitemath</code>. Use o JavaScript seguinte em lugar da chamada simples de montagem.</p>
+<pre><code class="language-sitemath">field qty: number = { label: &quot;Itens&quot;, value: 2 };
+field total: number = { label: &quot;Total&quot;, readonly: true };
+on.init(() =&gt; { total = qty * price(&quot;A&quot;); });
+on.change([qty], (event) =&gt; {
+  total = qty * price(&quot;A&quot;);
+  notify.info(event.field);
+});
+on.submit((event) =&gt; {
+  event.preventDefault();
+  if (qty &lt; 1) { notify.error(&quot;Informe ao menos um item&quot;); return; }
+  notify.success(total);
+});
+on.error((error) =&gt; { notify.error(error.code); });
+</code></pre>
+<pre><code class="language-js">const options = SiteMath.configure({
+  price: id =&gt; id === &quot;A&quot; ? 12 : 0,
+  onNotify: ({ level, message }) =&gt; console.log(level, message)
+}, { file: { sitemath: { runtime: { defaultMaxIterations: 50 } } } });
+const [order] = SiteMath.mount(document, options);
+if (order &amp;&amp; order.form) {
+  const button = document.createElement(&quot;button&quot;);
+  button.type = &quot;submit&quot;;
+  button.textContent = &quot;Confirmar&quot;;
+  order.form.append(button);
+}
+</code></pre>
+<p>O total começa em 24. Alterar a quantidade para 3 e sair do campo produz 36 e registra <code>info qty</code> no console. Confirmar registra <code>success 36</code>. Com 0, a ação termina após o aviso. Remover a opção <code>price</code> provoca <code>PRICE_RESOLVER_MISSING</code> quando a fórmula roda. O próprio bloco não busca preços na rede.</p>
+<table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Quando ocorre</th>
+<th>Como usar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on.init(() =&gt; { ... });</code></td>
+<td>Uma vez na montagem bem-sucedida, pela fila do bloco</td>
+<td>Inicializar totais sem esperar a primeira edição.</td>
+</tr>
+<tr>
+<td><code>on.change([qty], (event) =&gt; { ... });</code></td>
+<td>Quando o controle confirma a mudança pelo evento HTML <code>change</code></td>
+<td>A lista é obrigatória. Use <code>[]</code> para qualquer campo ou identificadores sem aspas para filtrar. <code>event.field</code> identifica o campo editado. Uma atribuição no programa não emite outro <code>change</code>.</td>
+</tr>
+<tr>
+<td><code>on.submit((event) =&gt; { ... });</code></td>
+<td>Ao enviar o formulário</td>
+<td>Havendo ação de envio, o runtime já impede o envio nativo. <code>event.preventDefault()</code> só está disponível no envio. O botão é responsabilidade do anfitrião.</td>
+</tr>
+<tr>
+<td><code>on.error((error) =&gt; { ... });</code></td>
+<td>Após falha na fila de execução</td>
+<td>Consultar <code>error.code</code> e <code>error.message</code>. Uma falha dentro do próprio tratamento não dispara recursão. <code>notify.error</code> sozinho não aciona este evento.</td>
+</tr>
+</tbody>
+</table>
+<p>O parâmetro da seta é opcional. Use os nomes especiais <code>event</code> e <code>error</code> no corpo. O parser aceita um identificador na seta, mas não cria aliases arbitrários. Escreva o ponto e vírgula após cada declaração. Mudanças de campos são visíveis ao final da ação. A chamada de montagem não espera a fila terminar.</p>
+<h3 id="inspecionar-repetir-e-descartar">Inspecionar, repetir e descartar</h3>
+<p>Em uma montagem válida, <code>order.ast</code> descreve o programa, <code>order.fields</code> contém os valores e <code>order.form</code> é o formulário HTML. Para recalcular após uma edição feita pelo JavaScript, prefira alterar o controle e disparar <code>change</code>. A simples escrita em <code>input.value</code> não atualiza o modelo.</p>
+<pre><code class="language-js">const input = order.form.elements.namedItem(&quot;qty&quot;);
+input.value = &quot;4&quot;;
+input.dispatchEvent(new Event(&quot;change&quot;));
+</code></pre>
+<p>Após a ação, o total é 48. <code>order.run(&quot;init&quot;)</code> enfileira uma nova inicialização. <code>order.run(&quot;change&quot;, { field: &quot;qty&quot; })</code> filtra os manipuladores sem reler o controle. O primeiro argumento é o nome obrigatório do evento, o segundo é um objeto opcional. Para um envio real, use <code>order.form.requestSubmit()</code> para obter o evento do navegador.</p>
+<p>Erros de configuração são lançados antes da montagem. Uma falha de análise produz uma entrada com <code>error</code> e <code>dispose</code>, sem formulário. Para erros de análise ou de vínculo, instale um ouvinte de <code>sitemath:error</code> diretamente no script antes de montar. Falhas em ações usam o formulário e a região de alerta. O evento <code>sitemath:notify</code> também sai do formulário. Leia <code>event.detail</code> no JavaScript. Esses eventos não se propagam até o documento.</p>
+<h2 id="montagem-com-dependências">Montagem com dependências</h2>
+<p>A montagem confere os nomes e permissões obrigatórios antes de iniciar os carregadores. Uma falha obrigatória interrompe a espera mesmo quando outra carga ainda não terminou. O evento que contém uma consulta opcional aguarda a respectiva carga antes de executar suas ações. Uma consulta em <code>on.submit</code> não atrasa <code>on.init</code>. A verificação é por evento. Condições literais como <code>if (false)</code> e <code>true || ...</code> dispensam a carga do ramo inalcançável, preservando a verificação de escopo. Para condições dinâmicas, o evento prepara todas as consultas possíveis antes de produzir efeitos.</p>
+<p>Ao retirar um bloco, chame <code>instance.dispose()</code> no item retornado por <code>mount</code>. Isso remove o formulário e os ouvintes, cancela a espera do bloco e ignora eventos enfileirados. A operação é idempotente. O registro pertence ao anfitrião e mantém a carga para os demais blocos até a revogação. Para encerrar também o recurso compartilhado, use <code>registry.revoke(&quot;rates&quot;)</code>.</p>
+<h2 id="seleção-de-dados-locais">Seleção de dados locais</h2>
+<pre><code class="language-sitemath">field total: hidden = {};
+on.init(() =&gt; {
+  total = select({items: [{price: 7}]}, &quot;.items[0].price&quot;) * 2;
+  notify.info(total);
+});
+</code></pre>
+<p>O caminho devolve o texto <code>&quot;7&quot;</code>. A multiplicação converte o valor em número e o resultado é 14. Caminho sem correspondência devolve <code>null</code>. A chamada exige exatamente dois argumentos, um objeto ou array e um caminho textual. Não há consulta remota.</p>
+<h2 id="motores-de-navegador">Motores de navegador</h2>
+<p>O build requer Node 24 e Rust 1.91.1 com o alvo <code>wasm32-unknown-unknown</code>. Em uma instalação com rustup, execute <code>rustup target add wasm32-unknown-unknown</code> para a toolchain selecionada. Rode <code>npm run check:all</code>. O manifesto registra o compilador e o SHA-256 do módulo. A saída padrão <code>sitemath.js</code> expõe <code>SiteMath</code> e dispensa WebAssembly.</p>
+<p>No Playground, use <strong>Run</strong> ou Ctrl/⌘ + Enter para enviar o texto atual. A edição seguinte fica no editor até outra execução. Escolher um exemplo envia o programa escolhido. Em uma carga pendente, prevalece o último comando enviado. Ative <strong>Diagnostics</strong> para ver detalhes da saída ou da falha. <strong>Cancel</strong> remove o ambiente isolado com o formulário. Uma nova execução após cancelamento cria outro ambiente.</p>
+<p>Na mesma sessão, a demo preserva a biblioteca carregada e descarta o formulário, o script e a porta de resposta antes de montar outro programa. Cada execução usa um canal de resposta próprio. O iframe tem origem opaca e não aceita código por mensagens globais. Se o ambiente não carregar em 20 segundos ou não responder em 5 segundos após o envio, ele é removido. Esses prazos da interface não substituem os orçamentos da linguagem.</p>
+<p>O painel Verification do site publicado mostra os testes documentais, do produto e de navegador da revisão servida. O link abre as etapas e a saída da execução correspondente no GitHub Actions. O build interrompe a publicação se a revisão ou a execução divergir, se faltar uma etapa ou se os totais forem inconsistentes. Uma falha posterior da CI permanece visível no histórico de execuções e não altera a página já publicada.</p>
+<p>Para executar a suíte na máquina local, rode <code>npm run site:preview</code> e escolha <strong>Run full suite</strong>. O servidor local permite uma execução de <code>npm run check:all</code> por vez. O painel acompanha os marcos e o código de saída. O terminal conserva o log completo. Uma resposta interrompida indica perda de conexão e não comprova aprovação.</p>
+<p>Para executar a edição Rust, sirva <code>sitemath.wasm.mjs</code> e <code>sitemath.wasm</code> no mesmo diretório em HTTPS ou localhost. Use o módulo no navegador.</p>
+<pre><code class="language-js">import * as SiteMath from &quot;./sitemath.wasm.mjs&quot;;
+SiteMath.mount(document);
+</code></pre>
+<p>O subcaminho npm <code>@jeancarloem/sitemath/wasm</code> expõe a fachada ES. Ao usar um empacotador, preserve o módulo adjacente. A importação verifica o hash e a versão da interface antes da montagem. Falhas rejeitam a importação com código <code>WASM_LOAD</code>. O parser converte o programa em instruções compartilhadas. Rust controla o fluxo, os saltos, o retorno e o orçamento. A fachada executa as expressões, delega os seletores e cálculos e atualiza o DOM.</p>
+<h2 id="configuração">Configuração</h2>
+<p><code>SiteMath.configure(options, sources)</code> devolve uma configuração imutável. O orçamento de uma ação aceita inteiros de 1 a 1.000.000 e segue esta ordem.</p>
+<ol>
+<li><code>options.maxIterations</code></li>
+<li><code>sources.exported.maxIterations</code></li>
+<li><code>sources.file.sitemath.runtime.defaultMaxIterations</code>, lido pelo DSLens em dados já fornecidos</li>
+<li>Padrão de 500</li>
+</ol>
+<p>Passe o resultado como segundo argumento de <code>SiteMath.mount</code>. Valores acima do máximo e funções inválidas geram diagnósticos antes da montagem. A contagem inclui voltas vazias e aninhadas. Ações independentes recebem orçamentos próprios.</p>
+<p>Nenhum dos quatro parâmetros de <code>options</code> é obrigatório. As fontes já devem estar carregadas. A biblioteca não lê arquivos nem variáveis globais. Com <code>options.maxIterations</code> igual a 20 e <code>sources.exported.maxIterations</code> igual a 50 prevalece 20. Com 0 no primeiro, a configuração falha em vez de tentar 50.</p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Valor inicial</th>
+<th>Contrato e consequência</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>maxIterations</code></td>
+<td>500 na ausência de outras fontes</td>
+<td>Inteiro. Texto como <code>&quot;50&quot;</code> provoca <code>INVALID_ITERATION_LIMIT</code>. O orçamento mede iterações e limita coleções, sem garantir um prazo em milissegundos.</td>
+</tr>
+<tr>
+<td><code>price</code></td>
+<td><code>null</code></td>
+<td>Função do anfitrião com um argumento. Retorne o preço diretamente. Uma promessa não é aguardada como preço.</td>
+</tr>
+<tr>
+<td><code>onNotify</code></td>
+<td><code>null</code></td>
+<td>Função que recebe um objeto com <code>level</code> e <code>message</code> textual. Trate a mensagem como texto ao exibi-la. Nenhuma caixa de diálogo é criada.</td>
+</tr>
+<tr>
+<td><code>registry</code></td>
+<td><code>null</code></td>
+<td>Registro criado pelo mesmo runtime. Um objeto que apenas imita os métodos provoca <code>INVALID_REGISTRY</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Em <code>price</code> e <code>onNotify</code>, fornecer algo diferente de função, <code>null</code> ou <code>undefined</code> causa <code>INVALID_CALLBACK</code>. A configuração resultante é congelada no primeiro nível. Guarde o retorno e passe-o a <code>mount</code>.</p>
+<h2 id="de-onde-vêm-as-funções">De onde vêm as funções</h2>
+<p>Os dois motores incorporam os módulos necessários. O arquivo de dependências fixa origem, versão e integridade sob MPL-2.0. Cada biblioteca mantém seu próprio contrato. Não importe seus pacotes diretamente na linguagem do formulário.</p>
+<table>
+<thead>
+<tr>
+<th>Expressão do programa</th>
+<th>Exemplo e limite</th>
+<th>Responsável</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>min(a, b, ...)</code>, <code>max(a, b, ...)</code></td>
+<td><code>min(4, 9)</code> dá 4. Use argumentos separados. Sem argumentos os resultados são respectivamente infinito positivo e negativo.</td>
+<td><a href="https://github.com/Lexenora/FormulaKit/blob/v0.1.0/README.md#escopos-e-n%C3%ADveis">FormulaKit 0.1.0, math/basic</a> para valores finitos, com conversão e tratamento dos extremos pelo SiteMath.</td>
+</tr>
+<tr>
+<td><code>sum(colecao)</code></td>
+<td><code>sum([2, 3, 4])</code> dá 9. Uma lista vazia dá 0. Uma lista maior que o orçamento causa <code>ITERATION_LIMIT</code>.</td>
+<td><a href="https://github.com/Lexenora/FormulaKit/blob/v0.1.0/README.md#uso">FormulaKit</a> após a conversão dos itens finitos pelo SiteMath.</td>
+</tr>
+<tr>
+<td><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code></td>
+<td><code>&quot;2&quot; + 3</code> dá <code>&quot;23&quot;</code>. <code>-5 % 2</code> dá -1. Valide o divisor antes de dividir para evitar valores não finitos.</td>
+<td>FormulaKit no domínio compatível. O SiteMath conserva concatenação, resto com sinal, divisão por zero e tratamento de não finitos.</td>
+</tr>
+<tr>
+<td><code>select(dados, caminho)</code></td>
+<td>Dois argumentos obrigatórios. <code>select({a: 7}, &quot;.a&quot;)</code> dá texto. Teste a ausência com <code>== null</code> antes de calcular.</td>
+<td><a href="https://github.com/Lexenora/DSLens/blob/v0.1.1/README.md#seletores-estruturais">DSLens 0.1.1, seletores estruturais</a>. Percorre dados locais. A gramática dos formulários é do SiteMath.</td>
+</tr>
+<tr>
+<td><code>limit(colecao, n)</code></td>
+<td><code>sum(limit([8, 5, 9], 2))</code> dá 13. Use um inteiro positivo. A quantidade é limitada ao orçamento da ação.</td>
+<td>SiteMath. Limita a leitura de um iterável comum.</td>
+</tr>
+<tr>
+<td><code>notify.info(x)</code>, <code>notify.success(x)</code>, <code>notify.debug(x)</code>, <code>notify.error(x)</code></td>
+<td>Um valor por notificação. <code>notify.debug(3)</code> envia nível <code>debug</code> e mensagem <code>&quot;3&quot;</code>.</td>
+<td>SiteMath. A página decide onde apresentar a mensagem.</td>
+</tr>
+<tr>
+<td><code>price(chave)</code></td>
+<td><code>price(&quot;A&quot;)</code> só funciona se o anfitrião instalar o resolvedor.</td>
+<td>Aplicação hospedeira.</td>
+</tr>
+<tr>
+<td><code>dependency.available(nome, simbolo)</code></td>
+<td>O primeiro argumento é o nome literal importado. O segundo é opcional. Sem ele, verifica a seleção inteira.</td>
+<td>SiteMath. Para uma importação opcional, chame a função somente no ramo em que a guarda confirma disponibilidade.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="extensões-com-funções-escalares">Extensões com funções escalares</h2>
+<h3 id="ler-uma-aprovação">Ler uma aprovação</h3>
+<p>O argumento de <code>createRegistry</code> é uma lista obrigatória. Cada aprovação permite apenas as operações declaradas. Os nomes <code>rates</code> e <code>fee</code> nos exemplos são fictícios, fornecidos pela página.</p>
+<table>
+<thead>
+<tr>
+<th>Propriedade da aprovação</th>
+<th>Presença</th>
+<th>Efeito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code> e <code>version</code></td>
+<td>Ambas obrigatórias</td>
+<td>Nome lógico único e versão numérica em três partes. A implementação precisa devolver a mesma versão.</td>
+</tr>
+<tr>
+<td><code>functions</code></td>
+<td>Obrigatória</td>
+<td>Mapa não vazio. Cada símbolo recebe uma assinatura ou lista de sobrecargas. Não repita a mesma sequência de tipos de entrada.</td>
+</tr>
+<tr>
+<td><code>load(signal)</code></td>
+<td>Obrigatória</td>
+<td>Recebe o sinal do registro e retorna <code>{ version, functions }</code> diretamente ou por promessa. Um carregador assíncrono não torna todas as funções assíncronas.</td>
+</tr>
+<tr>
+<td><code>contractSha256</code></td>
+<td>Opcional</td>
+<td>Quando presente, exige 64 dígitos hexadecimais minúsculos e o mesmo valor no resultado de <code>load</code>.</td>
+</tr>
+<tr>
+<td><code>members</code></td>
+<td>Opcional</td>
+<td>Liga o símbolo a <code>owner</code>, <code>member</code> e <code>kind</code>. Escolha <code>method</code>, <code>property</code>, <code>staticMethod</code> ou <code>staticProperty</code>. Uma leitura de propriedade não recebe argumentos.</td>
+</tr>
+<tr>
+<td><code>operators</code></td>
+<td>Opcional</td>
+<td>Exige <code>token</code>, <code>precedence</code> de 1 a 7 e <code>associativity</code> igual a <code>left</code> ou <code>right</code> para a operação binária. O prazo opcional <code>workerTimeoutMs</code> ativa isolamento com limite de 1 a 30000 ms.</td>
+</tr>
+<tr>
+<td><code>literals</code></td>
+<td>Opcional</td>
+<td>Exige <code>token</code>, <code>phases</code> em ordem terminando em <code>transform</code> e <code>workerTimeoutMs</code> de 1 a 30000 ms. A seção de literais detalha as fases e o Worker.</td>
+</tr>
+</tbody>
+</table>
+<p>Em cada assinatura, <code>args</code> e <code>returns</code> são obrigatórios. Use <code>[]</code> quando não houver argumentos. Os tipos escalares são <code>number</code>, <code>string</code> e <code>boolean</code>. Sem opções a chamada é síncrona. Para uma promessa, declare <code>async: true</code>. A opção <code>signal: &quot;last&quot;</code> acrescenta o sinal de cancelamento ao adaptador assíncrono sem mudar os argumentos do programa. Para receber uma sequência, use <code>iteration</code> com <code>sync</code>, <code>async</code> ou <code>stream</code> sem combinar com <code>async: true</code>. Nesse caso <code>returns</code> identifica cada item.</p>
+<h3 id="registrar-e-chamar-uma-função">Registrar e chamar uma função</h3>
+<p>O anfitrião define permissões por registro. Crie um registro por documento e conjunto de permissões. A primeira montagem que seleciona uma biblioteca registrada vincula o registro ao documento. Em outra página, inclusive em um iframe, as dependências desse registro são tratadas como ausentes. Uma requerida bloqueia o formulário. Uma opcional permite seguir o caminho independente. Crie outro registro para a outra página. O programa não resolve módulos nem solicita acesso à rede. O carregador abaixo representa uma biblioteca previamente aprovada pelo anfitrião.</p>
+<pre><code class="language-js">const registry = SiteMath.createRegistry([{
+  name: &quot;rates&quot;,
+  version: &quot;1.0.0&quot;,
+  functions: { fee: { args: [&quot;number&quot;], returns: &quot;number&quot; } },
+  load: async signal =&gt; ({
+    version: &quot;1.0.0&quot;,
+    functions: { fee: amount =&gt; amount * 0.05 }
+  })
+}]);
+SiteMath.mount(document, { registry });
+</code></pre>
+<pre><code class="language-sitemath">import optional { fee as cost } from &quot;rates&quot;;
+on.init(() =&gt; {
+  if (dependency.available(&quot;rates&quot;, &quot;fee&quot;)) {
+    notify.info(cost(100));
+  } else {
+    notify.info(0);
+  }
+});
+</code></pre>
+<p>Use <code>required</code> quando a ausência deve interromper o bloco antes de inserir o formulário. A posição do símbolo acompanha o diagnóstico <code>sitemath:error</code> no script. A guarda de um símbolo opcional usa o nome original. O alias só vale no bloco vinculado. A descoberta ocorre uma vez por registro. <code>registry.status(&quot;rates&quot;)</code> informa o estado. O carregador deve concluir ou rejeitar a promessa e observar o sinal de cancelamento. <code>registry.revoke(&quot;rates&quot;)</code> cancela a vinculação, descarta resultados tardios e impede novas chamadas. Para trocar a versão de uma biblioteca sem descartar as demais, use <code>registry.replace(novaAprovacao)</code> no anfitrião.</p>
+<p>A nova aprovação deve usar o mesmo nome lógico. Uma identidade desconhecida gera <code>UNKNOWN_APPROVAL</code>. Um manifesto inválido falha antes de alterar o registro. A substituição bem-sucedida aborta a carga anterior e as esperas dos formulários antigos. Resultados tardios são ignorados. A entrada nova começa em <code>unverified</code> e só é carregada na primeira utilização. O registro não tenta restaurar a versão anterior se a carga nova falhar.</p>
+<p>Os blocos já montados conservam o vínculo original, agora revogado. Uma nova ação que depende dele como obrigatório gera <code>DEPENDENCY_REVOKED</code>. Se for opcional, a guarda volta a ser falsa. Descarte os formulários afetados e monte os respectivos blocos novamente para usar a nova versão. A troca não concede automaticamente permissões aos scripts antigos.</p>
+<p>O SiteMath segue as condições de curto-circuito. Em <code>if (!dependency.available(&quot;rates&quot;)) { notify.info(0); } else { notify.info(cost(100)); }</code>, o ramo <code>else</code> comprova a disponibilidade. Em <code>if (dependency.available(&quot;rates&quot;) || true)</code>, o resultado pode ser verdadeiro com a biblioteca ausente. Nesse caso, chamar <code>cost</code> no ramo positivo gera <code>OPTIONAL_UNGUARDED</code>. Uma guarda no teste de um laço vale no corpo e no incremento. Ao sair do laço, verifique o vínculo novamente.</p>
+<p>O adaptador permite argumentos e resultados <code>string</code>, <code>boolean</code> e <code>number</code> finito. O carregamento pode ser assíncrono independentemente das funções. Forneça <code>version</code>, <code>functions</code> e cada função como propriedades próprias de dados. O registro rejeita membros herdados e getters, limita símbolos, argumentos e retornos. As funções são código de confiança do anfitrião. Não há isolamento de código hostil dentro de uma função fornecida pelo próprio anfitrião.</p>
+<p>Para uma função que devolve <code>Promise&lt;number&gt;</code>, declare a assinatura <code>{ args: [&quot;number&quot;], returns: &quot;number&quot;, async: true }</code>. O programa escreve a chamada como de costume. A instância espera o resultado antes de continuar a expressão ou passar à próxima ação. Outras instâncias continuam executando. Os dois motores preservam o orçamento de iterações. Um retorno síncrono nessa assinatura ou uma promessa em assinatura síncrona gera <code>INVALID_EXTENSION_RESULT</code>. Uma rejeição produz <code>EXTENSION_FAILED</code>. Descartar a instância ou revogar a aprovação interrompe a espera e impede a aplicação do resultado tardio. O cancelamento da operação externa em si depende do anfitrião.</p>
+<p>O registro lê os dados próprios de cada aprovação, função e assinatura no momento da criação. Use listas densas de argumentos e sobrecargas, sem getters, campos herdados ou posições vazias. Uma declaração inválida gera <code>INVALID_APPROVAL</code> ou <code>INVALID_SIGNATURE</code> antes da carga. Alterar as listas originais depois do registro não muda o contrato aprovado. Forneça objetos de dados confiáveis. Um <code>Proxy</code> pode executar código até em operações de reflexão e fica fora dessa garantia.</p>
+<h3 id="cancelamento-por-chamada">Cancelamento por chamada</h3>
+<p>Uma operação assíncrona pode cooperar com o descarte sem encerrar o carregador compartilhado. Declare o último parâmetro externo como <code>AbortSignal</code> obrigatório. Por exemplo, neste arquivo de tipos o script só fornece o número.</p>
+<pre><code class="language-ts">export declare function quote(n: number, stop: AbortSignal): Promise&lt;number&gt;;
+</code></pre>
+<p>O extrator produz <code>{ args: [&quot;number&quot;], returns: &quot;number&quot;, async: true, signal: &quot;last&quot; }</code>. O anfitrião pode aprovar essa mesma assinatura diretamente. A chamada <code>quote(3)</code> recebe um sinal exclusivo depois do argumento escalar. A implementação deve observar <code>stop.aborted</code>, interromper a operação quando receber <code>abort</code> e liberar seus ouvintes ao concluir. Mantenha o sinal da carga separado. Uma implementação que ignora o sinal pode continuar trabalhando, mas o SiteMath descarta a resposta tardia.</p>
+<p>O descarte do formulário cancela apenas suas chamadas pendentes. Revogar ou substituir uma aprovação cancela as operações pendentes que dependem dela, inclusive nos demais formulários vinculados. Aprovações independentes continuam ativas. Exceção síncrona ou ausência da promessa contratada também aciona o sinal. Depois que o SiteMath processa a resolução ou rejeição da promessa, a chamada sai da espera e o sinal deixa de receber cancelamentos.</p>
+<p>O sinal não aparece nos argumentos da DSL nem distingue sobrecargas. O perfil aceita funções e métodos que retornam promessas escalares. Não se aplica a iteradores, a parâmetros opcionais nem a operadores executados por Worker. A extração respeita tipos locais que usam o mesmo nome. Sem a opção, a implementação continua recebendo só os argumentos declarados na DSL.</p>
+<h3 id="inspeção-antes-da-execução">Inspeção antes da execução</h3>
+<p>Use <code>SiteMath.inspectImports(source, registry)</code> para preparar as dependências de um bloco antes de analisar todo o programa. O adaptador de Node oferece a mesma operação em <code>SiteMath.createNodeAdapter().inspectImports</code>. Sem o registro, a consulta identifica os símbolos mesmo quando a página ainda aguarda os recursos do anfitrião.</p>
+<pre><code class="language-js">const header = 'import optional { fee as cost } from &quot;rates&quot;;';
+const [item] = SiteMath.inspectImports(header + &quot; on.init(&quot;, registry);
+console.log(item.library, item.symbol, item.alias, item.required);
+console.log(item.line, item.column, item.status, item.version);
+</code></pre>
+<p>O exemplo usa o registro da seção anterior. A consulta termina no primeiro trecho fora das importações iniciais. Ela valida os nomes, as fontes lógicas e os conflitos do cabeçalho. Um corpo incompleto pode ser inspecionado. Use <code>parse</code> para validar o programa inteiro antes de aceitá-lo.</p>
+<p>A lista imutável contém uma entrada por símbolo, na ordem declarada. <code>status</code> indica a situação da biblioteca no instante da leitura. Sem registro, o estado é <code>unverified</code>. Uma biblioteca ausente do registro fornecido aparece como <code>absent</code>. Somente símbolos aprovados e não revogados recebem a versão, as assinaturas e, quando existir, o operador. Nos demais casos, <code>version</code> e <code>operator</code> são nulos e <code>signatures</code> fica vazia. A presença de uma assinatura não garante disponibilidade. Consulte a guarda do programa para usar integrações opcionais.</p>
+<p>A leitura não chama <code>load</code>, não concede acesso e não aguarda promessas. Uma nova consulta reflete a mudança de estado ou versão sem alterar a cópia anterior. A implementação e seus objetos internos permanecem privados.</p>
+<h3 id="operadores-infixos">Operadores infixos</h3>
+<p>O anfitrião pode dar uma notação binária a uma função escalar importada. Neste exemplo, <code>@</code> compara duas leituras de um sensor. O programa usa a mesma assinatura, aprovação e guarda de uma chamada a <code>excede(8, 5)</code>.</p>
+<pre><code class="language-js">const registry = SiteMath.createRegistry([{
+  name: &quot;sensor&quot;, version: &quot;1.0.0&quot;,
+  functions: { acima: { args: [&quot;number&quot;, &quot;number&quot;], returns: &quot;boolean&quot; } },
+  operators: { acima: { token: &quot;@&quot;, precedence: 4, associativity: &quot;left&quot; } },
+  load: () =&gt; ({
+    version: &quot;1.0.0&quot;,
+    functions: { acima: (leitura, limite) =&gt; leitura &gt; limite }
+  })
+}]);
+const source = `
+  import optional { acima as excede } from &quot;sensor&quot;;
+  on.init(() =&gt; {
+    if (dependency.available(&quot;sensor&quot;, &quot;acima&quot;)) {
+      notify.info(6 + 2 @ 5);
+    }
+  });
+`;
+const program = SiteMath.parse(source, registry);
+</code></pre>
+<p>Passe o registro como segundo argumento de <code>parse</code>, <code>detectHtml</code> e <code>detectMarkdown</code>, inclusive nos detectores do adaptador Node. Essas operações leem o manifesto sem chamar <code>load</code>. Para executar, use o mesmo registro na configuração de <code>mount</code>. A carga ocorre durante a preparação do evento. A árvore representa a operação por uma chamada ao alias com dois argumentos. O campo <code>origin</code> preserva linha, coluna e token.</p>
+<p>São aceitos <code>@</code>, <code>^</code>, <code>~</code> e <code>#</code>. A precedência cresce de 1 a 7. Os níveis de 1 a 6 correspondem a disjunção, conjunção, igualdade, comparação, soma e multiplicação. O nível 7 fica acima da multiplicação e abaixo dos unários. Em empate, <code>left</code> agrupa primeiro à esquerda e <code>right</code> à direita. Use parênteses para tornar misturas explícitas. O limite é de 64 ocorrências por bloco.</p>
+<p>Todas as sobrecargas devem aceitar dois escalares e devolver um escalar, inclusive por promessa. Uma assinatura iterável, um token nativo ou um descritor inválido produz <code>INVALID_OPERATOR</code> no registro. Duas importações com o mesmo token produzem <code>OPERATOR_CONFLICT</code> antes de executar o bloco, em qualquer ordem. Sem importação vinculada, a pontuação continua inválida. O perfil se limita a expressões infixas. A biblioteca recebe somente os valores dos argumentos.</p>
+<p>A suíte comum verifica 1.456 combinações com operadores nativos e 1.152 com três extensões. Para exercitar todos os níveis e associações nas seis ordens de importação, após <code>npm run build</code> execute <code>node .tmp/tools/tests/infix-matrix.js --exhaustive</code>. A segunda prova compara 395.136 árvores com as cinco formas de agrupar quatro operandos e confirma que nenhuma implementação foi carregada.</p>
+<h3 id="hook-de-execução-em-worker">Hook de execução em Worker</h3>
+<p>Use este perfil quando uma operação infixa assíncrona precisa de um prazo próprio. O anfitrião aprova a implementação e fornece uma fábrica síncrona de Workers dedicados. Só o primeiro uso do símbolo durante a execução cria o Worker. A análise, a consulta do cabeçalho e o registro não iniciam código do operador.</p>
+<pre><code class="language-js">const registry = SiteMath.createRegistry([{
+  name: &quot;sensor&quot;, version: &quot;1.0.0&quot;,
+  functions: { acima: { args: [&quot;number&quot;, &quot;number&quot;], returns: &quot;boolean&quot;, async: true } },
+  operators: {
+    acima: { token: &quot;@&quot;, precedence: 4, associativity: &quot;left&quot;, workerTimeoutMs: 2000 }
+  },
+  load: () =&gt; ({
+    version: &quot;1.0.0&quot;,
+    functions: { acima: { spawn: () =&gt; new Worker(&quot;/workers/sensor.js&quot;) } }
+  })
+}]);
+SiteMath.mount(document, { registry, maxIterations: 100 });
+</code></pre>
+<p>O endereço do exemplo é do anfitrião. O arquivo <code>/workers/sensor.js</code> pode conter o seguinte código.</p>
+<pre><code class="language-js">self.onmessage = event =&gt; {
+  const { phase, token, args } = JSON.parse(event.data);
+  if (phase !== &quot;execution&quot; || token !== &quot;@&quot;) {
+    self.postMessage({ status: &quot;decline&quot; });
+    return;
+  }
+  self.postMessage({ status: &quot;accept&quot;, advance: 1, value: args[0] &gt; args[1] });
+};
+</code></pre>
+<pre><code class="language-sitemath">import required { acima } from &quot;sensor&quot;;
+on.init(() =&gt; {
+  notify.info((6 + 2 @ 5) &amp;&amp; (10 @ 2 * 3));
+});
+</code></pre>
+<p>O núcleo controla o agrupamento e avalia cada argumento uma vez. A primeira comparação devolve verdadeiro e o operador nativo <code>&amp;&amp;</code> permite a segunda. Cada transferência envia somente uma string JSON com a fase, o token e os dois escalares. O Worker não recebe o programa, o formulário, a árvore ou referências internas. A primeira resposta encerra a instância. O avanço de uma operação devolve o controle ao núcleo, que confere o tipo retornado. Uma chamada por nome usa o mesmo contrato. As guardas de importações opcionais continuam obrigatórias.</p>
+<p>O prazo inteiro de 1 a 30000 ms inclui a criação e a resposta. Cada texto pode ter até 4096 unidades UTF-16. Cada ação admite no máximo 64 chamadas e respeita o menor orçamento de <code>maxIterations</code>. Todas as sobrecargas precisam ser assíncronas e binárias. Associações a membros são incompatíveis com este perfil. No build, use <code>Promise&lt;T&gt;</code> no arquivo de tipos e <code>workerTimeoutMs</code> no operador do JSON. Nunca coloque a fábrica ou o endereço no manifesto.</p>
+<p>Uma recusa explícita gera <code>HOOK_DECLINED</code> sem chamar outra implementação. Campos extras, avanço diferente de 1 e respostas sem o protocolo geram <code>HOOK_RESPONSE</code>. O executor distingue falha na criação, reutilização, erro no Worker, prazo, tamanho e orçamento por <code>HOOK_START</code>, <code>HOOK_REUSED</code>, <code>HOOK_FAILED</code>, <code>HOOK_TIMEOUT</code>, <code>HOOK_SIZE</code> e <code>HOOK_LIMIT</code>. Um valor incompatível produz <code>INVALID_EXTENSION_RESULT</code>. O descarte ou a revogação interrompe a espera e encerra o Worker.</p>
+<p>A fábrica pertence ao código confiável da página e precisa retornar imediatamente uma instância nova do mesmo ambiente. O temporizador não pode interromper uma fábrica síncrona bloqueada. A separação em Worker permite interromper a operação após a criação. O anfitrião deve restringir URLs, rede, armazenamento e outras permissões do Worker na origem e na política de segurança de conteúdo. A validação do protocolo não limita os recursos externos que o navegador concede ao código do anfitrião.</p>
+<h3 id="literais-de-extensão">Literais de extensão</h3>
+<p>Uma biblioteca pode interpretar um texto delimitado que a linguagem nativa desconhece. Neste exemplo, o SiteMath lê as aspas, os números e os operadores. A extensão de unidades reconhece quilogramas. O resultado da expressão é 28.</p>
+<pre><code class="language-ts">import required { weight as kg } from &quot;units&quot;;
+on.init(() =&gt; { notify.info(2 * #&quot;12kg&quot; + #&quot;3kg&quot; + 1); });
+</code></pre>
+<p>A declaração <code>export function weight(text: string): Promise&lt;number&gt;;</code> informa o tipo do conteúdo e o resultado final. No JSON de associação, selecione <code>weight</code> em <code>expose</code> e acrescente o campo <code>literals</code> abaixo. É possível também aprovar o mesmo perfil diretamente no registro do anfitrião.</p>
+<pre><code class="language-json">{
+  &quot;literals&quot;: {
+    &quot;weight&quot;: {
+      &quot;token&quot;: &quot;#&quot;,
+      &quot;phases&quot;: [&quot;lexical&quot;, &quot;syntax&quot;, &quot;semantic&quot;, &quot;type&quot;, &quot;transform&quot;],
+      &quot;workerTimeoutMs&quot;: 2000
+    }
+  }
+}
+</code></pre>
+<p>O marcador é um de <code>#</code>, <code>@</code>, <code>^</code> ou <code>~</code> e ocupa uma expressão primária. Segue-se exatamente um texto entre aspas simples ou duplas. Espaços e comentários seguem as regras do SiteMath. O alias vincula o marcador no bloco. Uma chamada direta como <code>kg(fields.raw)</code> é recusada com <code>LITERAL_REQUIRED</code>. Uma importação opcional exige a guarda de disponibilidade normal. Dois símbolos com o mesmo marcador, inclusive um operador e um literal, geram <code>OPERATOR_CONFLICT</code>. O registro recusa membros, sobrecargas, parâmetros de cancelamento e assinaturas incompatíveis nesse perfil.</p>
+<p>O anfitrião oferece <code>functions.weight</code> como objeto com <code>spawn()</code>, seguindo as regras de isolamento, origem e prazo do Worker de execução. Use um Worker novo por fase. Cada mensagem contém somente uma string JSON, por exemplo <code>{&quot;phase&quot;:&quot;lexical&quot;,&quot;token&quot;:&quot;#&quot;,&quot;args&quot;:[&quot;12kg&quot;]}</code>. A extensão recebe o texto já decodificado, sem o restante do programa. A resposta é um objeto com <code>status: &quot;accept&quot;</code>, <code>advance: 1</code> e <code>value</code>, ou somente <code>{ status: &quot;decline&quot; }</code>. O avanço confirma um literal. O núcleo controla o cursor.</p>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Exemplo de responsabilidade</th>
+<th>Valor de sucesso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lexical</code></td>
+<td>Verificar o alfabeto do conteúdo</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>syntax</code></td>
+<td>Reconhecer quantidade seguida da unidade</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>semantic</code></td>
+<td>Conferir se a unidade é permitida</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>Identificar o tipo resultante</td>
+<td>Nome do tipo escalar declarado</td>
+</tr>
+<tr>
+<td><code>transform</code></td>
+<td>Produzir o valor usado na expressão</td>
+<td>Escalar do tipo declarado</td>
+</tr>
+</tbody>
+</table>
+<p>Mantenha a ordem, sem repetir fases. Inclua apenas as fases necessárias para a notação, sempre terminando em <code>transform</code>. As fases são independentes e recebem o mesmo conteúdo. Uma implementação que já valida a entrada durante a conversão pode selecionar só <code>transform</code>. Não devolva código, AST ou objeto. Uma recusa gera <code>HOOK_DECLINED</code>, uma confirmação inválida gera <code>HOOK_RESPONSE</code> e uma transformação com tipo incorreto gera <code>INVALID_EXTENSION_RESULT</code>.</p>
+<p><code>parse</code>, os detectores e <code>inspectImports</code> continuam síncronos e sem carga. A análise estrutural não certifica o conteúdo especializado. A montagem prepara os literais requeridos antes de anexar o formulário. Literais opcionais disponíveis são preparados antes dos efeitos do evento correspondente. O orçamento estático conta até 64 fases por bloco e, na montagem, respeita também <code>maxIterations</code>. Cada texto admite até 4096 unidades UTF-16 e cada fase tem prazo próprio de 1 a 30000 ms. O resultado ou erro fica associado à ocorrência naquela montagem. Uma nova montagem pode tentar novamente. O diagnóstico do hook identifica o marcador por linha e coluna e informa <code>endLine</code> e <code>endColumn</code> logo após as aspas finais.</p>
+<h3 id="iteração-controlada-pelo-formulário">Iteração controlada pelo formulário</h3>
+<p>Para ler números, o anfitrião pode declarar <code>rows: { args: [], returns: &quot;number&quot;, iteration: &quot;async&quot; }</code> e entregar uma função geradora assíncrona. Use <code>iteration: &quot;sync&quot;</code> para uma função que entrega um iterável síncrono. O perfil de iteração não se combina com <code>async: true</code>.</p>
+<pre><code class="language-sitemath">import required { rows } from &quot;table&quot;;
+on.init(() =&gt; {
+  for (const n of rows()) { notify.info(n); }
+});
+</code></pre>
+<p>A função só pode aparecer como fonte direta do laço. O SiteMath pede um item por vez, valida o escalar antes de entregá-lo ao corpo e aplica o orçamento da ação. Quando chega ao limite, uma consulta adicional distingue o fim normal de um item excedente. O iterador fica privado. Na saída antecipada, no descarte e em caso de erro, o motor solicita <code>return()</code> se o protocolo o oferece. O adaptador deve liberar os recursos nesse método e cooperar com o sinal de revogação para interromper operações externas pendentes. A falha original tem prioridade sobre um erro posterior de encerramento.</p>
+<h3 id="fluxos-de-leitura">Fluxos de leitura</h3>
+<p>Para uma API que entrega um <code>ReadableStream&lt;number&gt;</code>, declare <code>rows: { args: [], returns: &quot;number&quot;, iteration: &quot;stream&quot; }</code>. Use o mesmo laço do exemplo anterior. O anfitrião deve fornecer um fluxo novo e desbloqueado a cada chamada. Este exemplo só produz o próximo número quando o formulário pede uma leitura.</p>
+<pre><code class="language-ts">function rows(): ReadableStream&lt;number&gt; {
+  const values = [4, 7, 9].values();
+  return new ReadableStream&lt;number&gt;({
+    pull(controller) {
+      const next = values.next();
+      if (next.done) controller.close();
+      else controller.enqueue(next.value);
+    }
+  }, { highWaterMark: 0 });
+}
+</code></pre>
+<p>O registro usa o leitor padrão do ambiente. Um fluxo bloqueado, um objeto que apenas imita <code>getReader</code> ou a ausência da API nativa gera <code>INVALID_ITERABLE</code>. A aplicação pode escolher o perfil de iterável assíncrono quando fornece essa interface. O SiteMath não faz essa troca por conta própria.</p>
+<p>O fim natural libera o leitor. Saída antecipada, erro de item, excesso do limite, descarte e revogação solicitam o cancelamento e liberam a trava sem aguardar a conclusão externa. Se a fonte mantiver assinaturas ou recursos próprios, implemente <code>cancel()</code> e libere-os também no término natural e na falha da própria fonte. Uma falha de leitura gera <code>EXTENSION_FAILED</code>. Dados já entregues permanecem válidos. O leitor e o controlador não ficam acessíveis ao programa.</p>
+<h3 id="eventos-e-callbacks">Eventos e callbacks</h3>
+<p>O anfitrião pode converter uma fonte de eventos em um fluxo aprovado com <code>SiteMath.createEventStream</code>. No perfil anterior, exponha apenas <code>rows</code> e declare o retorno <code>ReadableStream&lt;number&gt;</code>. O exemplo usa um <code>EventTarget</code> privado do anfitrião. O formulário consome os valores com o mesmo <code>for...of</code>.</p>
+<pre><code class="language-ts">const source = new EventTarget();
+function rows(): ReadableStream&lt;number&gt; {
+  return SiteMath.createEventStream&lt;number&gt;(({ signal, next, close, fail }) =&gt; {
+    source.addEventListener(&quot;sample&quot;, event =&gt; {
+      const value: unknown = (event as CustomEvent).detail;
+      if (typeof value === &quot;number&quot; &amp;&amp; Number.isFinite(value)) next(value);
+      else fail();
+    }, { signal });
+    source.addEventListener(&quot;end&quot;, close, { signal });
+    source.addEventListener(&quot;failure&quot;, fail, { signal });
+  }, 8);
+}
+</code></pre>
+<p>Crie uma inscrição por chamada. O canal congelado entrega os callbacks <code>next</code>, <code>close</code>, <code>fail</code> e o sinal de cancelamento. Para outras APIs, ligue a remoção dos ouvintes ao evento <code>abort</code> desse sinal. O primeiro término desativa os callbacks e dispara o sinal. <code>close()</code> preserva a ordem dos itens na fila. <code>fail()</code>, uma exceção na inscrição ou uma promessa rejeitada antes do encerramento descartam a fila e produzem <code>EVENT_FAILED</code> no leitor. Resolver a promessa de inscrição não encerra a fonte. O produtor precisa sinalizar o fim.</p>
+<p>O segundo argumento limita a fila a um inteiro de 1 a <code>MAX_ITERATIONS</code>, com padrão 1. A capacidade é independente do orçamento do laço. O leitor recebe <code>EVENT_OVERFLOW</code> se a fila encher e chegar outro item. A fonte aceita texto, booleano ou número finito. Valores fora desse conjunto produzem <code>INVALID_EVENT_ITEM</code>. No programa, uma falha de leitura segue a regra do perfil de fluxo. Um escalar que diverge da assinatura gera <code>INVALID_EXTENSION_RESULT</code>. A fonte não recebe o formulário, o escopo ou o programa.</p>
+<h3 id="métodos-e-propriedades-do-anfitrião">Métodos e propriedades do anfitrião</h3>
+<p>Para conectar um objeto, aprove cada membro separadamente. Este exemplo usa um catálogo que já oferece cotação e moeda. No build, passe o texto das declarações a <code>membersFromTypes</code> de <code>scripts/extension-manifest.ts</code>. Grave o resultado como JSON.</p>
+<pre><code class="language-ts">const manifest = membersFromTypes(`
+  export declare const catalog: {
+    quote(amount: number): Promise&lt;number&gt;;
+    readonly currency: string;
+    internal: unknown;
+  };
+`, {
+  price: { owner: &quot;catalog&quot;, member: &quot;quote&quot;, kind: &quot;method&quot; },
+  unit: { owner: &quot;catalog&quot;, member: &quot;currency&quot;, kind: &quot;property&quot; }
+});
+</code></pre>
+<p>No navegador, o anfitrião fornece o manifesto e o objeto de confiança com os dois membros próprios. O método mantém seu receptor. A propriedade deve ser um dado escalar, mesmo quando o objeto muda. O registro confere seu tipo na descoberta e a cada leitura. Uma propriedade declarada com <code>get</code> ou um método herdado falha na descoberta. Ao substituir o catálogo ou a versão, troque a aprovação e monte novamente os blocos afetados.</p>
+<pre><code class="language-ts">const registry = SiteMath.createRegistry([{
+  name: &quot;rates&quot;, version: &quot;1.0.0&quot;, ...manifest,
+  load: () =&gt; ({ version: &quot;1.0.0&quot;, functions: { catalog } })
+}]);
+SiteMath.mount(document, { registry });
+</code></pre>
+<p>O programa importa os nomes públicos. A leitura de <code>unit()</code> não aceita argumentos. O programa não recebe <code>catalog</code>, seus campos internos nem uma operação de escrita.</p>
+<pre><code class="language-sitemath">import required { price as quotePrice, unit } from &quot;rates&quot;;
+on.init(() =&gt; {
+  notify.info(quotePrice(10));
+  notify.info(unit());
+});
+</code></pre>
+<p>A associação limita o que o programa pode pedir. Cabe ao anfitrião verificar o comportamento do código que aprova, inclusive permissões e efeitos do método. O extrator desse perfil aceita objetos declarados em constantes exportadas com tipo literal ou alias local, métodos com assinaturas escalares e propriedades obrigatórias <code>readonly</code>.</p>
+<h3 id="membros-estáticos-de-classes">Membros estáticos de classes</h3>
+<p>Passe a própria classe aprovada em <code>functions</code> no resultado de <code>load</code>. A seleção de métodos e propriedades estáticos usa categorias distintas das que selecionam membros de objetos. O exemplo começa com o contrato da classe do anfitrião.</p>
+<pre><code class="language-ts">const manifest = membersFromTypes(`
+  export declare class Rates {
+    static quote(amount: number): number;
+    static readonly currency: string;
+  }
+`, {
+  price: { owner: &quot;Rates&quot;, member: &quot;quote&quot;, kind: &quot;staticMethod&quot; },
+  unit: { owner: &quot;Rates&quot;, member: &quot;currency&quot;, kind: &quot;staticProperty&quot; }
+});
+</code></pre>
+<p>No exemplo anterior, substitua <code>functions: { catalog }</code> por <code>functions: { Rates }</code> e use este manifesto. As chamadas <code>quotePrice(10)</code> e <code>unit()</code> continuam iguais. O método recebe a classe como <code>this</code>. O extrator seleciona somente declarações públicas estáticas, incluindo sobrecargas. Uma propriedade precisa ser obrigatória e declarada <code>readonly</code>. O registro exige um membro de dados próprio, sem percorrer a herança ou ativar um acessor.</p>
+<p>A aprovação não permite construir instâncias, usar o protótipo ou consultar metadados da função, como <code>name</code> e <code>length</code>. O anfitrião deve conferir a identidade da classe que oferece. Funções JavaScript que possuem os mesmos membros próprios podem satisfazer a verificação estrutural. Use um adaptador de objeto separado para operações de instância.</p>
+<h3 id="associação-em-json-no-build">Associação em JSON no build</h3>
+<p>O anfitrião escolhe quais exportações de um arquivo <code>.d.ts</code> serão públicas. O JSON identifica o arquivo pelo SHA-256 do texto UTF-8 exato, com as quebras de linha originais. Esse identificador detecta divergência. O anfitrião deve conferir a procedência das declarações e aprovar os símbolos antes de associar a implementação.</p>
+<p>Depois de <code>npm run compile:tools</code>, execute este exemplo em Node na raiz do repositório.</p>
+<pre><code class="language-js">const { createHash } = require(&quot;node:crypto&quot;);
+const { manifestFromJson } = require(&quot;./.tmp/tools/scripts/association.js&quot;);
+const types = &quot;export declare function above(x: number, y: number): boolean;&quot;;
+const json = JSON.stringify({
+  format: &quot;sitemath/association/v1&quot;, name: &quot;sensor&quot;, version: &quot;1.0.0&quot;,
+  typesSha256: createHash(&quot;sha256&quot;).update(types, &quot;utf8&quot;).digest(&quot;hex&quot;),
+  expose: [&quot;above&quot;],
+  operators: { above: { token: &quot;@&quot;, precedence: 4, associativity: &quot;left&quot; } }
+});
+const manifest = manifestFromJson(types, json);
+console.log(JSON.stringify(manifest));
+</code></pre>
+<p>O arquivo <code>schemas/association-v1.schema.json</code> descreve o formato. Combine <code>expose</code> para funções, <code>members</code> para membros aprovados e <code>events</code> para inscrições de eventos. Informe ao menos uma seleção e use nomes públicos distintos. Use os mesmos vínculos descritos nas seções anteriores. A chave pública de cada membro deve ser distinta das funções selecionadas. Só use <code>operators</code> com símbolos exportados pela seleção e assinaturas escalares binárias.</p>
+<p>O build valida o schema com Ajv em modo estrito, recusa chaves repetidas mesmo com escapes, verifica a referência e extrai as assinaturas com Babel. Não há resolução de pacotes, arquivos de tipos externos ou URLs pelo manifesto. Redefinições de tipos, concessões de permissão e carregadores fornecidos pela associação são rejeitados. A saída contém dados serializáveis sem código executável. Depois da revisão pelo anfitrião, forneça o carregador separadamente em <code>SiteMath.createRegistry([{ ...manifest, load }])</code>. Os motores continuam conferindo versão, presença e tipos da implementação real. O validador e o extrator ficam no build.</p>
+<h3 id="fontes-de-eventos-declaradas-em-typescript">Fontes de eventos declaradas em TypeScript</h3>
+<p>Use <code>&quot;events&quot;: [&quot;rows&quot;]</code> no JSON quando a biblioteca já declarar uma inscrição como a seguinte. O build extrai o tipo do item de <code>next</code>. O nome de cada parâmetro é livre e a ordem define sua função.</p>
+<pre><code class="language-ts">type Done = () =&gt; void;
+export declare function rows(
+  next: (item: number) =&gt; void,
+  close: Done,
+  fail: Done,
+  signal: AbortSignal
+): Promise&lt;void&gt;;
+</code></pre>
+<p>A inscrição também pode retornar <code>void</code>. A conclusão da promessa apenas confirma a instalação. A fonte chama <code>close()</code> para terminar ou <code>fail()</code> para comunicar uma falha. Se houver rejeição durante a instalação, o adaptador interrompe o fluxo. A fonte deve remover os ouvintes quando o sinal for abortado.</p>
+<p>No anfitrião, faça a adaptação de uma fonte confiável já selecionada. Cada chamada de <code>rows()</code> no programa cria um fluxo independente. O exemplo usa uma fila de dois itens.</p>
+<pre><code class="language-ts">const registry = SiteMath.createRegistry([{
+  ...manifest,
+  load: () =&gt; ({
+    version: source.version,
+    functions: {
+      rows: () =&gt; SiteMath.createEventStream&lt;number&gt;(
+        ({ next, close, fail, signal }) =&gt; source.rows(next, close, fail, signal), 2
+      )
+    }
+  })
+}]);
+</code></pre>
+<p>Para este exemplo, use <code>name</code> igual a <code>feed</code>, a versão efetiva de <code>source</code> e o hash da declaração. A DSL recebe somente os itens. Um tipo incorreto gera <code>INVALID_EXTENSION_RESULT</code>. A falha da fonte gera <code>EXTENSION_FAILED</code>. Descarte ou revogação encerra a inscrição e impede novas entregas.</p>
+<pre><code class="language-ts">import required { rows } from &quot;feed&quot;;
+on.init(() =&gt; { for (const n of rows()) { notify.info(n); } });
+</code></pre>
+<p>O build rejeita sobrecargas da inscrição, parâmetros opcionais, tipos externos e colisões entre seleções. Não forneça a função de inscrição diretamente ao programa. Se a API tiver outro formato, o anfitrião pode continuar expondo um adaptador que declare o retorno <code>ReadableStream&lt;T&gt;</code>.</p>
+<h3 id="vínculo-exato-do-adaptador">Vínculo exato do adaptador</h3>
+<p>Para diferenciar dois adaptadores da mesma versão, inclua <code>&quot;pinContract&quot;: true</code> na raiz do JSON antes de executar <code>manifestFromJson</code>. O build acrescenta <code>contractSha256</code> à aprovação. O valor identifica os bytes UTF-8 do JSON recebido, incluindo espaços, ordem das chaves e finais de linha. O JSON já contém o identificador conferido do arquivo de tipos. Distribua o mesmo arquivo nos dois builds.</p>
+<p>No build do adaptador, grave o identificador do contrato para o qual ele foi preparado. Retorne esse valor em uma propriedade própria de dados chamada <code>contractSha256</code>, ao lado de <code>version</code> e <code>functions</code>. Se o carregador copiar o valor esperado da aprovação durante a descoberta, a comparação perde a utilidade. A origem do adaptador continua sob responsabilidade do anfitrião. O identificador não autentica o fornecedor nem concede acesso a recursos.</p>
+<p><code>inspectImports</code> mostra o identificador apenas para símbolos aprovados com essa opção. Se o identificador faltar, divergir, for herdado ou depender de um acessor, o registro marca a integração como <code>incompatible</code> antes de examinar as funções. Uma importação requerida falha com <code>DEPENDENCY_INCOMPATIBLE</code> antes de efeitos. Uma opcional pode seguir o caminho protegido de indisponibilidade. Use <code>registry.replace</code> com uma aprovação revisada para novas montagens. Omitir <code>pinContract</code> preserva a verificação anterior de versão e superfície.</p>
+<p>O sinal recebido por <code>load</code> pertence ao registro. Use-o para interromper a operação e liberar recursos. Se a carga falhar ou a implementação for incompatível, o registro aborta esse sinal uma vez e mantém o estado <code>failed</code> ou <code>incompatible</code>. Outros blocos reutilizam o diagnóstico. Uma nova aprovação com <code>registry.replace</code> permite uma nova tentativa. Quando a carga tem sucesso, descartar um formulário preserva o sinal dos demais. A revogação ou substituição encerra a carga compartilhada.</p>
+<h3 id="requisitos-e-política-do-anfitrião">Requisitos e política do anfitrião</h3>
+<p>Use <code>requirements</code> quando for necessário verificar uma dependência interna, uma capacidade ou o alcance dos efeitos. O perfil vale para toda a integração selecionada. Mantenha aprovações separadas se as exposições precisarem de permissões diferentes. O formato anterior continua disponível para associações sem esses metadados.</p>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>O que conferir antes da aprovação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>language</code></td>
+<td>Versão da gramática do §8, atualmente <code>0.1</code>. A versão npm do SiteMath segue outro calendário.</td>
+</tr>
+<tr>
+<td><code>dependencies</code></td>
+<td>Identidades lógicas distintas da própria integração e versões exatas em três componentes. Use <code>{}</code> se não houver requisitos internos relevantes.</td>
+</tr>
+<tr>
+<td><code>capabilities</code></td>
+<td>Lista sem repetições de <code>network</code>, <code>storage</code>, <code>dom</code> ou <code>worker</code>, conforme os recursos que o adaptador usa. Literais e operadores em Worker exigem <code>worker</code>. Uma lista vazia indica que nenhum deles é necessário.</td>
+</tr>
+<tr>
+<td><code>effects</code></td>
+<td><code>none</code> para cálculo sem efeito externo, <code>read</code> para consulta externa e <code>write</code> se também puder alterar dados externos.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Maior duração do estado do adaptador. Use <code>none</code> sem estado, <code>call</code> durante uma chamada, <code>registry</code> para dados compartilhados até revogação ou troca e <code>persistent</code> se puderem sobreviver ao registro.</td>
+</tr>
+</tbody>
+</table>
+<p>Exemplo com uma tabela local. A declaração, a associação e a política estão em UTF-8 sem quebra de linha final. O texto da declaração é <code>export function fee(): number;</code>. A associação identifica o arquivo por seu conteúdo.</p>
+<pre><code class="language-json">{&quot;format&quot;:&quot;sitemath/association/v1&quot;,&quot;name&quot;:&quot;rates&quot;,&quot;version&quot;:&quot;1.0.0&quot;,&quot;typesSha256&quot;:&quot;124242edaba632fbdaad85d7c1a91e25af9c43c382a082fb8b1249c9bf02f160&quot;,&quot;pinContract&quot;:true,&quot;expose&quot;:[&quot;fee&quot;],&quot;requirements&quot;:{&quot;language&quot;:&quot;0.1&quot;,&quot;dependencies&quot;:{&quot;tax-table&quot;:&quot;2.0.1&quot;},&quot;capabilities&quot;:[&quot;storage&quot;],&quot;effects&quot;:&quot;read&quot;,&quot;state&quot;:&quot;registry&quot;}}
+</code></pre>
+<p>A política abaixo pertence ao anfitrião. Confira as versões realmente instaladas, a origem do código, a mutabilidade, o descarte e as permissões da fonte. Depois de revisar a associação, fixe o SHA-256 de seus bytes. Mantenha o arquivo de política em uma origem sob seu controle. Gerar uma aprovação automaticamente a partir da entrada recebida eliminaria essa verificação.</p>
+<pre><code class="language-json">{&quot;format&quot;:&quot;sitemath/host/v1&quot;,&quot;contractSha256&quot;:&quot;6102950625869fe87602e278d40ad2fef82c12ce428a2ff1f8f56a4cd1df3fac&quot;,&quot;allow&quot;:[&quot;storage&quot;],&quot;dependencies&quot;:{&quot;tax-table&quot;:&quot;2.0.1&quot;}}
+</code></pre>
+<p>Após <code>npm run compile:tools</code>, use <code>manifestFromJson(types, json, hostJson)</code> em <code>.tmp/tools/scripts/association.js</code>. Os argumentos são os três textos na ordem acima. O schema da política está em <code>#/$defs/host</code> de <code>schemas/association-v1.schema.json</code>. O perfil exige <code>pinContract</code> e rejeita política ausente, chaves repetidas, versões divergentes e permissões em falta ou em excesso. A ordem de <code>allow</code> é livre. O digest vincula também efeitos, estado, símbolos e hash dos tipos. Qualquer alteração no texto da associação exige nova revisão.</p>
+<p>A saída contém apenas o contrato de execução e seu identificador. O carregador confiável deve devolver a implementação com o identificador do adaptador que preparou. A DSL continua sem acesso direto à tabela. O build não lê pacotes nem confirma sozinho quais versões estão instaladas. A política documenta e verifica a decisão do anfitrião, que continua responsável por limitar o código externo, encerrar recursos pelo sinal de cancelamento e invalidar o registro ao trocar a aprovação. Revogar um vínculo não apaga dados persistentes nem desfaz efeitos concluídos.</p>
+<h3 id="entradas-opcionais-e-anuláveis">Entradas opcionais e anuláveis</h3>
+<p>O modo padrão exige parâmetros escalares obrigatórios. Use <code>&quot;scalarInputs&quot;: true</code> na associação JSON para selecionar as chamadas que o programa pode fazer a funções e métodos com entradas opcionais ou anuláveis. O extrator continua lendo os tipos do <code>.d.ts</code>.</p>
+<pre><code class="language-ts">type Amount = number | null;
+export declare function quote(n: Amount, label?: string, round?: boolean): Promise&lt;string&gt;;
+</code></pre>
+<p>Com <code>&quot;expose&quot;: [&quot;quote&quot;]</code>, o build gera três assinaturas. O primeiro argumento continua obrigatório. A ausência só é permitida à direita e os argumentos omitidos não são preenchidos. Por exemplo, o adaptador recebe três argumentos na última chamada, inclusive o valor falso.</p>
+<pre><code class="language-ts">import required { quote as q } from &quot;rates&quot;;
+on.init(() =&gt; {
+  notify.info(q(0));
+  notify.info(q(3, &quot;&quot;));
+  notify.info(q(5, &quot;a&quot;, false));
+});
+</code></pre>
+<p>O registro rejeita <code>q()</code> e <code>q(5, true)</code> antes de invocar a implementação. A DSL envia somente escalares. Uma entrada <code>n: number | undefined</code> requer um número, enquanto <code>n?: number</code> permite omissão. O modo aceita aliases locais com um único escalar e alternativas nulas ou indefinidas. Tipos como <code>number | string</code>, retornos anuláveis, sinais opcionais e inscrições com parâmetros opcionais continuam fora do perfil. Adapte o resultado no anfitrião se a biblioteca puder devolver um valor nulo.</p>
+<p>O limite de 64 aridades por declaração admite no máximo 63 parâmetros opcionais consecutivos. Uma colisão com outra assinatura é recusada. Operadores e literais conservam as restrições de aridade dos seus perfis. Na API de build, o terceiro argumento <code>true</code> de <code>signaturesFromTypes</code> ou <code>membersFromTypes</code> seleciona a mesma regra.</p>
+<h3 id="extração-das-assinaturas">Extração das assinaturas</h3>
+<p>No build deste repositório, use <code>signaturesFromTypes</code> de <code>scripts/extension-manifest.ts</code> com o texto de um arquivo <code>.d.ts</code> e a lista de funções públicas permitidas. O resultado preenche <code>functions</code> na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com <code>declare function calculate(n: number): number; export { calculate as rate };</code>, selecione <code>rate</code>. O nome local <code>calculate</code> continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram <code>AMBIGUOUS_EXPORT</code>. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos <code>Promise&lt;T&gt;</code>, <code>Iterable&lt;T&gt;</code>, <code>AsyncIterable&lt;T&gt;</code> e <code>ReadableStream&lt;T&gt;</code> com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos e objetos ficam fora desse perfil. Para parâmetros opcionais, use o modo de entradas descrito acima.</p>
+<p>Uma constante pode declarar uma função ou um conjunto de assinaturas de chamada. O extrator segue aliases locais também no retorno, inclusive para promessas e iteráveis. Com estas declarações, selecione apenas <code>rate</code> e forneça a implementação pelo registro do anfitrião.</p>
+<pre><code class="language-ts">type Amount = number;
+type Pending = Promise&lt;Amount&gt;;
+type Calculate = (amount: Amount) =&gt; Pending;
+export declare const rate: Calculate;
+</code></pre>
+<p>O resultado descreve um argumento numérico e um retorno numérico assíncrono. Nenhuma chamada ocorre durante a extração. Variáveis mutáveis, construtores e tipos que misturam chamadas e propriedades ficam fora desse perfil. Um alias não habilita tipos importados nem contorna a verificação dos nomes dos protocolos.</p>
+<h2 id="conformidade-de-bibliotecas-externas">Conformidade de bibliotecas externas</h2>
+<p>Use a <a href="https://github.com/Lexenora/sitemath/blob/main/DSL-INTEGRATION-COMPLIANCE.md">norma SM-IC-1</a> e o <a href="https://github.com/Lexenora/sitemath/blob/main/schemas/compliance-v1.schema.json">schema da declaração</a>. A referência separa <a href="https://github.com/Lexenora/sitemath/blob/main/examples/integration/sensor.mjs">biblioteca</a>, <a href="https://github.com/Lexenora/sitemath/blob/main/examples/integration/adapter.mjs">adaptador</a> e <a href="https://github.com/Lexenora/sitemath/blob/main/examples/integration/unit.mjs">Worker</a>. O pacote da biblioteca de referência funciona sem SiteMath. Somente o anfitrião inclui a camada de integração.</p>
+<p>No checkout da versão que pretende testar, com as dependências de desenvolvimento instaladas, execute <code>npm run compile:tools</code>. O verificador local aceita os caminhos dos tipos, da associação, da declaração e, quando exigida, da política nessa ordem. A partir da raiz, execute o seguinte comando com seus arquivos.</p>
+<pre><code class="language-sh">node .tmp/tools/scripts/compliance.js sensor.d.ts full.json report.json host.json
+</code></pre>
+<p>O <a href="https://github.com/Lexenora/sitemath/blob/main/examples/integration/report.json">relatório de referência</a> registra duas verificações na base 0.0.20. Para testar outra versão, crie uma nova declaração para essa versão e renove as evidências. O exemplo a seguir executa a conferência preliminar dos metadados na versão local sem editar o registro de origem. O estado continua pendente de revalidação.</p>
+<pre><code class="language-js">const fs = require(&quot;node:fs&quot;);
+const read = name =&gt; fs.readFileSync(&quot;examples/integration/&quot; + name, &quot;utf8&quot;);
+const { reviewIntegration } = require(&quot;./.tmp/tools/scripts/compliance.js&quot;);
+const report = JSON.parse(read(&quot;report.json&quot;));
+report.siteMath = require(&quot;./package.json&quot;).version;
+report.tests = [&quot;C05 · conferência de metadados em andamento&quot;];
+const result = reviewIntegration(read(&quot;sensor.d.ts&quot;), read(&quot;full.json&quot;), JSON.stringify(report), read(&quot;host.json&quot;));
+console.log(result.manifest.name, result.verdict);
+</code></pre>
+<p>O verificador falha se identidade lógica, versão da integração ou checkout divergirem, ou se faltarem perfis das assinaturas, símbolos ou permissões declaradas. Para declarar apenas tipos, use exclusivamente a modalidade build. Para uma chamada sem qualificador inclua global. Uma declaração de conformidade completa exige todas as classes de perfil e nenhuma limitação ou desvio. A saída identifica o veredito informado pelo autor. Cabe à revisão comprovar origem, versão real da biblioteca, adequação dos adaptadores e resultado dos testes.</p>
+<p>Use <code>npm run build</code> e <code>node --test .tmp/tools/tests/compliance.test.js</code> para a referência local. A suíte <code>npm run check:all</code> também monta os dois programas da norma em navegador com JS e WASM. Verifica os resultados, a guarda de uma biblioteca ausente, o erro de unidade inválida antes de efeitos, a reutilização de uma única carga e o cancelamento na revogação. A matriz completa de regressões inclui as demais provas de contrato de extensões. Execute a suíte própria da biblioteca sem a integração para completar o relatório.</p>
+<p>Consulte os comentários de API gerados de <code>src/sitemath.ts</code>, o <a href="usage.html">guia de uso</a> e o <a href="rcf-pt-BR.html">RCF</a>.</p>
+</article>
+</main>
+<footer><a href="https://github.com/Lexenora/sitemath">GitHub</a><a href="https://jeancarloem.com">JeanCarloEM</a><a href="https://www.npmjs.com/package/@jeancarloem/sitemath">NPM</a><a href="https://www.mozilla.org/MPL/2.0/">MPL-2.0</a></footer>
+</body>
+</html>
