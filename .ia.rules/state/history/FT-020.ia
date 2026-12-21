@@ -1,0 +1,8 @@
+FT-020|nome=Guia prático e referência da linguagem|escopo=Tecnico|tipo=implementacao_codigo|status=concluida|criado_em=2026-12-21T11:47:00-03:00|autorizacao=humana|conclusao=2026-12-21T15:13:25.639Z
+origem=.ia.rules/state/requests/FT-020/request.md | .ia.rules/state/contexts/FT-020/plano.md
+objetivo=Ensinar a publicar um formulário, entender a exposição do código e consultar a linguagem e a API por exemplos verificados.
+plano=1/3 Guia e referência. 2/3 Integração e validação dos exemplos. 3/3 Publicação e comprovação remota.
+aceite=RCF §§14, 18 a 22. Exemplos executáveis, origem das operações, efeitos, limites, opções e verificação do site e documentos atuais.
+resultado=e7a1a82, 5c826d9 e 2444102. Guias e exemplos integrados ao site, configuração, linguagem e limites de exposição explicados.
+verificacoes=FT-020/plano.md. 192 testes aprovados, CI 50831343690, validação dos dois motores, ensaio oficial de publicação e histórico local de 22 versões.
+pendencias=Validação do desenvolvedor. A implantação de main e a conferência HTTPS são comprovadas separadamente no recibo de entrega.

@@ -77,6 +77,13 @@
       "path": ".ia.rules/state/history/FT-019.ia",
       "sha256": "8ba6efb095647451448656c976bd7fd4aa73248aadb79d93eeabc78754047bb0",
       "state": "pendente-validacao"
+    },
+    {
+      "id": "FT-020",
+      "name": "Guia prático e referência da linguagem",
+      "path": ".ia.rules/state/history/FT-020.ia",
+      "sha256": "d03d36c129aeae9a07c15f120d4c23d2b5a24631978085908ff29d4b23f5d962",
+      "state": "pendente-validacao"
     }
   ]
 }
