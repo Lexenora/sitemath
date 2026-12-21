@@ -11,6 +11,64 @@ import { manifestFromJson } from "../scripts/association";
 
 import { recentSelector } from "../scripts/portal-history";
 
+test("o HTML dos três guias monta o aplicativo e oferece a fonte somente quando solicitado", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    for (const file of ["README.md", "i18n/README.en-US.md", "i18n/README.es.md"]) {
+      const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+      const blocks = [...source.matchAll(/^```html\n([\s\S]*?)\n```$/gmu)].map(match => match[1]);
+      const form = blocks.find(block => block.includes('id="order"'));
+      const listing = blocks.find(block => block.includes('id="source"'));
+      expect(form, file).toBeTruthy();
+      expect(listing, file).toBeTruthy();
+      for (const show of [false, true]) {
+        // A página lê o bundle distribuído e o exemplo literal, sem depender da rede ou da demo.
+        await page.route("https://guide.invalid/**", route => {
+          const path = new URL(route.request().url()).pathname;
+          if (path === "/dist/sitemath.js") return route.fulfill({ path: resolve("dist/sitemath.js") });
+          if (path !== "/") return route.abort();
+          return route.fulfill({ contentType: "text/html", body: "<!doctype html><body>" + form + (show ? listing : "") });
+        });
+        await page.goto("https://guide.invalid/");
+        await expect(page.locator("form.sitemath")).toHaveCount(1);
+        await expect(page.locator('[name="total"]')).toHaveValue("12");
+        await page.locator('[name="quantidade"]').fill("4");
+        await page.keyboard.press("Tab");
+        await expect(page.locator('[name="total"]')).toHaveValue("48");
+        await expect(page.locator("body")).not.toHaveText(/field quantidade/u, { useInnerText: true });
+        const program = (await page.locator("#order").textContent())?.trim();
+        expect(program).toContain("field quantidade");
+        await expect(page.locator("details")).toHaveCount(show ? 1 : 0);
+        if (show) {
+          await page.locator("summary").press("Enter");
+          await expect(page.locator("#source")).toBeVisible();
+          expect(await page.locator("#source").textContent()).toBe(program);
+        }
+        await page.unroute("https://guide.invalid/**");
+      }
+      // Reutiliza o runtime e substitui somente o bloco para verificar a receita de controle de fluxo.
+      const loops = [...source.matchAll(/^```sitemath\n([\s\S]*?)\n```$/gmu)]
+        .map(match => match[1]).find(text => text.includes("for (const item"));
+      expect(loops, file).toBeTruthy();
+      await page.evaluate(program => {
+        const script = document.getElementById("order")!;
+        document.querySelector("form")!.remove();
+        script.textContent = program;
+        const api = (window as unknown as { SiteMath: typeof import("../src/sitemath") }).SiteMath;
+        api.mount(document, { onNotify: ({ level, message }) => {
+          document.body.dataset.result = level + "/" + message;
+        } });
+      }, loops!);
+      await expect(page.locator("body")).toHaveAttribute("data-result", "success/17");
+      await expect(page.locator('[name="total"]')).toHaveValue("17");
+    }
+    expect(errors).toEqual([]);
+  } finally { await browser.close(); }
+});
+
 test("o seletor de dez estados funciona por teclado e permite abrir o arquivo anterior", async () => {
   const states = Array.from({ length: 11 }, (_, index) => ({ digest: "v" + (11 - index) }));
   const source = '<label>Estado documental <select id="version">' +

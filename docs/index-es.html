@@ -42,23 +42,89 @@
 field aceite: checkbox = { label: &quot;Aceito os termos&quot;, required: true };
 on.change([nome], () =&gt; { if (nome != &quot;&quot;) { notify.info(nome); } });
 </code></pre>
-<p>En HTML, este formulario vuelve a calcular el total cuando cambia la cantidad.</p>
+<h3 id="publicar-solo-el-formulario">Publicar solo el formulario</h3>
+<p>Instale con <code>npm install @jeancarloem/sitemath</code>. Copie <code>node_modules/@jeancarloem/sitemath/dist/sitemath.js</code> en <code>dist/sitemath.js</code> junto a <code>index.html</code>. Guarde este ejemplo en el cuerpo de la página. Al abrirla aparece 12. Cambie la cantidad a 4 y salga del campo para obtener 48. En la <a href="https://sitemath.jcem.pro/#play">demo</a>, pegue solo las líneas del segundo elemento script.</p>
 <pre><code class="language-html">&lt;script src=&quot;dist/sitemath.js&quot;&gt;&lt;/script&gt;
-&lt;script type=&quot;text/x-sitemath&quot;&gt;
+&lt;script id=&quot;order&quot; type=&quot;text/x-sitemath&quot;&gt;
 field quantidade: number = { label: &quot;Quantidade&quot;, value: 1, min: 1 };
 field total: number = { label: &quot;Total&quot;, readonly: true };
+on.init(() =&gt; { total = quantidade * 12; });
 on.change([quantidade], () =&gt; { total = quantidade * 12; });
 &lt;/script&gt;
 &lt;script&gt;SiteMath.mount(document);&lt;/script&gt;
 </code></pre>
+<h3 id="cuándo-debe-ver-el-lector-el-programa">¿Cuándo debe ver el lector el programa?</h3>
+<p><strong>Solo la aplicación.</strong> El navegador trata el bloque <code>text/x-sitemath</code> como datos. El montaje inserta un formulario después del bloque en el cuerpo de la página. No aparece ningún editor ni botón de código. Un bloque Markdown representado como <code>pre</code> muestra el texto. El detector de compilación solo identifica bloques. Para ejecutar sin mostrar el programa, el generador de la página debe emitir el bloque HTML anterior en lugar del listado.</p>
+<p><strong>Aplicación con código opcional.</strong> Añada el siguiente fragmento después del ejemplo. El elemento HTML <code>details</code> comienza cerrado. Con <code>open</code> comienza abierto. La copia mediante <code>textContent</code> muestra el programa literalmente desde la misma fuente sin duplicar la fórmula.</p>
+<pre><code class="language-html">&lt;details&gt;
+  &lt;summary&gt;Ver código&lt;/summary&gt;
+  &lt;pre&gt;&lt;code id=&quot;source&quot;&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;/details&gt;
+&lt;script&gt;
+  document.getElementById(&quot;source&quot;).textContent =
+    document.getElementById(&quot;order&quot;).textContent.trim();
+&lt;/script&gt;
+</code></pre>
+<p><strong>Límite de privacidad.</strong> El código entregado al navegador sigue accesible en el HTML o las herramientas de desarrollo. Ni <code>hidden</code>, CSS, la minificación o WebAssembly garantizan el secreto. No existe una opción <code>showCode</code> en <code>configure</code>. Para proteger una regla de negocio o clave, ejecute esa parte en un servidor controlado por el autor y envíe solo los datos necesarios a la página.</p>
 <span id="linguagem"></span><h2 id="lenguaje-y-api">Lenguaje y API</h2>
 <p>Los tipos disponibles son <code>text</code>, <code>textarea</code>, <code>number</code>, <code>checkbox</code>, <code>radio</code>, <code>select</code>, <code>date</code> y <code>hidden</code>. Los campos visibles requieren <code>label</code>. Use <code>placeholder</code> solo en campos de texto. La ayuda accesible <code>tip</code> complementa la etiqueta y el mensaje de error.</p>
 <p>La sintaxis se parece a TypeScript. Use <code>on.init</code>, <code>on.change</code>, <code>on.submit</code> y <code>on.error</code>, condiciones, <code>for</code> al estilo de C++ y <code>for...of limit()</code>. El lenguaje impide JavaScript arbitrario, <code>eval</code>, la conexión a la red y el acceso libre al DOM. Cada instancia pone en cola las acciones. El límite predeterminado de 500 iteraciones detiene solo la acción que lo excede y emite un diagnóstico estructurado.</p>
-<pre><code class="language-js">SiteMath.configure({
+<h3 id="qué-se-admite-en-el-bloque">¿Qué se admite en el bloque?</h3>
+<p>SiteMath usa llaves, expresiones, comentarios <code>//</code> y manejadores de eventos con flecha familiares para quien lee TypeScript. El navegador entrega el texto al analizador de SiteMath. No hay compilador TypeScript, tipos genéricos, clases, funciones libres, módulos por URL ni acceso directo a <code>window</code>, <code>fetch</code> o <code>document</code>. El JavaScript de la página queda fuera del bloque.</p>
+<p>En <code>field nome: tipo = { ... };</code>, el tipo selecciona el control del formulario. Las opciones son literales. Coloque los cálculos en los eventos. <code>if</code> y <code>else</code> requieren llaves. <code>return;</code> termina la acción. <code>=</code>, <code>+=</code> y <code>-=</code> modifican un destino permitido. <code>let</code> y <code>const</code> aparecen en los bucles siguientes. Los operadores de actualización <code>++</code> y <code>--</code> se usan en el paso del primer bucle.</p>
+<pre><code class="language-sitemath">field total: number = { label: &quot;Total&quot;, value: 0, readonly: true };
+on.init(() =&gt; {
+  for (let i: number = 0; i &lt; 2; i++) { total += 2; }
+  for (const item of limit([5, 8, 13], 2)) { total += item; }
+  if (total &gt; 10) { notify.success(total); } else { notify.info(total); }
+});
+</code></pre>
+<p>El resultado es 17. El primer bucle suma 2 dos veces. El segundo usa solo 5 y 8. <code>limit</code> recorta la colección antes de iterar. Los paréntesis agrupan expresiones. <code>!</code> niega, <code>&amp;&amp;</code> y <code>||</code> usan cortocircuito. Las comparaciones <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> y <code>&gt;=</code> convierten a número. <code>==</code> y <code>!=</code> comparan sin conversión, por lo que <code>&quot;7&quot; == 7</code> es falso. La grafía <code>===</code> no se admite.</p>
+<h3 id="operaciones-y-procedencia">Operaciones y procedencia</h3>
+<p>SiteMath llama a <a href="https://github.com/Lexenora/FormulaKit/blob/v0.1.0/README.md#escopos-e-n%C3%ADveis">FormulaKit 0.1.0</a> en el dominio numérico compatible para <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code>, <code>min</code>, <code>max</code> y <code>sum</code>. Con texto, <code>+</code> concatena. El resto conserva el signo del dividendo. <code>min(9, 2, 5)</code> da 2 y <code>max(9, 2, 5)</code> da 9. Pase valores separados para los extremos y una colección para <code>sum([9, 2, 5])</code>, que da 16. Una colección que supera el presupuesto falla en vez de devolver una suma parcial.</p>
+<p><code>select(dados, caminho)</code> usa los <a href="https://github.com/Lexenora/DSLens/blob/v0.1.1/README.md#seletores-estruturais">selectores de DSLens 0.1.1</a>. Exige exactamente un objeto o array y una ruta de texto. <code>select({items: [{price: 7}]}, &quot;.items[0].price&quot;)</code> devuelve <code>&quot;7&quot;</code>. Sin coincidencia devuelve <code>null</code>. Multiplicar el resultado por 2 da 14. Sumar 2 directamente da <code>&quot;72&quot;</code>.</p>
+<p><code>limit(colecao, n)</code> pertenece a SiteMath y respeta también el presupuesto de la acción. <code>price(valor)</code> depende de la página. <code>notify.info</code>, <code>notify.success</code>, <code>notify.debug</code> y <code>notify.error</code> reciben un mensaje y lo convierten en texto. <code>notify.error</code> indica un nivel de mensaje sin lanzar una excepción. Las demás API de las bibliotecas no quedan disponibles automáticamente.</p>
+<h3 id="configurar-el-montaje">Configurar el montaje</h3>
+<p>Sustituya la última llamada de montaje del ejemplo por el código siguiente dentro del script JavaScript. Volver a llamar a <code>mount</code> crea otro formulario por bloque. <code>configure(options, sources)</code> devuelve un objeto congelado en el primer nivel. La llamada por sí sola deja intacta la página. Ambos argumentos son opcionales.</p>
+<pre><code class="language-js">const options = SiteMath.configure({
   maxIterations: 500,
   onNotify: ({ level, message }) =&gt; console.info(level, message)
 });
+SiteMath.mount(document, options);
 </code></pre>
+<table>
+<thead>
+<tr>
+<th>Entrada de <code>options</code></th>
+<th>Si se omite</th>
+<th>Efecto práctico</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>maxIterations</code></td>
+<td><code>500</code></td>
+<td>Entero de 1 a 1000000. Los bucles anidados de la acción comparten el presupuesto. Superarlo produce <code>ITERATION_LIMIT</code>.</td>
+</tr>
+<tr>
+<td><code>onNotify</code></td>
+<td><code>null</code></td>
+<td>Función que recibe <code>{ level, message }</code> en cada notificación. Sin ella, el formulario sigue emitiendo <code>sitemath:notify</code>. No aparece un aviso visual automáticamente.</td>
+</tr>
+<tr>
+<td><code>price</code></td>
+<td><code>null</code></td>
+<td>Función del anfitrión. La llamada <code>price(&quot;A&quot;)</code> pasa el argumento al resolvedor. Ejecutarla sin resolvedor produce <code>PRICE_RESOLVER_MISSING</code>. No hay servicio de precios integrado.</td>
+</tr>
+<tr>
+<td><code>registry</code></td>
+<td><code>null</code></td>
+<td>Registro creado por <code>SiteMath.createRegistry()</code> para extensiones aprobadas. Sin registro, una importación obligatoria no consigue cargar la biblioteca.</td>
+</tr>
+</tbody>
+</table>
+<p>Solo el presupuesto consulta <code>sources</code>. Se usa el primer valor definido en este orden <code>options.maxIterations</code> → <code>sources.exported.maxIterations</code> → <code>sources.file.sitemath.runtime.defaultMaxIterations</code> → 500. El anfitrión aporta el JSON ya cargado. Un valor inválido como <code>0</code> produce <code>INVALID_ITERATION_LIMIT</code> sin probar la siguiente fuente. Una función inválida produce <code>INVALID_CALLBACK</code> y un registro inválido produce <code>INVALID_REGISTRY</code>.</p>
+<p>Por ejemplo, para incluir un precio fijo por producto sin red, añada <code>price: id =&gt; id === &quot;A&quot; ? 12 : 0</code> a las opciones y cambie <code>12</code> por <code>price(&quot;A&quot;)</code> en ambas fórmulas. Para ver el total en la consola, añada <code>notify.info(total);</code> después de la asignación en cada evento.</p>
 <span id="integracao"></span><h2 id="integración-en-la-compilación">Integración en la compilación</h2>
 <p>La <a href="https://github.com/Lexenora/sitemath/blob/main/DSL-INTEGRATION-COMPLIANCE.md">norma de integración de bibliotecas</a> rige la exposición de API, adaptadores y extensiones externas. Consulte los perfiles, modelos y pruebas antes de integrar.</p>
 <p>Para la integración en la compilación, <code>require(&quot;@jeancarloem/sitemath&quot;).createNodeAdapter()</code> expone los detectores Markdown y HTML sin ejecutar el script encontrado. El paquete incluye <code>dist/sitemath.d.ts</code> para consumo tipado. El CMS proporciona <code>markdown</code> e <code>includeRuntime</code>.</p>

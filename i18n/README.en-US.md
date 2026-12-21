@@ -20,17 +20,39 @@ field aceite: checkbox = { label: "Aceito os termos", required: true };
 on.change([nome], () => { if (nome != "") { notify.info(nome); } });
 ```
 
-In HTML, this form recalculates the total when the quantity changes.
+### Publish the form alone
+
+Install with `npm install @jeancarloem/sitemath`. Copy `node_modules/@jeancarloem/sitemath/dist/sitemath.js` to `dist/sitemath.js` next to `index.html`. Save this example in the page body. It shows 12 on load. Change the quantity to 4 and leave the field to get 48. In the [demo](https://sitemath.jcem.pro/#play), paste only the lines inside the second script element.
 
 ```html
 <script src="dist/sitemath.js"></script>
-<script type="text/x-sitemath">
+<script id="order" type="text/x-sitemath">
 field quantidade: number = { label: "Quantidade", value: 1, min: 1 };
 field total: number = { label: "Total", readonly: true };
+on.init(() => { total = quantidade * 12; });
 on.change([quantidade], () => { total = quantidade * 12; });
 </script>
 <script>SiteMath.mount(document);</script>
 ```
+
+### When should readers see the program?
+
+**App only.** Browsers treat the `text/x-sitemath` block as data. Mounting inserts a form after the block in the page body. No editor or source button appears. A Markdown fence rendered as `pre` displays the text. The build detector only identifies blocks. To run a program without printing it, have the page generator emit the HTML block above in place of the listing.
+
+**App with optional source.** Add the following snippet after the example. The HTML `details` element starts collapsed. With `open` it starts expanded. Copying via `textContent` displays the literal program from the same source without duplicating the formula.
+
+```html
+<details>
+  <summary>Ver código</summary>
+  <pre><code id="source"></code></pre>
+</details>
+<script>
+  document.getElementById("source").textContent =
+    document.getElementById("order").textContent.trim();
+</script>
+```
+
+**Privacy limit.** Code delivered to the browser remains accessible in HTML or developer tools. Neither `hidden`, CSS, minification nor WebAssembly guarantees secrecy. There is no `showCode` option in `configure`. To protect a business rule or key, run that part on an author-controlled server and send only the data the page needs.
 
 ## Language and API
 
@@ -38,12 +60,53 @@ The available types are `text`, `textarea`, `number`, `checkbox`, `radio`, `sele
 
 The syntax resembles TypeScript. Use `on.init`, `on.change`, `on.submit` and `on.error`, conditions, C++-style `for` and `for...of limit()`. The language disallows arbitrary JavaScript, `eval`, networking and unrestricted DOM access. Each instance queues actions. The default limit of 500 iterations stops only the action that exceeded it and emits a structured diagnostic.
 
+### What can go inside a block?
+
+SiteMath uses braces, expressions, comments `//` and arrow event handlers familiar to TypeScript readers. The browser passes this text to the SiteMath parser. There is no TypeScript compiler, generic types, classes, standalone functions, URL modules or direct access to `window`, `fetch` or `document`. Page JavaScript belongs outside the block.
+
+In `field nome: tipo = { ... };`, the type selects a form control. Options are literals. Put calculations in event handlers. `if` and `else` require braces. `return;` exits the action. `=`, `+=` and `-=` change an allowed target. `let` and `const` appear in the loop forms below. The update operators `++` and `--` belong in the step of the first loop.
+
+```sitemath
+field total: number = { label: "Total", value: 0, readonly: true };
+on.init(() => {
+  for (let i: number = 0; i < 2; i++) { total += 2; }
+  for (const item of limit([5, 8, 13], 2)) { total += item; }
+  if (total > 10) { notify.success(total); } else { notify.info(total); }
+});
+```
+
+The result is 17. The first loop adds 2 twice. The second uses only 5 and 8. `limit` truncates the collection before iteration. Parentheses group expressions. `!` negates, `&&` and `||` short-circuit. Comparisons `<`, `<=`, `>` and `>=` convert to numbers. `==` and `!=` compare without conversion, so `"7" == 7` is false. The spelling `===` is unsupported.
+
+### Operations and providers
+
+SiteMath calls [FormulaKit 0.1.0](https://github.com/Lexenora/FormulaKit/blob/v0.1.0/README.md#escopos-e-níveis) for compatible numeric inputs to `+`, `-`, `*`, `/`, `%`, `min`, `max` and `sum`. With text, `+` concatenates. The remainder keeps the sign of the dividend. `min(9, 2, 5)` gives 2 and `max(9, 2, 5)` gives 9. Pass separate values for extrema and one collection for `sum([9, 2, 5])`, which gives 16. An over-budget collection fails instead of returning a partial sum.
+
+`select(dados, caminho)` uses [DSLens 0.1.1 selectors](https://github.com/Lexenora/DSLens/blob/v0.1.1/README.md#seletores-estruturais). It requires exactly one object or array and a string path. `select({items: [{price: 7}]}, ".items[0].price")` returns `"7"`. No match returns `null`. Multiplying the result by 2 gives 14. Adding 2 directly gives `"72"`.
+
+SiteMath supplies `limit(colecao, n)` and also caps it at the action budget. The page supplies `price(valor)`. `notify.info`, `notify.success`, `notify.debug` and `notify.error` take one message and convert it to text. `notify.error` reports a message level without throwing an exception. Other library APIs are unavailable by default.
+
+### Configure mounting
+
+Replace the last mount call in the example with the following code inside the JavaScript script. Calling `mount` again creates another form per block. `configure(options, sources)` returns a shallowly frozen object. Calling it alone leaves the page unchanged. Both arguments are optional.
+
 ```js
-SiteMath.configure({
+const options = SiteMath.configure({
   maxIterations: 500,
   onNotify: ({ level, message }) => console.info(level, message)
 });
+SiteMath.mount(document, options);
 ```
+
+| Entry in `options` | If omitted | Practical effect |
+| --- | --- | --- |
+| `maxIterations` | `500` | Integer from 1 to 1000000. Nested loops in the action share the budget. Exceeding it raises `ITERATION_LIMIT`. |
+| `onNotify` | `null` | Function receiving `{ level, message }` on every notification. Without it, the form still emits `sitemath:notify`. There is no automatic visual alert. |
+| `price` | `null` | Host function. Calling `price("A")` passes the argument to the resolver. Running it without a resolver raises `PRICE_RESOLVER_MISSING`. There is no built-in price service. |
+| `registry` | `null` | Registry created by `SiteMath.createRegistry()` for approved extensions. Without a registry, a required import cannot load its library. |
+
+Only the budget uses `sources`. The first defined value wins in this order `options.maxIterations` → `sources.exported.maxIterations` → `sources.file.sitemath.runtime.defaultMaxIterations` → 500. The host supplies parsed JSON. An invalid value such as `0` raises `INVALID_ITERATION_LIMIT` without trying the next source. Invalid callbacks raise `INVALID_CALLBACK` and invalid registries raise `INVALID_REGISTRY`.
+
+For example, to supply a fixed product price offline, add `price: id => id === "A" ? 12 : 0` to the options and replace `12` with `price("A")` in both formulas. To see the total in the console, add `notify.info(total);` after the assignment in each event.
 
 ## Build integration
 
