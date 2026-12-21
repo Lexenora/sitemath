@@ -1,0 +1,5 @@
+Release v0.0.18
+
+- a4b5549 chore: prepara release v0.0.18
+- 1194874 Extrair o tipo de eventos de declarações TypeScript para fluxos do SiteMath
+- bde03ac Verificar isolamento de registros e módulos reais dos dois motores
