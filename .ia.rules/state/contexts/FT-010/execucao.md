@@ -1,5 +1,15 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · encerramento de laços aninhados
+
+[CI de 341a5b9](https://github.com/Lexenora/sitemath/actions/runs/50721772755) aprovada. Em dev, 7307360 incorporou externamente a governança v0.1.24. O job d348347d-7c55-43f9-9aeb-4e559e1940ec terminou em WORKER_INCOMPLETE, etapa 5, após 467.223 ms. Última medição de 27 threads, 10.629.447.680 bytes de RAM e 3.668 MiB de GPU livres. Resultado único e Q8S 5/10 registrada com recibo. Estado Git determinístico em 21/12 às 04h17 UTC e árvore local coincidiram, apenas tests/fixtures/iteration.json alterado. Falha determinística de validarIteracao. Sem reinício.
+
+Os quatro exemplos originais ficaram intactos. Das quatro adições, a lista vazia e a string numérica passaram no pacote. O filtro usava continue, com UNKNOWN_IDENTIFIER e cinco itens para um limite de três. O laço aninhado produziu INVALID_EXPRESSION por usar ===. Dividi o filtro em dois casos que preservam a cobertura dos números e usei a comparação == da linguagem. Nove entradas sob os dois protocolos em Node e nos dois motores em Chrome. O retorno aninhado entregou 1 e encerrou dois iteradores. npm run check:all aprovado em Node 24 com 4 testes documentais, 56 de produto, 9 em navegador, lint, tipos, builds, seis ambientes e pacote de nove arquivos.
+
+## FT-019 · contrato de montagem do consumidor
+
+A v0.1.24 substitui a hipótese de bloqueio permanente pela montagem da fonte da Norma. Conferir o perfil consumer, declarar o tarball em agentsGovernance.release.assets, preservar dist/releases durante o build, excluí-lo do pacote NPM e publicar os arquivos e hashes da montagem oficial. Prever testes negativos de integridade e retomada. O repositório remoto efetivo é Lexenora/sitemath, dev 7307360 e main b409fcf antes deste incremento. Não há tag v0.0.2. npm view informa 0.0.1 e URL histórica jcempro/sitemath. npm whoami e npm trust list em npm 11 retornaram HTTP 401, o que deixa a verificação de OIDC pendente. Risco de publicação e conteúdo do pacote 9/10. Manter efeitos externos de release sob supervisão, condicionados aos §§19 e 23.
+
 ## FT-013 e FT-017 · iteráveis da biblioteca
 
 [CI de 67505e1](https://github.com/Lexenora/sitemath/actions/runs/50721111614) aprovada. RCF §20, TODO original em f3c0b51 linhas 369–436 e 464–501. O extrator reconhece Iterable e AsyncIterable de um item escalar, sem resolver importações ou nomes redefinidos. Contrato explícito de iteração pela DSL. O cursor permanece privado ao executor e somente a chamada como fonte direta de for-of o cria. A etapa de espera compartilhada também protege next e return assíncronos contra revogação ou descarte. Testes de falha simultânea de avanço e encerramento mantêm o diagnóstico original. O anfitrião ainda deve cooperar para cancelar a atividade externa.

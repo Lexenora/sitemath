@@ -30,5 +30,45 @@
     "messages": ["7"],
     "error": "INVALID_EXTENSION_RESULT",
     "closed": 1
+  },
+  {
+    "case": "lista vazia com notificação após o laço",
+    "rows": [],
+    "body": "for (const n of rows()) { notify.info(n); } notify.info('fim');",
+    "messages": ["fim"],
+    "error": null,
+    "closed": 0
+  },
+  {
+    "case": "zero e negativos filtrados com if",
+    "rows": [0, -2, 3],
+    "body": "for (const n of rows()) { if (n > 0) { notify.info(n); } }",
+    "messages": ["3"],
+    "error": null,
+    "closed": 0
+  },
+  {
+    "case": "o filtro preserva a ordem dos dois positivos separados por um negativo",
+    "rows": [3, -5, 4],
+    "body": "for (const n of rows()) { if (n > 0) { notify.info(n); } }",
+    "messages": ["3", "4"],
+    "error": null,
+    "closed": 0
+  },
+  {
+    "case": "string numérica recusada como item após um número válido",
+    "rows": [5, "10", 2],
+    "body": "for (const n of rows()) { notify.info(n); }",
+    "messages": ["5"],
+    "error": "INVALID_EXTENSION_RESULT",
+    "closed": 1
+  },
+  {
+    "case": "dois laços aninhados com return dentro do interno",
+    "rows": [1, 2, 3],
+    "body": "for (const i of rows()) { for (const j of rows()) { if (j == 2) { return; } notify.info(i * j); } }",
+    "messages": ["1"],
+    "error": null,
+    "closed": 2
   }
 ]
