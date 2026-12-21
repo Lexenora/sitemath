@@ -1,5 +1,30 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-018 e FT-019 · confirmação da v0.1.0 em 21/12/2026
+
+A [CI de 61522b6](https://github.com/Lexenora/sitemath/actions/runs/50813252538) passou. Na verificação local, npm run check:all aprovou lint, tipos, build JS e Rust/WASM, doctor, RCF, pacote, seis alvos e 187 testes (8 documentais, 150 de produto, 29 de navegador). A matriz adicional node .tmp/tools/tests/infix-matrix.js --exhaustive passou nos dois testes com 395.136 combinações. O candidato de npm run release:asset -- 0.1.0 passou no consumidor tipado isolado. Os ensaios de release e publish passaram com dez documentos no ZIP.
+
+npm run release -- 0.1.0 produziu RELEASE_PUBLISH_OK. Preparação em 8b63f92, artefatos em 9ff55e1 e [tag v0.1.0](https://github.com/Lexenora/sitemath/releases/tag/v0.1.0) em 8e3a9c403fca180eebacbd54b93d22454cb55ec7. Os quatro jobs de [release](https://github.com/Lexenora/sitemath/actions/runs/50814035365) passaram. O commit b5b0978000d9fd3c0ce47904b2375588e6dca864 retirou apenas o gatilho release. Antes deste registro, ls-remote confirmou dev e main nesse commit. A auditoria posterior fica em dev e preserva o conteúdo distribuído.
+
+Os três anexos remotos coincidiram com o [manifesto](https://github.com/Lexenora/sitemath/blob/v0.1.0/dist/releases/v0.1.0/release.json). Às 13h48 UTC o [npm](https://www.npmjs.com/package/@jeancarloem/sitemath/v/0.1.0) serviu 0.1.0 como latest, com pacote idêntico ao candidato. O ZIP também coincidiu com o ensaio.
+
+| Arquivo | Bytes | SHA-256 |
+| --- | ---: | --- |
+| sitemath-0.1.0.tgz | 49502 | 39edfa71929a98bbe19b01be156c594f93796c6be52eddbbe27a791319945e22 |
+| release-note.txt | 335 | 354bdec9ae4e359e17c67f7bba51b25b38104c11947f16813965bf2431c61a75 |
+| documentation-v0.1.0.pkzip | 76392 | 619c6ff2f5833f4a20d458b1d4e5cc14520b9b41c315dbfb814c1ace99a0cfd5 |
+
+O [Pages de b5b0978](https://github.com/Lexenora/sitemath/actions/runs/50814807767/attempts/1) passou na primeira tentativa. O [site](https://sitemath.jcem.pro/) indicou o commit, a tentativa e os totais da CI corretos. Em Chrome a 375 px, a [demo](https://sitemath.jcem.pro/#play) recalculou de 36 para 48, descartou o iframe no cancelamento e reiniciou. A soma retornou 42 e, após INVALID_DECLARATION, Loop retornou 15. Navegação, norma, arquivo v0.0.2, seis páginas de README e RCF em três idiomas e bytes de sitemath.js, sitemath.wasm.mjs e sitemath.wasm conferidos. O GitHub avisou que ações com alvo Node 20 foram executadas em Node 24.
+
+A montagem site.js --published e a comparação published-history.js com --offline e --all confirmaram o [histórico](https://sitemath.jcem.pro/history/). São 22 estados e 202 páginas HTML mais history.json, com normalização de CRLF. SHA-256 do índice local 0681cce2ed27000685145379f2551113109b589f63dee0ee1966f08789e1bcf1. O estado atual e a prova agregada foram iguais nas duas verificações.
+
+```text
+HISTORY_LOCAL v0.1.0 4bf87caddc6bb8017896fa89f5c2d4816e8d4191f473793000055ce7c87549cb 22 202 640a17d88583b7a3c0c9ae7331b2f27c4dad5dc17a014f4e7b9a085e2bc77f45
+HISTORY_PUBLIC_OK v0.1.0 203 640a17d88583b7a3c0c9ae7331b2f27c4dad5dc17a014f4e7b9a085e2bc77f45
+```
+
+Evidências na [Issue 1](https://github.com/Lexenora/sitemath/issues/1#issuecomment-7914241959) e na [Issue 2](https://github.com/Lexenora/sitemath/issues/2#issuecomment-7913457079). Preservadas as duas Issues abertas, o aceite do desenvolvedor e os limites das medições descritos na [matriz de qualidade](aceite-17-18.md).
+
 ## Auditoria da v0.0.22 e decisão de versão final
 
 A [CI de a58cbea](https://github.com/Lexenora/sitemath/actions/runs/50812090442) passou. Job 1e2e547f-1556-4eb3-92f5-8a2c2d4f292f recebido uma vez. verificarHistorico --all sem inferência, saída 0, stderr vazio, HISTORY_PUBLIC_OK v0.0.22 193 d7f597a455addda50e80c651a6c6971110bdbc031859974296c865b131649153. A comparação cobriu 21 estados, 192 arquivos HTML e o índice, com normalização de CRLF. Conferidos os três SHA-256 do registro anterior e a concordância com a montagem e a amostra HTTPS. O estado Git determinístico de 13h31 UTC mostrou dev limpa acompanhando origin/dev, sem atribuir commits ao Worker. A verificação própria confirmou HEAD e origin/dev em a58cbea e origin/main em 26f7e9e. Q8S 10/10 registrada por recibo, revisão 1, limitada a esse escopo.
