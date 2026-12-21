@@ -558,7 +558,10 @@
     },
     {
       "artifacts": [
+        "src/extensions.ts",
         "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
       "commit": "",
@@ -572,7 +575,10 @@
     },
     {
       "artifacts": [
+        "src/extensions.ts",
         "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
       "commit": "",
@@ -586,7 +592,10 @@
     },
     {
       "artifacts": [
+        "src/extensions.ts",
         "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
       "commit": "",
@@ -600,7 +609,10 @@
     },
     {
       "artifacts": [
+        "src/extensions.ts",
         "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
       "commit": "",
@@ -614,7 +626,12 @@
     },
     {
       "artifacts": [
+        "package-lock.json",
+        "scripts/extension-manifest.ts",
+        "src/extensions.ts",
         "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
       "commit": "",

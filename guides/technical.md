@@ -1,6 +1,6 @@
 # Referência técnica
 
-### Seleção de dados locais
+## Seleção de dados locais
 
 ```sitemath
 field total: hidden = {};
@@ -12,7 +12,7 @@ on.init(() => {
 
 O caminho devolve o texto `"7"`. A multiplicação converte o valor em número e o resultado é 14. Caminho sem correspondência devolve `null`. A chamada exige exatamente dois argumentos, um objeto ou array e um caminho textual. Não há consulta remota.
 
-### Motores de navegador
+## Motores de navegador
 
 O build requer Node 24 e Rust 1.91.1 com o alvo `wasm32-unknown-unknown`. Em uma instalação com rustup, execute `rustup target add wasm32-unknown-unknown` para a toolchain selecionada. Rode `npm run check:all`. O manifesto registra o compilador e o SHA-256 do módulo. A saída padrão `sitemath.js` expõe `SiteMath` e dispensa WebAssembly.
 
@@ -25,6 +25,8 @@ SiteMath.mount(document);
 
 O subcaminho npm `@jeancarloem/sitemath/wasm` expõe a fachada ES. Ao usar um empacotador, preserve o módulo adjacente. A importação verifica o hash e a versão da interface antes da montagem. Falhas rejeitam a importação com código `WASM_LOAD`. O parser converte o programa em instruções compartilhadas. Rust controla o fluxo, os saltos, o retorno e o orçamento. A fachada executa as expressões, delega os seletores e cálculos e atualiza o DOM.
 
+## Configuração
+
 `SiteMath.configure(options, sources)` devolve uma configuração imutável. O orçamento de uma ação aceita inteiros de 1 a 1.000.000 e segue esta ordem.
 
 1. `options.maxIterations`
@@ -35,5 +37,39 @@ O subcaminho npm `@jeancarloem/sitemath/wasm` expõe a fachada ES. Ao usar um em
 Passe o resultado como segundo argumento de `SiteMath.mount`. Valores acima do máximo e funções inválidas geram diagnósticos antes da montagem. A contagem inclui voltas vazias e aninhadas. Ações independentes recebem orçamentos próprios.
 
 O pacote incorpora FormulaKit 0.1.0 para operações no domínio finito e DSLens 0.1.1 para seleção de dados. O lock fixa a origem, a versão e a integridade de ambos sob MPL-2.0. O SiteMath interpreta campos, eventos e declarações. O DSLens interpreta a linguagem de seletores, assim como document.querySelector interpreta seletores CSS. A seleção do DSLens percorre dados locais, sem consultar o DOM. O §19 descreve a função `select(dados, caminho)` e os critérios de paridade.
+
+## Extensões com funções escalares
+
+O anfitrião define permissões por registro. Crie um registro por ambiente, versão e conjunto de permissões. O programa não resolve módulos nem solicita acesso à rede. O carregador abaixo representa uma biblioteca previamente aprovada pelo anfitrião.
+
+```js
+const registry = SiteMath.createRegistry([{
+  name: "rates",
+  version: "1.0.0",
+  functions: { fee: { args: ["number"], returns: "number" } },
+  load: async signal => ({
+    version: "1.0.0",
+    functions: { fee: amount => amount * 0.05 }
+  })
+}]);
+SiteMath.mount(document, { registry });
+```
+
+```sitemath
+import optional { fee as cost } from "rates";
+on.init(() => {
+  if (dependency.available("rates", "fee")) {
+    notify.info(cost(100));
+  } else {
+    notify.info(0);
+  }
+});
+```
+
+Use `required` quando a ausência deve interromper o bloco antes de inserir o formulário. A posição do símbolo acompanha o diagnóstico `sitemath:error` no script. A guarda de um símbolo opcional usa o nome original. O alias só vale no bloco vinculado. A descoberta ocorre uma vez por registro. `registry.status("rates")` informa o estado. O carregador deve concluir ou rejeitar a promessa e observar o sinal de cancelamento. `registry.revoke("rates")` cancela a vinculação, descarta resultados tardios e impede novas chamadas. Para nova versão, crie outro registro.
+
+Somente funções síncronas com tipos `string`, `boolean` e `number` finito atravessam este adaptador. O carregamento pode ser assíncrono. As funções são código de confiança do anfitrião. O registro limita símbolos, argumentos e retornos. Não isola código hostil dentro de uma função fornecida pelo próprio anfitrião.
+
+No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele filtra exportações declaradas diretamente, resolve aliases escalares locais e preserva sobrecargas distinguíveis. O analisador Babel fica nas ferramentas. Tipos externos, genéricos, objetos e parâmetros opcionais não são aceitos nesse perfil.
 
 Consulte os comentários de API gerados de `src/sitemath.ts`, o [guia de uso](usage.md) e o [RCF](../RCF.md).

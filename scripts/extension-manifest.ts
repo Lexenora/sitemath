@@ -1,0 +1,57 @@
+// SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
+// Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
+
+import { parse } from "@babel/parser";
+import type { Approval, ScalarType, Signature } from "../src/extensions";
+
+/** Extrai funções escalares de texto .d.ts sem resolver módulos ou executar a biblioteca. */
+export function signaturesFromTypes(text: string, selection: readonly string[]): Approval["functions"] {
+  if (!selection.length || new Set(selection).size !== selection.length) throw Error("INVALID_SELECTION");
+  const statements = parse(text, { sourceType: "module", plugins: [["typescript", { dts: true }]] }).program.body;
+  type Declaration = NonNullable<Extract<typeof statements[number], { type: "ExportNamedDeclaration" }>["declaration"]>;
+  type TypeNode = Extract<Declaration, { type: "TSTypeAliasDeclaration" }>["typeAnnotation"];
+  const aliases = new Map<string, TypeNode>();
+  const functions = new Map<string, Signature[]>();
+  for (const statement of statements) {
+    const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (decl?.type === "TSTypeAliasDeclaration" && !decl.typeParameters) {
+      if (aliases.has(decl.id.name)) throw Error("AMBIGUOUS_ALIAS");
+      aliases.set(decl.id.name, decl.typeAnnotation);
+    }
+  }
+  function scalar(type: TypeNode): ScalarType {
+    const seen = new Set<string>();
+    while (type.type === "TSTypeReference" && type.typeName.type === "Identifier" && !type.typeParameters) {
+      const name = type.typeName.name;
+      const next = aliases.get(name);
+      if (!next || seen.has(name)) throw Error("UNSUPPORTED_TYPE");
+      seen.add(name);
+      type = next;
+    }
+    if (type.type === "TSNumberKeyword") return "number";
+    if (type.type === "TSStringKeyword") return "string";
+    if (type.type === "TSBooleanKeyword") return "boolean";
+    throw Error("UNSUPPORTED_TYPE");
+  }
+  for (const statement of statements) {
+    if (statement.type !== "ExportNamedDeclaration") continue;
+    const fn = statement.declaration;
+    if (fn?.type !== "TSDeclareFunction" || !fn.id || !selection.includes(fn.id.name)) continue;
+    if (fn.typeParameters || fn.returnType?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
+    const args = fn.params.map(parameter => {
+      if (parameter.type !== "Identifier" || parameter.optional || parameter.name === "this" ||
+          parameter.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_PARAMETER");
+      return scalar(parameter.typeAnnotation.typeAnnotation);
+    });
+    const variants = functions.get(fn.id.name) ?? [];
+    variants.push({ args, returns: scalar(fn.returnType.typeAnnotation) });
+    functions.set(fn.id.name, variants);
+  }
+  const manifest: Approval["functions"] = Object.create(null);
+  for (const name of selection) {
+    const variants = functions.get(name);
+    if (!variants || ["__proto__", "constructor", "prototype"].includes(name)) throw Error("NOT_EXPORTED:" + name);
+    manifest[name] = variants.length === 1 ? variants[0] : variants;
+  }
+  return manifest;
+}

@@ -24,7 +24,7 @@ export interface Implementation { version: string; functions: Record<string, unk
 export interface Approval {
   name: string;
   version: string;
-  functions: Record<string, Signature>;
+  functions: Record<string, Signature | readonly Signature[]>;
   load: (signal: AbortSignal) => Implementation | Promise<Implementation>;
 }
 /** Situação observável da descoberta no contexto de um registro. */
@@ -37,7 +37,7 @@ export interface Registry {
 
 type Entry = {
   version: string;
-  signatures: Map<string, Signature>;
+  signatures: Map<string, Signature[]>;
   load: Approval["load"];
   controller: AbortController;
   status: Status;
@@ -66,11 +66,21 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
     if (!validName(approval?.name) || entries.has(approval.name) || typeof approval.version !== "string" ||
         !/^\d+\.\d+\.\d+$/u.test(approval.version) || typeof approval.load !== "function" ||
         !approval.functions || typeof approval.functions !== "object") fail("INVALID_APPROVAL");
-    const signatures = new Map<string, Signature>();
+    const signatures = new Map<string, Signature[]>();
     for (const [name, spec] of Object.entries(approval.functions)) {
-      if (!identifier.test(name) || !validName(name) || !Array.isArray(spec?.args) ||
-          !spec.args.every(t => types.has(t)) || !types.has(spec.returns)) fail("INVALID_SIGNATURE");
-      signatures.set(name, { args: [...spec.args], returns: spec.returns });
+      const variants: readonly Signature[] = Array.isArray(spec) ? spec : [spec as Signature];
+      if (!identifier.test(name) || !validName(name) || !variants.length) fail("INVALID_SIGNATURE");
+      const unique = new Set<string>();
+      const copies: Signature[] = [];
+      for (const variant of variants) {
+        if (!Array.isArray(variant?.args) || !Array.from(variant.args).every(t => types.has(t)) ||
+            !types.has(variant.returns)) fail("INVALID_SIGNATURE");
+        const key = variant.args.join(",");
+        if (unique.has(key)) fail("AMBIGUOUS_SIGNATURE");
+        unique.add(key);
+        copies.push({ args: [...variant.args], returns: variant.returns });
+      }
+      signatures.set(name, copies);
     }
     if (!signatures.size) fail("INVALID_APPROVAL");
     entries.set(approval.name, { signatures, version: approval.version, status: "unverified",
@@ -150,9 +160,9 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
       const binding = declarations.find(b => b.alias === alias);
       if (!binding || !available(binding)) fail("DEPENDENCY_UNAVAILABLE", binding);
       const entry = entries!.get(binding.library)!;
-      const spec = entry.signatures.get(binding.symbol)!;
-      if (args.length !== spec.args.length || !args.every((value, i) => matches(value, spec.args[i])))
-        fail("INVALID_EXTENSION_ARGUMENTS", binding);
+      const spec = entry.signatures.get(binding.symbol)!.find(s =>
+        args.length === s.args.length && args.every((value, i) => matches(value, s.args[i])));
+      if (!spec) fail("INVALID_EXTENSION_ARGUMENTS", binding);
       const fn = entry.calls.get(binding.symbol)!;
       let result: unknown;
       try { result = fn(...args); } catch { fail("EXTENSION_FAILED", binding); }

@@ -5,6 +5,7 @@ import assert = require("node:assert/strict");
 import { test } from "node:test";
 import { resolve } from "node:path";
 import type { Approval, Implementation, Registry } from "../src/sitemath";
+import { signaturesFromTypes } from "../scripts/extension-manifest";
 
 const api: typeof import("../src/sitemath") = require(resolve("dist/sitemath.js"));
 const required = 'import required { double as twice } from "rates";';
@@ -32,6 +33,29 @@ function mount(source: string, registry?: Registry) {
   instance.form?.addEventListener("sitemath:error", onError);
   return { report, instance };
 }
+
+test("o build segue aliases transitivos e sobrecargas sem expor a biblioteca inteira", async () => {
+  const functions = signaturesFromTypes(`
+    type Unit = number;
+    type Price = Unit;
+    export declare function double(x: Price): Price;
+    export declare function double(x: string): string;
+    export declare function secret(arg: unknown): unknown;
+  `, ["double"]);
+  assert.deepEqual(Object.keys(functions), ["double"]);
+  assert.deepEqual(functions.double, [{ args: ["number"], returns: "number" }, { args: ["string"], returns: "string" }]);
+  const registry = api.createRegistry([{ ...approved(() => values((x: number | string) => typeof x === "number" ? 2 * x : x + x)), functions }]);
+  const ok = mount(required + init(call + 'notify.info(twice("x"));'), registry);
+  const bad = mount(required + init("twice(true);"), registry);
+  await tick();
+  assert.deepEqual(ok.report.messages, ["8", "xx"]);
+  assert.deepEqual(bad.report.errors, ["INVALID_EXTENSION_ARGUMENTS"]);
+  for (const type of ["unknown", "any", "string | null", "Missing", "{ internal: number }"]) {
+    assert.throws(() => signaturesFromTypes("export declare function f(n: " + type + "): number;", ["f"]), /UNSUPPORTED_TYPE/);
+  }
+  const ambiguous = signaturesFromTypes("export function f(x: number): string; export function f(y: number): number;", ["f"]);
+  assert.throws(() => api.createRegistry([{ ...approved(() => values()), functions: ambiguous }]), { code: "AMBIGUOUS_SIGNATURE" });
+});
 
 test("declarações lógicas com alias são metadados, com posição e sem resolução", () => {
   assert.deepEqual(api.parse(required + init(call)).imports, [
