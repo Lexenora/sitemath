@@ -1,5 +1,15 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-011, FT-017, FT-018 e FT-019 · v0.0.2 publicada
+
+[CI de 37a4ea1](https://github.com/Lexenora/sitemath/actions/runs/50730075420) e ensaio do perfil de consumidor aprovados. A prévia repetiu os nove testes Chrome. npm run release -- 0.0.2 produziu 5e8965f, 19781b6 e 60dd50a. A [primeira execução](https://github.com/Lexenora/sitemath/actions/runs/50730324809/attempts/1) obteve a [proveniência](https://search.sigstore.dev/?logIndex=4522754479) e o aceite do npm, que avisou sobre processamento assíncrono. NPM_CONFIRMATION_PENDING interrompeu a execução antes da tag. O registro público passou de 0.0.1 para 0.0.2 antes de o tarball deixar de responder 404. Após confirmação de latest, SHA-512, versão e bytes públicos, a [retomada de jobs falhos](https://github.com/Lexenora/sitemath/actions/runs/50730324809/attempts/2) confirmou a entrega existente. Sem novo gatilho.
+
+[Release v0.0.2](https://github.com/Lexenora/sitemath/releases/tag/v0.0.2) na tag 60dd50a. dev e main convergiram em 87e5456. Os três anexos têm tamanho e SHA-256 do [manifesto](../../../../dist/releases/v0.0.2/release.json). npm pack público com cache dedicado comprovou os mesmos 38.221 bytes do pacote, SHA-256 3e9abc7bd0e61cff1e638b71d3c9ea0fc0f4f6d7ba6a29dd4d20570944ed78d3. ZIP de nove documentos, SHA-256 066b697a712b26014b7d55b8a241d5296244dddf9dbe2708858c9c218440cf94.
+
+[Pages](https://github.com/Lexenora/sitemath/actions/runs/50731530642) aprovado. Playwright e Chrome em 375 px, [site](https://sitemath.jcem.pro/) 200, v0.0.2 e link de download. Demo de 36 para 48 com quatro unidades e 42 após Sum. Sandbox allow-scripts. Histórico v0.0.2 abriu o conteúdo b474d759cb71a92164eb091e8d1f09137d43c5418da5b0eed9084a8bd30fa957 da prévia. Documentação em três idiomas e RCF com HTTP 200. Sem erro de página ou resposta HTTP de falha. Evidências nas Issues [1](https://github.com/Lexenora/sitemath/issues/1#issuecomment-7902108577) e [2](https://github.com/Lexenora/sitemath/issues/2#issuecomment-7902108153), abertas.
+
+Correção para a próxima entrega. Após a escrita única, o verificador aguarda a disponibilidade da versão e dos bytes por até dez minutos de pausas. Relógio simulado, atraso, indisponibilidade, divergência de conteúdo, truncamento, excesso e erro de acesso cobertos. Esta mudança não integrou a v0.0.2. O Actions advertiu sobre a substituição automática do Node 20 das actions checkout e setup-node v4.
+
 ## FT-011, FT-013, FT-017 e FT-019 · após 29850e7
 
 [CI Linux](https://github.com/Lexenora/sitemath/actions/runs/50729102981) aprovada. O WASM do rustc 1.91.1 tem SHA-256 020161faa1e9ab509869de9c488c8ba7ac226ec154cbd2bfb4924b6674e02daf nos builds Linux e Windows. A [sonda OIDC inicial](https://github.com/Lexenora/sitemath/actions/runs/50729102941/attempts/1) recebeu HTTP 404 do npm. Após a configuração do mantenedor, a [segunda tentativa](https://github.com/Lexenora/sitemath/actions/runs/50729102941/attempts/2) obteve OIDC_EXCHANGE_OK para Lexenora/sitemath, release.yml e @jeancarloem/sitemath. Ambos os jobs de publicação ficaram de fora por ausência de gatilho. Sem login local.

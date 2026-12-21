@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { resolveDslData } from "@jeancarloem/dslens/browser";
-import { deliver, type RegistryRecord } from "../scripts/npm-delivery";
+import { deliver, verifyDownload, type RegistryRecord } from "../scripts/npm-delivery";
 import { publicPackage } from "../scripts/release";
 
 const api = require(resolve("dist/sitemath.js")) as typeof import("../src/sitemath");
@@ -54,6 +54,34 @@ test("a confirmação NPM exige o digest e latest sem repetir publicação nem s
   await assert.rejects(deliver(version, integrity, async () => record("", "0.0.1"),
     () => { writes++; throw Error("refused"); }, immediate), /refused/);
   assert.equal(writes, 2);
+});
+
+test("o npm pode exibir a versão antes do download público, inclusive na retomada", async () => {
+  const version = "0.0.2";
+  const name = "@jeancarloem/sitemath";
+  const integrity = "sha512-example";
+  const bytes = Buffer.from("tarball");
+  const visible = { name, versions: { [version]: { dist: { integrity } } }, "dist-tags": { latest: version } };
+  let downloads = 0, elapsed = 0, writes = 0;
+  const pause = async (ms: number) => { elapsed += ms; };
+  const publish = () => { writes++; };
+  const check = () => verifyDownload(version, bytes, async (url, options) => {
+    assert.equal(url, "https://registry.npmjs.org/@jeancarloem/sitemath/-/sitemath-0.0.2.tgz");
+    assert.equal(options?.redirect, "error");
+    return ++downloads < 8 ? new Response(null, { status: 404 }) : new Response("tarball");
+  });
+  await deliver(version, integrity, async () => visible, publish, pause, check);
+  assert.equal(downloads, 8);
+  assert.equal(writes, 0);
+  assert.ok(elapsed > 15000);
+  elapsed = 0;
+  await assert.rejects(deliver(version, integrity, async () => visible, publish, pause, async () => false), /PENDING/);
+  assert.equal(elapsed, 600000);
+  assert.equal(writes, 0);
+  for (const text of ["", "tar", "tarballs", "tamper!"]) {
+    await assert.rejects(verifyDownload(version, bytes, async () => new Response(text)), /DOWNLOAD_CONFLICT/);
+  }
+  await assert.rejects(verifyDownload(version, bytes, async () => new Response(null, { status: 403 })), /HTTP_403/);
 });
 
 test("inventário de dependências do bundle e integridade dos hooks gerados", () => {

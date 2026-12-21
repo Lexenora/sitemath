@@ -4,4 +4,4 @@ dependencia=FT-010, FT-017 e parser SiteMath compartilhado e autorização human
 plano=1/2 Fixar artefatos, substituir sobreposições e comparar os motores. 2/2 validar e registrar evidências antes de integrar.
 aceite=11 critérios da Issue, incluindo execução real em navegador sem fallback entre motores.
 resultado=53a2e6c e d39672e. FormulaKit 0.1.0 e DSLens 0.1.1 fixados. Inventário de origem, licença e integridade. Adaptador numérico e configuração em TS. ABI interna 2 e retomada por instrução validadas em navegador.
-pendencias=Em 55afba3, seleção pelo DSLens, motores TS e Rust/WASM testados no navegador. Matriz de paridade do §19 ampliada até ac652e3. Em 29850e7, WASM idêntico em Windows e Linux. Confirmar distribuição real e seguir a matriz de extensões.
+pendencias=Em 55afba3, seleção pelo DSLens, motores TS e Rust/WASM testados no navegador. Matriz de paridade do §19 ampliada até ac652e3. Em 29850e7, WASM idêntico em Windows e Linux. Distribuição real v0.0.2 confirmada em 87e5456. Seguir a matriz de extensões e reconciliar rastreabilidade final.
