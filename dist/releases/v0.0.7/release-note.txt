@@ -1,0 +1,4 @@
+Release v0.0.7
+
+- 5c002d6 chore: prepara release v0.0.7
+- b0cebad Consumir ReadableStream em laços aprovados e liberar leitores no encerramento
