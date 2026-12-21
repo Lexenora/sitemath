@@ -1,0 +1,5 @@
+Release v0.0.19
+
+- dafc500 chore: prepara release v0.0.19
+- 668a4c4 Extrair chamadas escalares de parâmetros opcionais e anuláveis sob aprovação explícita
+- 5ffdf8b Registrar validação e publicação dos eventos tipados na v0.0.18
