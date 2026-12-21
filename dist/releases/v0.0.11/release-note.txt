@@ -1,0 +1,4 @@
+Release v0.0.11
+
+- a9db421 chore: prepara release v0.0.11
+- 1dc439e Vincular operadores infixos ao manifesto e ao escopo de cada bloco
