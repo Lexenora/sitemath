@@ -11,7 +11,7 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
     const page = await browser.newPage();
     await page.goto(url + "/docs/");
     await page.addScriptTag({ url: url + "/sitemath.js" });
-    const corpus: { source: string; error: string | null }[] = JSON.parse(readFileSync("tests/fixtures/imports.json", "utf8"));
+    const corpus: { source: string; error: string | null; output?: string; loads?: string[] }[] = JSON.parse(readFileSync("tests/fixtures/imports.json", "utf8"));
     const results = await page.evaluate(async ({ entry, corpus }) => {
       type Api = typeof import("../src/sitemath");
       const logs = [];
@@ -20,10 +20,38 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
         let loads = 0;
         const notices: string[] = [];
         const failures: string[] = [];
-        const diagnostics = corpus.map(({ source }) => {
+        const diagnostics = [];
+        const parsed = corpus.map(({ source }) => {
           try { api.parse(source); return null; }
           catch (error) { return api.diagnostic(error).code; }
         });
+        for (const { source } of corpus) {
+          const sandbox = document.implementation.createHTMLDocument();
+          const program = sandbox.createElement("script");
+          program.type = "text/x-sitemath";
+          program.textContent = source;
+          sandbox.body.append(program);
+          const errors: string[] = [];
+          const messages: string[] = [];
+          const calls: string[] = [];
+          const onError = (e: Event) => errors.push((e as CustomEvent).detail.code);
+          program.addEventListener("sitemath:error", onError);
+          const signature = { args: ["number"], returns: "number" } as const;
+          const bindings = api.createRegistry(["rates", "ratesA", "ratesB"].map((name, index) => ({
+            name, version: "1.0.0", functions: { fee: signature, tax: signature },
+            load() {
+              calls.push(name);
+              return { version: "1.0.0", functions: {
+                fee: (x: number) => x * (index + 1), tax: (x: number) => x + 1
+              } };
+            }
+          })));
+          const [block] = api.mount(sandbox, { registry: bindings, onNotify: n => messages.push(n.message) });
+          block.form?.addEventListener("sitemath:error", onError);
+          await new Promise<void>(done => setTimeout(done, 0));
+          diagnostics.push({ errors, messages, calls, forms: sandbox.forms.length });
+          block.dispose();
+        }
         const registry = api.createRegistry([{
           name: "rates", version: "1.0.0",
           functions: { fee: { args: ["number"], returns: "number" } },
@@ -56,13 +84,16 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
         const submit = new Event("submit", { cancelable: true });
         detached.form.dispatchEvent(submit);
         await new Promise<void>(done => setTimeout(done, 0));
-        logs.push({ before, loads, attached, notices: notices.sort(), failures, diagnostics,
+        logs.push({ before, loads, attached, notices: notices.sort(), failures, diagnostics, parsed,
           remaining: doc.forms.length, prevented: submit.defaultPrevented });
       }
       return logs;
     }, { entry: url + "/sitemath.wasm.mjs", corpus });
     expect(results[0]).toEqual({ before: 0, loads: 1, attached: 3, notices: ["0", "6", "8"],
-      diagnostics: corpus.map(row => row.error),
+      parsed: corpus.map(row => row.error),
+      diagnostics: corpus.map(row => row.error
+        ? { errors: [row.error], messages: [], calls: [], forms: 0 }
+        : { errors: [], messages: [row.output], calls: row.loads, forms: 1 }),
       remaining: 2, prevented: false, failures: ["DEPENDENCY_ABSENT", "DEPENDENCY_REVOKED"] });
     expect(results[1]).toEqual(results[0]);
   } finally { await browser.close(); }

@@ -1,5 +1,13 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · guardas entre bibliotecas
+
+[CI cc3faf2](https://github.com/Lexenora/sitemath/actions/runs/50707055977) aprovada. Dry-runs release 0.0.2 e publish válidos, montagem local interrompida por MANIFESTO_FONTE_AUSENTE. Portal com dois estados e três referências, ZIP documental gerado duas vezes com SHA-256 52aaf310471f157967dc0dfc0f5eb59a9cb4d3b2f7c325a9df20a8cf74fbbb1b. Prévia local .tmp/sitemath-preview-cc3faf2.zip com SHA-256 3d9452f065bbf64c857088733e6deed7769eadc72dc6c606afcfc0a9556c083d.
+
+O job d9244570-5a42-4b99-bcbf-aaf4ffe7998a retornou WORKER_INCOMPLETE após 421.070 ms. Capacidade observada de 27 threads, 7.523.852.288 bytes de RAM e 3.088 MiB de GPU livres. Git determinístico de 21/12 às 01h28 UTC confirmado em cc3faf2, dev com somente tests/fixtures/imports.json modificado. Uma consulta terminal. Quatro adições preservadas, três válidas. Na etapa 4 validarCorpus detectou BINDING_CONFLICT em vez de OPTIONAL_UNGUARDED. A entrada usava o nativo price e consultava o alias cost. Q8S 6/10 registrada com recibo. Sem erro de infraestrutura ou reinício. Corrigida apenas a entrada, mantendo a expectativa. Os três controles positivos usam taxas de 1, 2 e 3 vezes o argumento segundo o registro, com tributo de argumento mais um. Além da análise sintática, conferir nos dois motores a saída 7, 7 e 15, cargas por biblioteca, e nenhuma carga, mensagem ou formulário nos quatro negativos. Confirmado por npm run check:all com 4 testes documentais, 46 de produto, 7 de navegador, seis ambientes, tipos, builds, lint e empacotamento.
+
+Próxima etapa de FT-011/013/017. A decisão sobre a suspensão de instruções cruza a ABI Rust, as garantias síncronas públicas e o controle de permissões. Risco 8/10, reservado ao supervisor. Preservar a validação prévia do evento para que a revogação de uma requerida durante uma espera opcional impeça todos os efeitos. Omitir consultas comprovadamente inalcançáveis por curto-circuito estático. Permitir promessa escalar apenas por assinatura explícita e esperar em ordem, preservando contador, orçamento e efeitos únicos. Validar curto-circuito, retomadas concorrentes, rejeição, revogação e descarte. Manter as unidades independentes de dados no Localworker, com nomes permitidos e controles exemplificados. A publicação continua condicionada ao §19 e à correção oficial da montagem.
+
 ## FT-013 e FT-017 · cargas por evento e descarte
 
 [CI de 4c5b096](https://github.com/Lexenora/sitemath/actions/runs/50706137695) aprovada. Simulações release 0.0.2 e publish aprovadas na árvore limpa desse commit. Montagem oficial ainda interrompida por MANIFESTO_FONTE_AUSENTE. Axiotrel/agents.md#23 aberta.

@@ -2,7 +2,9 @@
   {
     "case": "guarda integral habilita a lista declarada e preserva aliases",
     "source": "import optional { fee as cost, tax } from \"rates\"; on.init(() => { if (dependency.available(\"rates\")) { notify.info(cost(3) + tax(3)); } });",
-    "error": null
+    "error": null,
+    "output": "7",
+    "loads": ["rates"]
   },
   {
     "case": "a guarda de um símbolo não confirma o outro",
@@ -12,6 +14,30 @@
   {
     "case": "a consulta usa o símbolo original e não o alias local",
     "source": "import optional { fee as cost } from \"rates\"; on.init(() => { if (dependency.available(\"rates\", \"cost\")) { notify.info(cost(3)); } });",
+    "error": "UNDECLARED_DEPENDENCY"
+  },
+  {
+    "case": "duas guardas de símbolos da mesma biblioteca unidas com && habilitam duas chamadas",
+    "source": "import optional { fee, tax } from \"rates\"; on.init(() => { if (dependency.available(\"rates\", \"fee\") && dependency.available(\"rates\", \"tax\")) { notify.info(fee(3) + tax(3)); } });",
+    "error": null,
+    "output": "7",
+    "loads": ["rates"]
+  },
+  {
+    "case": "duas bibliotecas com mesmo símbolo original mas aliases distintos protegidos por guardas aninhadas",
+    "source": "import optional { fee as costA } from \"ratesA\"; import optional { fee as costB } from \"ratesB\"; on.init(() => { if (dependency.available(\"ratesA\", \"fee\")) { if (dependency.available(\"ratesB\", \"fee\")) { notify.info(costA(3) + costB(3)); } } });",
+    "error": null,
+    "output": "15",
+    "loads": ["ratesA", "ratesB"]
+  },
+  {
+    "case": "a guarda da biblioteca A não autoriza o alias da B",
+    "source": "import optional { fee as cost } from \"ratesA\"; import optional { fee as costB } from \"ratesB\"; on.init(() => { if (dependency.available(\"ratesA\", \"fee\")) { notify.info(costB(3)); } });",
+    "error": "OPTIONAL_UNGUARDED"
+  },
+  {
+    "case": "consultar símbolo alheio à seleção mesmo que conste em outra biblioteca",
+    "source": "import optional { fee } from \"ratesA\"; import optional { tax } from \"ratesB\"; on.init(() => { if (dependency.available(\"ratesA\", \"tax\")) { notify.info(fee(3)); } });",
     "error": "UNDECLARED_DEPENDENCY"
   }
 ]
