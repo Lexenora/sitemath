@@ -97,6 +97,45 @@ on.init(() => {
 
 A função só pode aparecer como fonte direta do laço. O SiteMath pede um item por vez, valida o escalar antes de entregá-lo ao corpo e aplica o orçamento da ação. Quando chega ao limite, uma consulta adicional distingue o fim normal de um item excedente. O iterador fica privado. Na saída antecipada, no descarte e em caso de erro, o motor solicita `return()` se o protocolo o oferece. O adaptador deve liberar os recursos nesse método e cooperar com o sinal de revogação para interromper operações externas pendentes. A falha original tem prioridade sobre um erro posterior de encerramento.
 
+### Métodos e propriedades do anfitrião
+
+Para conectar um objeto, aprove cada membro separadamente. Este exemplo usa um catálogo que já oferece cotação e moeda. No build, passe o texto das declarações a `membersFromTypes` de `scripts/extension-manifest.ts`. Grave o resultado como JSON.
+
+```ts
+const manifest = membersFromTypes(`
+  export declare const catalog: {
+    quote(amount: number): Promise<number>;
+    readonly currency: string;
+    internal: unknown;
+  };
+`, {
+  price: { owner: "catalog", member: "quote", kind: "method" },
+  unit: { owner: "catalog", member: "currency", kind: "property" }
+});
+```
+
+No navegador, o anfitrião fornece o manifesto e o objeto de confiança com os dois membros próprios. O método mantém seu receptor. A propriedade deve ser um dado escalar, mesmo quando o objeto muda. O registro confere seu tipo na descoberta e a cada leitura. Uma propriedade declarada com `get` ou um método herdado falha na descoberta. Ao substituir o catálogo ou a versão, revogue o registro anterior e monte um novo.
+
+```ts
+const registry = SiteMath.createRegistry([{
+  name: "rates", version: "1.0.0", ...manifest,
+  load: () => ({ version: "1.0.0", functions: { catalog } })
+}]);
+SiteMath.mount(document, { registry });
+```
+
+O programa importa os nomes públicos. A leitura de `unit()` não aceita argumentos. O programa não recebe `catalog`, seus campos internos nem uma operação de escrita.
+
+```sitemath
+import required { price as quotePrice, unit } from "rates";
+on.init(() => {
+  notify.info(quotePrice(10));
+  notify.info(unit());
+});
+```
+
+A associação limita o que o programa pode pedir. Cabe ao anfitrião verificar o comportamento do código que aprova, inclusive permissões e efeitos do método. O extrator desse perfil aceita objetos declarados em constantes exportadas com tipo literal ou alias local, métodos com assinaturas escalares e propriedades obrigatórias `readonly`.
+
 ### Extração das assinaturas
 
 No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>` e `AsyncIterable<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.

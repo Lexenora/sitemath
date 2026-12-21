@@ -2,7 +2,7 @@
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
 import { bind, createRegistry, ExtensionCursor, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
 export { createRegistry };
-export type { Approval, Binding, Implementation, Registry, Signature, Status } from "./extensions.js";
+export type { Approval, Binding, Implementation, MemberBinding, Registry, Signature, Status } from "./extensions.js";
 import { runProgram, type Instruction } from "./engine";
 import { add, subtract, divide, multiply, mod, sum, min, max } from "@jeancarloem/formulakit/math/basic";
 import { resolveDslData } from "@jeancarloem/dslens/browser/components/resolve-data";

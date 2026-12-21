@@ -3,7 +3,41 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { signaturesFromTypes } = require(process.cwd() + "/.tmp/tools/scripts/extension-manifest.js");
+const { signaturesFromTypes, membersFromTypes } = require(process.cwd() + "/.tmp/tools/scripts/extension-manifest.js");
+
+test("membros selecionados preservam aliases e sobrecargas sem incluir estado privado", () => {
+  const links = {
+    convert: { kind: "method", owner: "rates", member: "quote" },
+    unit: { kind: "property", owner: "rates", member: "currency" }
+  };
+  const manifest = membersFromTypes(`
+    type Price = number;
+    type Table = { quote(x: Price): Price; quote(x: string): Promise<string>;
+      readonly currency: string; internal: unknown; inspect(): object };
+    declare const local: Table;
+    export { local as rates };
+  `, links);
+  assert.deepEqual({ ...manifest.functions }, {
+    convert: [{ args: ["number"], returns: "number" }, { args: ["string"], returns: "string", async: true }],
+    unit: { args: [], returns: "string" }
+  });
+  assert.deepEqual(manifest.members, links);
+  links.unit.owner = "other";
+  assert.equal(manifest.members.unit.owner, "rates");
+});
+
+test("membros sem origem local, valor somente de tipo e associações protegidas ficam fora do manifesto", () => {
+  const spec = { owner: "catalog", member: "rate", kind: "method" };
+  for (const text of [
+    "declare const catalog: { rate(): number };",
+    "declare const catalog: { rate(): number }; export type { catalog };",
+    'export { catalog } from "external";',
+    "export declare let catalog: { rate(): number };"
+  ]) assert.throws(() => membersFromTypes(text, { fee: spec }), { message: "NOT_EXPORTED:catalog" });
+  for (const member of ["__proto__", "prototype", "constructor", "a.b", "a-b"]) {
+    assert.throws(() => membersFromTypes("", { fee: { ...spec, member } }), { code: "INVALID_MEMBER" });
+  }
+});
 
 test("constantes de função expõem somente a seleção e seguem aliases de itens e retornos", () => {
   for (const [wrapper, iteration] of [["Iterable", "sync"], ["AsyncIterable", "async"]]) {

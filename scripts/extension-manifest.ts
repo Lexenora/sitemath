@@ -2,10 +2,21 @@
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
 
 import { parse } from "@babel/parser";
-import type { Approval, ScalarType, Signature } from "../src/extensions";
+import { copyMembers, type Approval, type MemberBinding, type ScalarType, type Signature } from "../src/extensions";
 
 /** Extrai funções escalares de texto .d.ts sem resolver módulos ou executar a biblioteca. */
 export function signaturesFromTypes(text: string, selection: readonly string[]): Approval["functions"] {
+  return extract(text, selection);
+}
+
+/** Relaciona nomes da DSL apenas aos membros selecionados de constantes exportadas. */
+export function membersFromTypes(text: string, selection: Record<string, MemberBinding>) {
+  const links = copyMembers(selection);
+  const owners = [...new Set([...links.values()].map(link => link.owner))];
+  return { functions: extract(text, owners, links), members: Object.fromEntries(links) };
+}
+
+function extract(text: string, selection: readonly string[], links?: Map<string, MemberBinding>): Approval["functions"] {
   if (!selection.length || new Set(selection).size !== selection.length) throw Error("INVALID_SELECTION");
   const statements = parse(text, { sourceType: "module", plugins: [["typescript", { dts: true }]] }).program.body;
   type Declaration = NonNullable<Extract<typeof statements[number], { type: "ExportNamedDeclaration" }>["declaration"]>;
@@ -60,7 +71,7 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
     throw Error("UNSUPPORTED_TYPE");
   }
   type Callable = Extract<Declaration, { type: "TSDeclareFunction" }> | Extract<TypeNode, { type: "TSFunctionType" }>
-    | Extract<Extract<TypeNode, { type: "TSTypeLiteral" }>["members"][number], { type: "TSCallSignatureDeclaration" }>;
+    | Extract<Extract<TypeNode, { type: "TSTypeLiteral" }>["members"][number], { type: "TSCallSignatureDeclaration" | "TSMethodSignature" }>;
   function addSignature(name: string, fn: Callable) {
     const annotation = fn.type === "TSDeclareFunction" ? fn.returnType : fn.typeAnnotation;
     if (fn.typeParameters || annotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
@@ -85,15 +96,22 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
     functions.set(name, variants);
   }
   const selected = new Set(names.values());
+  const objects = new Map<string, Extract<TypeNode, { type: "TSTypeLiteral" }>>();
   for (const statement of statements) {
     const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
-    if (decl?.type === "TSDeclareFunction" && decl.id && selected.has(decl.id.name)) addSignature(decl.id.name, decl);
+    if (decl?.type === "TSDeclareFunction" && decl.id && selected.has(decl.id.name)) {
+      if (links) throw Error("UNSUPPORTED_OWNER");
+      addSignature(decl.id.name, decl);
+    }
     if (decl?.type !== "VariableDeclaration" || decl.kind !== "const") continue;
     for (const { id, init } of decl.declarations) {
       if (id.type !== "Identifier" || !selected.has(id.name)) continue;
       if (init || id.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
       const type = resolveType(id.typeAnnotation.typeAnnotation);
-      if (type.type === "TSFunctionType") addSignature(id.name, type);
+      if (links) {
+        if (type.type !== "TSTypeLiteral" || objects.has(id.name)) throw Error("UNSUPPORTED_OWNER");
+        objects.set(id.name, type);
+      } else if (type.type === "TSFunctionType") addSignature(id.name, type);
       else if (type.type === "TSTypeLiteral" && type.members.length) {
         for (const member of type.members) {
           if (member.type !== "TSCallSignatureDeclaration") throw Error("UNSUPPORTED_SIGNATURE");
@@ -103,8 +121,26 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
     }
   }
   const manifest: Approval["functions"] = Object.create(null);
-  for (const name of selection) {
-    const local = names.get(name);
+  if (links) for (const [alias, link] of links) {
+    const local = names.get(link.owner);
+    const object = local && objects.get(local);
+    if (!object) throw Error("NOT_EXPORTED:" + link.owner);
+    for (const field of object.members) {
+      if (field.type !== "TSMethodSignature" && field.type !== "TSPropertySignature") continue;
+      const key = field.key;
+      const name = key.type === "Identifier" ? key.name : key.type === "StringLiteral" ? key.value : undefined;
+      if (name !== link.member) continue;
+      if (field.computed || field.optional) throw Error("UNSUPPORTED_MEMBER");
+      if (field.type === "TSMethodSignature" && field.kind === "method" && link.kind === "method") {
+        addSignature(alias, field);
+      } else if (field.type === "TSPropertySignature" && field.readonly && field.typeAnnotation &&
+          link.kind === "property" && !functions.has(alias)) {
+        functions.set(alias, [{ args: [], returns: scalar(field.typeAnnotation.typeAnnotation) }]);
+      } else throw Error("UNSUPPORTED_MEMBER");
+    }
+  }
+  for (const name of links ? links.keys() : selection) {
+    const local = links ? name : names.get(name);
     const variants = local && functions.get(local);
     if (!variants || ["__proto__", "constructor", "prototype"].includes(name)) throw Error("NOT_EXPORTED:" + name);
     manifest[name] = variants.length === 1 ? variants[0] : variants;

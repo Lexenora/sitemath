@@ -1,5 +1,17 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · associação de membros
+
+O perfil de associação seleciona métodos próprios e propriedades escalares de leitura em constantes tipadas locais. A ferramenta de build usa o mesmo extrator de tipos e o registro copia os vínculos. O anfitrião continua responsável pela confiança no código carregado. Não há acesso geral a classes ou protótipos. Os testes cobrem receptor, retorno assíncrono, leitura posterior, revogação, sobrecargas, ocultação, não execução de getters, ausência de alternativa implícita e rejeição antes do primeiro efeito. O navegador exerceu as associações em ambos os motores. Guia técnico atualizado.
+
+Em 21/12, npm run check:all com Node 24 aprovou 4 documentais, 91 de produto e 10 em navegador, seis alvos, tipos, lint, build, empacotamento, doctor e rastreabilidade. JS de 38.656 para 39.745 bytes (14.561 gzip), fachada WASM de 54.055 para 55.517 (16.966 gzip), módulo de 339 bytes. Base v0.0.5 e nova medição com gzipSync do Node. Antes de liberar, ampliar a matriz de rejeições do extrator em dados isolados e repetir a suíte.
+
+## FT-013, FT-017, FT-018 e FT-019 · v0.0.5 publicada
+
+[CI de 7c77fbc](https://github.com/Lexenora/sitemath/actions/runs/50740977801), dez testes em navegador, ZIP de nove documentos, ensaios de release e publish aprovados. A [publicação](https://github.com/Lexenora/sitemath/actions/runs/50741316926) seguiu c9dee6a, 7466d1e e 36c930c. [Tag e release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.5) em 36c930c. Os três anexos conferem em tamanho e SHA-256 com o [manifesto](../../../../dist/releases/v0.0.5/release.json). O npm indicou latest 0.0.5 e o [tarball](https://registry.npmjs.org/@jeancarloem/sitemath/-/sitemath-0.0.5.tgz) público coincidiu byte a byte, 38.661 bytes, SHA-256 48de5b66a44913f138743f053588b96a085e0078fa2947057540402c8be12081.
+
+Branches sincronizadas em 0cd5b12. [Pages](https://github.com/Lexenora/sitemath/actions/runs/50741805671/attempts/1) aprovado. Chrome a 375 px conferiu a versão, o vínculo ao commit e à tentativa, 4 + 84 + 10 testes no painel, sem execução local em produção nem transbordamento. Demo 36 → 48 e 42, quatro versões, [estado documental](https://sitemath.jcem.pro/history/states/372491f71480282245046919a79a00d34d1b351681b5b8f1026f5818631ba37c/README.md.html), RCF e três idiomas com HTTP 200. Sem falhas de página ou respostas HTTP de erro. O GitHub alerta sobre migração dos actions de Node 20 para 24.
+
 ## FT-013 e FT-017 · aprovação de listas e preparo da v0.0.5
 
 [CI de 7bab0f2](https://github.com/Lexenora/sitemath/actions/runs/50739643494) aprovada. O job 16844ca3-ec22-4440-9036-6c88e1302e85 terminou por inferência local. Uma leitura, validarAprovacoes com dez testes aprovados e nenhum commit. O Git determinístico de 21/12 às 06h04 UTC e a inspeção local indicaram somente tests/approval.test.ts modificado em dev sincronizada. Retorno original SHA-256 CB50A6C5E8DB7D0B8E5EED6A5ACB37F9334BA349063D40551C2E656658D4EF4C. Resultado único, avaliação Q8S 3/10 confirmada por recibo. Sem erro de infraestrutura.

@@ -33,11 +33,18 @@ export class ExtensionCursor {
 }
 /** Superfície fornecida pelo anfitrião após o carregamento da versão aprovada. */
 export interface Implementation { version: string; functions: Record<string, unknown> }
+/** Associa uma única chamada pública a um dado próprio do anfitrião. */
+export interface MemberBinding {
+  owner: string;
+  member: string;
+  kind: "method" | "property";
+}
 /** Aprovação explícita de funções escalares do anfitrião. */
 export interface Approval {
   name: string;
   version: string;
   functions: Record<string, Signature | readonly Signature[]>;
+  members?: Record<string, MemberBinding>;
   load: (signal: AbortSignal) => Implementation | Promise<Implementation>;
 }
 /** Situação observável da descoberta no contexto de um registro. */
@@ -51,6 +58,7 @@ export interface Registry {
 type Entry = {
   version: string;
   signatures: Map<string, Signature[]>;
+  members: Map<string, MemberBinding>;
   load: Approval["load"];
   controller: AbortController;
   status: Status;
@@ -88,6 +96,27 @@ function dataList<T>(input: readonly T[], code: string): T[] {
   return items;
 }
 
+/** Copia a associação sem conferir permissões a outras chaves do objeto. */
+export function copyMembers(map: Approval["members"]): Map<string, MemberBinding> {
+  const result = new Map<string, MemberBinding>();
+  const code = "INVALID_MEMBER";
+  if (!map || typeof map !== "object" || Array.isArray(map)) fail(code);
+  const prototype = Object.getPrototypeOf(map);
+  if (prototype !== null && prototype !== Object.prototype) fail(code);
+  for (const alias of Reflect.ownKeys(map)) {
+    if (typeof alias !== "string" || !validName(alias) || !identifier.test(alias)) fail(code);
+    const spec = ownData(map, alias, code);
+    const owner = ownData(spec, "owner", code);
+    const member = ownData(spec, "member", code);
+    const kind = ownData(spec, "kind", code);
+    if (Array.isArray(spec) || Reflect.ownKeys(spec).length !== 3 ||
+        !validName(owner) || !identifier.test(owner) || !validName(member) || !identifier.test(member) ||
+        (kind !== "method" && kind !== "property")) fail(code);
+    result.set(alias, { owner, member, kind });
+  }
+  return result;
+}
+
 /** Copia somente o manifesto aprovado. A descoberta ocorre no primeiro vínculo. */
 export function createRegistry(approvals: readonly Approval[]): Registry {
   const entries = new Map<string, Entry>();
@@ -123,7 +152,13 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
       signatures.set(name, copies);
     }
     if (!signatures.size) fail("INVALID_APPROVAL");
-    entries.set(library, { signatures, version, status: "unverified",
+    const members = "members" in approval ? copyMembers(ownData(approval, "members", "INVALID_MEMBER")) : new Map<string, MemberBinding>();
+    for (const [name, link] of members) {
+      const variants = signatures.get(name);
+      if (!variants || (link.kind === "property" && (variants.length !== 1 || variants[0].args.length ||
+          variants[0].async || variants[0].iteration))) fail("INVALID_MEMBER");
+    }
+    entries.set(library, { signatures, members, version, status: "unverified",
       load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
   const registry: Registry = Object.freeze({
@@ -141,6 +176,32 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
   return registry;
 }
 
+function dataValue(object: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(object, key);
+  return descriptor && Object.hasOwn(descriptor, "value") ? descriptor.value : undefined;
+}
+
+/** Preserva o receptor do método. A propriedade é relida sem ativar acessores. */
+function adapt(surface: object, name: string, entry: Entry): Function | undefined {
+  const link = entry.members.get(name);
+  if (!link) {
+    const fn = dataValue(surface, name);
+    return typeof fn === "function" ? fn : undefined;
+  }
+  const owner = dataValue(surface, link.owner);
+  if (!owner || typeof owner !== "object" || Array.isArray(owner)) return;
+  const value = dataValue(owner, link.member);
+  if (link.kind === "method") {
+    if (typeof value === "function") return (...args: unknown[]) => Reflect.apply(value, owner, args);
+    return;
+  }
+  const type = entry.signatures.get(name)![0].returns;
+  if (matches(value, type)) return () => {
+    const current = dataValue(owner, link.member);
+    return matches(current, type) ? current : undefined;
+  };
+}
+
 function discover(entry: Entry): void {
   if (entry.status !== "unverified") return;
   entry.status = "loading";
@@ -150,13 +211,13 @@ function discover(entry: Entry): void {
   const load = entry.load;
   Promise.resolve().then(() => signal.aborted ? null : load(signal)).then(implementation => {
     if (signal.aborted) return;
-    const version = implementation && Object.getOwnPropertyDescriptor(implementation, "version")?.value;
-    const surface = implementation && Object.getOwnPropertyDescriptor(implementation, "functions")?.value;
+    const version = implementation && dataValue(implementation, "version");
+    const surface = implementation && dataValue(implementation, "functions");
     const calls = new Map<string, Function>();
     if (version === entry.version && surface && typeof surface === "object") {
       for (const name of entry.signatures.keys()) {
-        const fn = Object.getOwnPropertyDescriptor(surface, name)?.value;
-        if (typeof fn === "function") calls.set(name, fn);
+        const fn = adapt(surface, name, entry);
+        if (fn) calls.set(name, fn);
       }
     }
     if (signal.aborted) return;

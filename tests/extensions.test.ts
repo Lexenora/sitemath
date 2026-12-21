@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import type { Approval, Implementation, Registry } from "../src/sitemath";
-import { signaturesFromTypes } from "../scripts/extension-manifest";
+import { membersFromTypes, signaturesFromTypes } from "../scripts/extension-manifest";
 import "./approval.test";
 
 const api: typeof import("../src/sitemath") = require(resolve("dist/sitemath.js"));
@@ -75,6 +75,111 @@ function mount(source: string, registry?: Registry, maxIterations?: number) {
   instance.form?.addEventListener("sitemath:error", onError);
   return { report, instance };
 }
+
+const ratesMembers = () => membersFromTypes(`
+  type Price = number;
+  type Rates = { quote(value: Price): Promise<Price>; readonly currency: string; privateState: unknown };
+  declare const internal: Rates;
+  export { internal as catalog };
+`, {
+  double: { owner: "catalog", member: "quote", kind: "method" },
+  unit: { owner: "catalog", member: "currency", kind: "property" }
+});
+const prices = required.replace("twice", "twice, unit") + init(call + " notify.info(unit());");
+
+test("método preserva receptor e promessa, propriedade só admite leitura e revogação vale para ambos", async () => {
+  const catalog = { factor: 3, currency: "BRL", async quote(value: number) { return value * this.factor; } };
+  const manifest = ratesMembers();
+  const registry = api.createRegistry([{ name: "rates", version: "1.0.0", ...manifest,
+    load: () => ({ version: "1.0.0", functions: { catalog } }) }]);
+  manifest.members.double.member = "privateState";
+  manifest.members.unit.owner = "other";
+  const { instance, report } = mount(prices, registry);
+  await tick();
+  assert.deepEqual(report, { attached: 1, messages: ["12", "BRL"], errors: [] });
+  catalog.currency = "EUR";
+  instance.run("init");
+  await tick();
+  assert.deepEqual(report.messages, ["12", "BRL", "12", "EUR"]);
+  registry.revoke("rates");
+  instance.run("init");
+  await tick();
+  assert.deepEqual(report.errors, ["DEPENDENCY_REVOKED"]);
+  assert.equal(report.messages.length, 4);
+  instance.dispose();
+});
+
+test("nenhum efeito com receptor, método ou valor incompatível, mesmo com função solta homônima", async () => {
+  let calls = 0;
+  const quote = () => { calls++; return Promise.resolve(1); };
+  const catalog = { currency: "EUR", quote };
+  for (const functions of [
+    Object.create({ catalog }),
+    { get catalog() { calls++; return catalog; } },
+    { catalog: Object.create(catalog) },
+    { catalog: { currency: "EUR", get quote() { calls++; return quote; } } },
+    { catalog: { quote, get currency() { calls++; return "EUR"; } } },
+    { catalog: { quote, currency: {} } }, { catalog: { ...catalog, quote: 42 } }
+  ]) {
+    Object.assign(functions, { double: quote, unit: () => "USD" });
+    const registry = api.createRegistry([{ ...ratesMembers(), name: "rates", version: "1.0.0",
+      load: () => ({ version: "1.0.0", functions }) }]);
+    const { instance, report } = mount(required + init("notify.info(42); " + call), registry);
+    await tick();
+    assert.deepEqual(report, { attached: 0, messages: [], errors: ["DEPENDENCY_INCOMPATIBLE"] });
+    instance.dispose();
+  }
+  assert.equal(calls, 0);
+});
+
+test("propriedade aprovada é revalidada sem ler getter após a descoberta", async () => {
+  let calls = 0;
+  const catalog = { currency: "USD", quote: () => Promise.resolve(1) };
+  const registry = api.createRegistry([{ ...ratesMembers(), name: "rates", version: "1.0.0",
+    load: () => ({ version: "1.0.0", functions: { catalog } }) }]);
+  const { instance, report } = mount('import required { unit } from "rates";' + init("notify.info(unit());"), registry);
+  await tick();
+  for (const descriptor of [{ value: {} }, { get() { calls++; return "BRL"; } }]) {
+    Object.defineProperty(catalog, "currency", descriptor);
+    instance.run("init");
+    await tick();
+  }
+  assert.deepEqual(report.messages, ["USD"]);
+  assert.deepEqual(report.errors, ["INVALID_EXTENSION_RESULT", "INVALID_EXTENSION_RESULT"]);
+  assert.equal(calls, 0);
+  instance.dispose();
+});
+
+test("objeto, método interno e estado não são importáveis nem causam carga", async () => {
+  let loads = 0;
+  const registry = api.createRegistry([{ ...ratesMembers(), name: "rates", version: "1.0.0",
+    load: () => { loads++; return values(); } }]);
+  for (const symbol of ["catalog", "quote", "privateState", "currency"]) {
+    const { instance, report } = mount(required.replace("double", symbol) + init("notify.info(1);"), registry);
+    await tick();
+    assert.deepEqual(report, { attached: 0, messages: [], errors: ["DEPENDENCY_UNEXPOSED"] });
+    instance.dispose();
+  }
+  assert.equal(loads, 0);
+});
+
+test("metadados de membro exigem assinatura, tipo de associação e identificadores próprios", () => {
+  let reads = 0;
+  const link = { owner: "catalog", member: "quote", kind: "method" } as const;
+  for (const members of [null, [], { missing: link }, { double: { ...link, path: "" } },
+    { double: { ...link, kind: "property" } }, { double: { ...link, kind: "event" } },
+    { double: { ...link, owner: "lib.catalog" } }, { double: { ...link, member: "constructor" } },
+    { double: Object.create(link) }, Object.create({ double: link }),
+    { get double() { reads++; return link; } }, { double: { ...link, get member() { reads++; return "quote"; } } }
+  ]) assert.throws(() => api.createRegistry([{ ...approved(() => values()), members }]), { code: "INVALID_MEMBER" });
+  for (const signature of [{ async: true }, { iteration: "sync" as const }]) {
+    assert.throws(() => api.createRegistry([{ ...approved(() => values()),
+      functions: { unit: { args: [], returns: "string", ...signature } },
+      members: { unit: { ...link, kind: "property" } }
+    }]), { code: "INVALID_MEMBER" });
+  }
+  assert.equal(reads, 0);
+});
 
 const streamImport = 'import required { rows } from "table";';
 function table(asyncMode: boolean, create: () => unknown): Registry {
