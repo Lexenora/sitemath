@@ -82,6 +82,8 @@ O adaptador permite argumentos e resultados `string`, `boolean` e `number` finit
 
 Para uma função que devolve `Promise<number>`, declare a assinatura `{ args: ["number"], returns: "number", async: true }`. O programa escreve a chamada como de costume. A instância espera o resultado antes de continuar a expressão ou passar à próxima ação. Outras instâncias continuam executando. Os dois motores preservam o orçamento de iterações. Um retorno síncrono nessa assinatura ou uma promessa em assinatura síncrona gera `INVALID_EXTENSION_RESULT`. Uma rejeição produz `EXTENSION_FAILED`. Descartar a instância ou revogar a aprovação interrompe a espera e impede a aplicação do resultado tardio. O cancelamento da operação externa em si depende do anfitrião.
 
+O registro lê os dados próprios de cada aprovação, função e assinatura no momento da criação. Use listas densas de argumentos e sobrecargas, sem getters, campos herdados ou posições vazias. Uma declaração inválida gera `INVALID_APPROVAL` ou `INVALID_SIGNATURE` antes da carga. Alterar as listas originais depois do registro não muda o contrato aprovado. Forneça objetos de dados confiáveis. Um `Proxy` pode executar código até em operações de reflexão e fica fora dessa garantia.
+
 ### Iteração controlada pelo formulário
 
 Para ler números, o anfitrião pode declarar `rows: { args: [], returns: "number", iteration: "async" }` e entregar uma função geradora assíncrona. Use `iteration: "sync"` para uma função que entrega um iterável síncrono. O perfil de iteração não se combina com `async: true`.

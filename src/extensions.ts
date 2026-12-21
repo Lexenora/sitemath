@@ -72,34 +72,59 @@ function fail(code: string, binding?: Binding): never {
   throw Object.assign(Error(message), { code, line: binding?.line ?? 0, column: binding?.column ?? 0 });
 }
 
+/** Lê cada dado do contrato uma vez, sem ativar getters nem procurar uma implementação no protótipo. */
+function ownData<T extends object, K extends keyof T>(object: T, key: K, code: string): T[K] {
+  if (!object || typeof object !== "object") fail(code);
+  const descriptor = Object.getOwnPropertyDescriptor(object, key);
+  if (!descriptor || !Object.hasOwn(descriptor, "value")) fail(code);
+  return descriptor.value;
+}
+
+/** A iteração de entrada pode ser redefinida. Copiar somente índices próprios e densos. */
+function dataList<T>(input: readonly T[], code: string): T[] {
+  if (!Array.isArray(input)) fail(code);
+  const items: T[] = [];
+  for (let index = 0; index < input.length; index++) items.push(ownData(input, index, code));
+  return items;
+}
+
 /** Copia somente o manifesto aprovado. A descoberta ocorre no primeiro vínculo. */
 export function createRegistry(approvals: readonly Approval[]): Registry {
   const entries = new Map<string, Entry>();
-  for (const approval of approvals) {
-    if (!validName(approval?.name) || entries.has(approval.name) || typeof approval.version !== "string" ||
-        !/^\d+\.\d+\.\d+$/u.test(approval.version) || typeof approval.load !== "function" ||
-        !approval.functions || typeof approval.functions !== "object") fail("INVALID_APPROVAL");
+  for (const approval of dataList(approvals, "INVALID_APPROVAL")) {
+    const library = ownData(approval, "name", "INVALID_APPROVAL");
+    const version = ownData(approval, "version", "INVALID_APPROVAL");
+    const load = ownData(approval, "load", "INVALID_APPROVAL");
+    const functions = ownData(approval, "functions", "INVALID_APPROVAL");
+    if (!validName(library) || entries.has(library) || typeof version !== "string" ||
+        !/^\d+\.\d+\.\d+$/u.test(version) || typeof load !== "function" ||
+        !functions || typeof functions !== "object" || Array.isArray(functions)) fail("INVALID_APPROVAL");
     const signatures = new Map<string, Signature[]>();
-    for (const [name, spec] of Object.entries(approval.functions)) {
-      const variants: readonly Signature[] = Array.isArray(spec) ? spec : [spec as Signature];
+    for (const name of Object.keys(functions)) {
+      const spec = ownData(functions, name, "INVALID_SIGNATURE");
+      const variants = Array.isArray(spec) ? dataList<Signature>(spec, "INVALID_SIGNATURE") : [spec as Signature];
       if (!identifier.test(name) || !validName(name) || !variants.length) fail("INVALID_SIGNATURE");
       const unique = new Set<string>();
       const copies: Signature[] = [];
       for (const variant of variants) {
-        if (!Array.isArray(variant?.args) || !Array.from(variant.args).every(t => types.has(t)) ||
-            !types.has(variant.returns) || (variant.async !== undefined && typeof variant.async !== "boolean") ||
-            (variant.iteration !== undefined && (variant.async || !["sync", "async"].includes(variant.iteration))))
+        const args = dataList(ownData(variant, "args", "INVALID_SIGNATURE"), "INVALID_SIGNATURE");
+        const returns = ownData(variant, "returns", "INVALID_SIGNATURE");
+        const async = "async" in variant ? ownData(variant, "async", "INVALID_SIGNATURE") : undefined;
+        const iteration = "iteration" in variant ? ownData(variant, "iteration", "INVALID_SIGNATURE") : undefined;
+        if (!args.every(t => types.has(t)) || !types.has(returns) ||
+            (async !== undefined && typeof async !== "boolean") ||
+            (iteration !== undefined && (async || !["sync", "async"].includes(iteration))))
           fail("INVALID_SIGNATURE");
-        const key = variant.args.join(",");
+        const key = args.join(",");
         if (unique.has(key)) fail("AMBIGUOUS_SIGNATURE");
         unique.add(key);
-        copies.push({ args: [...variant.args], returns: variant.returns, async: variant.async === true, iteration: variant.iteration });
+        copies.push({ args, returns, async: async === true, iteration });
       }
       signatures.set(name, copies);
     }
     if (!signatures.size) fail("INVALID_APPROVAL");
-    entries.set(approval.name, { signatures, version: approval.version, status: "unverified",
-      load: approval.load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
+    entries.set(library, { signatures, version, status: "unverified",
+      load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
   const registry: Registry = Object.freeze({
     status(name: string) { return entries.get(name)?.status ?? "absent"; },

@@ -633,6 +633,7 @@
         "scripts/extension-manifest.ts",
         "src/extensions.ts",
         "src/sitemath.ts",
+        "tests/approval.test.ts",
         "tests/extensions.test.ts",
         "tests/manifest.test.ts",
         "tests/site.test.ts",

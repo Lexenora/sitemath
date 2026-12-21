@@ -16,6 +16,15 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
       type Api = typeof import("../src/sitemath");
       const logs = [];
       for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        let reads = 0;
+        let rejected = "";
+        try {
+          api.createRegistry([{
+            name: "rates", version: "1.0.0",
+            functions: { get fee() { reads++; return { args: ["number"], returns: "number" } as const; } },
+            load() { throw Error("unexpected load"); }
+          }]);
+        } catch (error) { rejected = (error as { code: string }).code; }
         const doc = document.implementation.createHTMLDocument();
         let loads = 0;
         const notices: string[] = [];
@@ -84,12 +93,12 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
         const submit = new Event("submit", { cancelable: true });
         detached.form.dispatchEvent(submit);
         await new Promise<void>(done => setTimeout(done, 0));
-        logs.push({ before, loads, attached, notices: notices.sort(), failures, diagnostics, parsed,
+        logs.push({ reads, rejected, before, loads, attached, notices: notices.sort(), failures, diagnostics, parsed,
           remaining: doc.forms.length, prevented: submit.defaultPrevented });
       }
       return logs;
     }, { entry: url + "/sitemath.wasm.mjs", corpus });
-    expect(results[0]).toEqual({ before: 0, loads: 1, attached: 3, notices: ["0", "6", "8"],
+    expect(results[0]).toEqual({ reads: 0, rejected: "INVALID_SIGNATURE", before: 0, loads: 1, attached: 3, notices: ["0", "6", "8"],
       parsed: corpus.map(row => row.error),
       diagnostics: corpus.map(row => row.error
         ? { errors: [row.error], messages: [], calls: [], forms: 0 }

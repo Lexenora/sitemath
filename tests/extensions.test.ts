@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import type { Approval, Implementation, Registry } from "../src/sitemath";
 import { signaturesFromTypes } from "../scripts/extension-manifest";
+import "./approval.test";
 
 const api: typeof import("../src/sitemath") = require(resolve("dist/sitemath.js"));
 const required = 'import required { double as twice } from "rates";';
@@ -387,6 +388,25 @@ test("revogação durante a espera opcional invalida o evento antes de seus efei
   await tick();
   assert.deepEqual(block.report, { attached: 1, messages: [], errors: ["DEPENDENCY_REVOKED"] });
   registry.revoke("slow");
+});
+
+test("o registro copia dados próprios sem aceitar contratos herdados ou reter estruturas do anfitrião", async () => {
+  const spec = approved(() => values());
+  assert.throws(() => api.createRegistry([Object.create(spec)]), { code: "INVALID_APPROVAL" });
+  const inherited = Object.create({ async: true });
+  Object.assign(inherited, { args: ["number"], returns: "number" });
+  assert.throws(() => api.createRegistry([{ ...spec, functions: { double: inherited } }]), { code: "INVALID_SIGNATURE" });
+  const args: ("number" | "string")[] = ["number"];
+  const functions = Object.create(null);
+  functions.double = { args, returns: "number" };
+  const registry = api.createRegistry([Object.freeze({ ...spec, functions })]);
+  args[0] = "string";
+  functions.double.returns = "string";
+  delete functions.double;
+  const block = mount(required + init(call), registry);
+  await tick();
+  assert.deepEqual(block.report, { attached: 1, messages: ["8"], errors: [] });
+  block.instance.dispose();
 });
 
 test("o carregador não libera getters ou implementações herdadas", async () => {

@@ -1,5 +1,28 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-018 e FT-019 · v0.0.4 publicada
+
+[CI de e33e18c](https://github.com/Lexenora/sitemath/actions/runs/50737799611) aprovada. O relatório reproduziu a saída dessa execução em uma prévia isolada. YAML, tipos, dez testes de navegador, ZIP de nove documentos e ensaios de release e publish aprovados. A [execução de release](https://github.com/Lexenora/sitemath/actions/runs/50738073006) seguiu b46008a, 15b0149 e 852c015. O npm informou latest antes do fim do processamento. O fluxo aguardou o tarball e o download público confirmou os 38.400 bytes da montagem. [Tag e release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.4) em 852c015, três anexos com tamanhos e hashes do [manifesto](../../../../dist/releases/v0.0.4/release.json). ZIP documental com SHA-256 dd0337e1480235af590596d4dfae7d305a79953bfd2e183f19f3f4e729675ddb.
+
+Convergência das branches em f65583a. [Pages](https://github.com/Lexenora/sitemath/actions/runs/50739074993/attempts/1) e [painel](https://sitemath.jcem.pro/#verification) conferidos em Chrome com 375 px. Revisão, tentativa, 4 documentais, 66 de produto e 10 em navegador, sem botão de execução local em produção. Sem transbordamento horizontal. Demo 36 → 48 e 42, histórico v0.0.4, v0.0.3 e v0.0.2, padrão 50edb21c54181a2868943eb5e7e4ef6de8ede9f6d2d4345d4253df902f87737e. Documentação nas três línguas e RCF com HTTP 200. [Evidências na Issue 1](https://github.com/Lexenora/sitemath/issues/1#issuecomment-7903171800).
+
+Medições públicas de 21/12/2026. Chrome headless em Windows, contexto novo e cache desativado a cada navegação em 375 × 812 px. Três amostras por perfil. Medianas até a saída 36 e da seleção de Sum à saída 42 após diagnóstico INVALID_DECLARATION. TaskDuration e heap do alvo pai ao obter 36. Bytes CDP do alvo pai até a recuperação, sem garantia de incluir o processo do iframe.
+
+| Versão | Perfil | Inicial ms | Recuperação ms | Tarefas s | Heap JS B | Bytes CDP |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| v0.0.3 | normal | 1749 | 111 | 0.553551 | 2758412 | 10850 |
+| v0.0.3 | CPU 4×, 2G | 2611 | 926 | 1.425705 | 2923220 | 10846 |
+| v0.0.4 | normal | 338 | 108 | 0.223433 | 2603076 | 11373 |
+| v0.0.4 | CPU 4×, 2G | 2673 | 911 | 1.453196 | 2851480 | 11398 |
+
+Emulação com CPU quatro vezes mais lenta, 500 ms de latência e 32.000/16.000 B/s. A mediana inicial do perfil limitado cresceu 62 ms e o tráfego observado cresceu 552 B. Faixas de 2.483 a 2.786 ms e de 2.527 a 3.858 ms nesse perfil. A variação e o número de amostras impedem inferência causal. Sem ensaio em dispositivo físico limitado. O cliente usa actions v4/v5 que receberam avisos de migração do Node 20. As execuções passaram sob Node 24.
+
+## FT-013 e FT-017 · validação do registro após v0.0.4
+
+§20, TODO de f3c0b51 linhas 236–302 e 464–501. Na base o registro aceitou getters nos nove campos exercitados, com uma a quatro leituras por campo. O carregador já recusava getters de implementação. A aprovação agora exige descritores de dados próprios e cópias de listas densas, sem ativar getters ou iteradores redefinidos. Objeto Proxy hostil fica fora do limite de confiança do anfitrião. A suíte local passou com 4 documentais, 68 do produto e 10 em Chrome, incluindo zero leituras de getter nos dois motores e imutabilidade após alteração dos dados fornecidos. Lint, tipos, seis alvos, builds, pacote, doctor e rastreabilidade aprovados. Este incremento não está na v0.0.4.
+
+Próxima unidade local de risco 2/10. Apenas tests/approval.test.ts, base local SHA-256 9C9C5BDC135F96EC989301BC159104760AC0BD6187956992FB9D4AA10B895230. Completar os controles de posições vazias e getters em listas e o caso válido congelado. Um arquivo pequeno e um comando Node 24 com permissões de leitura limitadas, sem recompilação ou Git pelo Worker. Verificador aprovado na base. Estimativa com margem de 5 mil tokens, sem reabrir a análise do motor. Alertas de progresso, contexto e verificação motivaram o teste isolado. Revisão, tipos, suíte integral e publicação 0.0.5 condicionada à prova das listas. Cliente sem ação de compactação manual nativa.
+
 ## FT-013, FT-017, FT-018 e FT-019 · v0.0.3 publicada
 
 [CI de 31a93ec](https://github.com/Lexenora/sitemath/actions/runs/50736519358) e ensaios aprovados. npm run release -- 0.0.3 gerou 6c293bf, bc11b29 e o gatilho 90fbd16. [Workflow](https://github.com/Lexenora/sitemath/actions/runs/50736802906) confirmado na primeira tentativa. latest do npm e download público de 38.400 bytes conferidos contra o pacote aprovado. Tag v0.0.3 no gatilho e [release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.3) pública com todos os tamanhos e SHA-256 do [manifesto](../../../../dist/releases/v0.0.3/release.json). ZIP documental de 48.495 bytes com SHA-256 2e060ae58ab610e1ef2f824127bf0f8323695f34be632df900e2ae9d78d43b24.
