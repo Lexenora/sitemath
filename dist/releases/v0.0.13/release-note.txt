@@ -1,0 +1,4 @@
+Release v0.0.13
+
+- 2cccfb1 chore: prepara release v0.0.13
+- adbb59f Validar associações no build e preservar o arquivo ao limitar o seletor de versões
