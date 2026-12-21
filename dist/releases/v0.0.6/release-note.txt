@@ -1,0 +1,6 @@
+Release v0.0.6
+
+- 62a2ac8 chore: prepara release v0.0.6
+- 728ef91 Exigir dez recusas de membros e confirmar os vínculos válidos no extrator
+- 337e568 Verificar declarações recusadas pelo extrator de membros com matriz isolada
+- e072f1d Associar métodos e propriedades aprovados sem expor o objeto ao programa
