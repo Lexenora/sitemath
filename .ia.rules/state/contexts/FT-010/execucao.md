@@ -1,5 +1,13 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-017 e FT-018 · execução visual e desempenho
+
+[Matriz de aceite e medições](aceite-17-18.md). A conferência dos corpos das Issues abertas #1 e #2 em 21/12 coincidiu com a captura, normalizando CRLF e espaços de borda. Últimos comentários públicos nas versões 0.0.4 e 0.0.2, respectivamente. Nenhum fechamento nesta etapa.
+
+72fb323 mede a transferência inclusive da execução isolada. 41bf3ea corrige a troca de comando na carga, o cancelamento e o custo da repetição. Em 375 px, os ensaios sob afinidade limitada a um processador lógico confirmaram 12 → 6 pedidos e mediana de recuperação 2371 → 54 ms. Cinco testes dirigidos do editor e 187 testes pelo comando oficial na interface. Abertura inicial custa mais 338 bytes gzip. A restrição atua na máquina disponível. A prova não abrange dispositivo distinto com pouca memória física.
+
+A revisão C13 não identificou impacto nas declarações de terceiros. A demo não fornece aprovações de integração. O ciclo de vida usa o descarte público e mantém a origem opaca. 421d9a9 sincronizou quatro sentenças do §22 nos três idiomas sem mudança semântica. ROUND_TRIP_OK 421d9a966cb20c4c0b578767aa39880efd86be41 4. A identidade do npm permanece a do workflow 50804850834 de Lexenora/sitemath, sem alteração de package.json ou release.yml desde v0.0.21.
+
 ## FT-011 · sincronização do §19 e plano de desempenho da FT-018
 
 455b450 sincronizou seis marcadores nos três idiomas. 117, 119, 125 e 127 têm prova em 55afba3, 121 em d39672e e 123 em 53a2e6c. ROUND_TRIP_OK 455b450f737b55ad22f49a5dd34acbb950e657bd 6. Oito testes documentais e validação do mapa passaram. Nenhuma mudança semântica no contrato SM-IC-1. A matriz de aceite preserva a distinção de DSLens e SiteMath.

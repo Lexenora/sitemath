@@ -56,6 +56,13 @@
       "path": ".ia.rules/state/history/FT-016.ia",
       "sha256": "a2e54365f4393925569815db26ec83166d8e2025986549fb4392a1428d64d766",
       "state": "pendente-validacao"
+    },
+    {
+      "id": "FT-017",
+      "name": "Regressões, fixtures e CI",
+      "path": ".ia.rules/state/history/FT-017.ia",
+      "sha256": "0517c9bf9eabf3a216b46383ee65e1684700aa2395ef153285cab08b1ec8d7e9",
+      "state": "pendente-validacao"
     }
   ]
 }
