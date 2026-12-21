@@ -118,6 +118,29 @@ O registro usa o leitor padrão do ambiente. Um fluxo bloqueado, um objeto que a
 
 O fim natural libera o leitor. Saída antecipada, erro de item, excesso do limite, descarte e revogação solicitam o cancelamento e liberam a trava sem aguardar a conclusão externa. Se a fonte mantiver assinaturas ou recursos próprios, implemente `cancel()` e libere-os também no término natural e na falha da própria fonte. Uma falha de leitura gera `EXTENSION_FAILED`. Dados já entregues permanecem válidos. O leitor e o controlador não ficam acessíveis ao programa.
 
+### Eventos e callbacks
+
+O anfitrião pode converter uma fonte de eventos em um fluxo aprovado com `SiteMath.createEventStream`. No perfil anterior, exponha apenas `rows` e declare o retorno `ReadableStream<number>`. O exemplo usa um `EventTarget` privado do anfitrião. O formulário consome os valores com o mesmo `for...of`.
+
+```ts
+const source = new EventTarget();
+function rows(): ReadableStream<number> {
+  return SiteMath.createEventStream<number>(({ signal, next, close, fail }) => {
+    source.addEventListener("sample", event => {
+      const value: unknown = (event as CustomEvent).detail;
+      if (typeof value === "number" && Number.isFinite(value)) next(value);
+      else fail();
+    }, { signal });
+    source.addEventListener("end", close, { signal });
+    source.addEventListener("failure", fail, { signal });
+  }, 8);
+}
+```
+
+Crie uma inscrição por chamada. O canal congelado entrega os callbacks `next`, `close`, `fail` e o sinal de cancelamento. Para outras APIs, ligue a remoção dos ouvintes ao evento `abort` desse sinal. O primeiro término desativa os callbacks e dispara o sinal. `close()` preserva a ordem dos itens na fila. `fail()`, uma exceção na inscrição ou uma promessa rejeitada antes do encerramento descartam a fila e produzem `EVENT_FAILED` no leitor. Resolver a promessa de inscrição não encerra a fonte. O produtor precisa sinalizar o fim.
+
+O segundo argumento limita a fila a um inteiro de 1 a `MAX_ITERATIONS`, com padrão 1. A capacidade é independente do orçamento do laço. O leitor recebe `EVENT_OVERFLOW` se a fila encher e chegar outro item. A fonte aceita texto, booleano ou número finito. Valores fora desse conjunto produzem `INVALID_EVENT_ITEM`. No programa, uma falha de leitura segue a regra do perfil de fluxo. Um escalar que diverge da assinatura gera `INVALID_EXTENSION_RESULT`. A fonte não recebe o formulário, o escopo ou o programa.
+
 ### Métodos e propriedades do anfitrião
 
 Para conectar um objeto, aprove cada membro separadamente. Este exemplo usa um catálogo que já oferece cotação e moeda. No build, passe o texto das declarações a `membersFromTypes` de `scripts/extension-manifest.ts`. Grave o resultado como JSON.

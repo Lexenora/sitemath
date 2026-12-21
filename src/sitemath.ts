@@ -134,6 +134,53 @@ export class SiteMathError extends Error {
 
 const DEFAULT_CONFIG: Required<SiteMathConfig> = Object.freeze({ maxIterations: 500, onNotify: null, price: null, registry: null });
 
+/** Canal exclusivo do anfitrião. O programa recebe somente os itens escalares do fluxo. */
+export interface EventSink<T extends number | string | boolean> {
+  /** Use este sinal para remover ouvintes inclusive ao descartar o formulário. */
+  readonly signal: AbortSignal;
+  readonly next: (item: T) => void;
+  readonly close: () => void;
+  readonly fail: () => void;
+}
+
+/** Adapta uma assinatura de eventos ao perfil stream, com fila limitada e término único. */
+export function createEventStream<T extends number | string | boolean>(
+  subscribe: (sink: EventSink<T>) => void | Promise<void>, capacity = 1
+): ReadableStream<T> {
+  if (typeof subscribe !== "function") throw new SiteMathError("INVALID_CALLBACK", "Assinatura de eventos inválida.");
+  if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > MAX_ITERATIONS)
+    throw new SiteMathError("INVALID_EVENT_CAPACITY", "Capacidade de eventos inválida.");
+  const lifetime = new AbortController();
+  const signal = lifetime.signal;
+  return new ReadableStream<T>({
+    start(controller) {
+      function finish(code?: string) {
+        if (signal.aborted) return;
+        lifetime.abort();
+        if (code) controller.error(new SiteMathError(code, "Falha na fonte de eventos."));
+        else controller.close();
+      }
+      const sink: EventSink<T> = Object.freeze({
+        signal,
+        next(item: T) {
+          if (signal.aborted) return;
+          if (typeof item !== "string" && typeof item !== "boolean" && !Number.isFinite(item))
+            return finish("INVALID_EVENT_ITEM");
+          if ((controller.desiredSize ?? 0) <= 0) return finish("EVENT_OVERFLOW");
+          controller.enqueue(item);
+        },
+        close: () => finish(),
+        fail: () => finish("EVENT_FAILED")
+      });
+      try {
+        const pending = subscribe(sink);
+        if (pending !== undefined) Promise.prototype.then.call(pending, undefined, sink.fail);
+      } catch { sink.fail(); }
+    },
+    cancel() { lifetime.abort(); }
+  }, { highWaterMark: capacity });
+}
+
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
   let index = 0;

@@ -1,5 +1,19 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · eventos com fila limitada
+
+A função createEventStream do anfitrião reutiliza o perfil stream. Cada inscrição recebe callbacks congelados e um AbortSignal, sem referência ao runtime ou ao formulário. Fila com capacidade inteira de 1 a MAX_ITERATIONS e padrão 1. Sucesso preserva a ordem dos itens. Excesso, dados inválidos e falhas de inscrição interrompem o fluxo. O primeiro término aborta os ouvintes, inclusive sob reentrada. A promessa de inscrição não substitui o sinal de término. O guia técnico detalha as responsabilidades do produtor.
+
+Em Chrome, dois formulários em cada motor receberam 4. A saída do primeiro removeu seu ouvinte. Apenas o segundo recebeu 6. Após o descarte, o envio de 99 não acionou nenhum deles. Os 52 testes Node de extensões passaram. npm run check:all aprovou 4 documentais, 100 de produto e 11 de navegador, seis alvos, tipos, lint, builds, empacotamento, doctor e rastreabilidade. JS de 40.199 para 41.006 bytes (15.042 gzip), fachada WASM de 56.265 para 57.416 (17.531 gzip). Módulo de 339 bytes.
+
+O teste de eventos com leitura restrita passou nos dois casos iniciais. SHA-256 de tests/fixtures/events.json em disco 80671744C84E13C241F6DE7039D8162ACDFF25A3281B666EF211F95BE56CCCCF. Próxima unidade de risco baixo, sem outra escrita, rede nem Git. O job anterior foi conciliado no extrator de membros. Para esta unidade, mudar de edição por trecho para gravação integral da pequena matriz, delimitar o acesso à norma e usar outro comando, validado no Node 24. Estimativa de 6 mil tokens com norma, entrada, casos, diagnóstico e margem para ferramenta. Aceite por cenário, diagnóstico, sequência entregue e contagem de encerramentos. Após revisão e avaliação, repetir suíte completa, liberar e conferir a 0.0.8. Compactação manual nativa da conversa indisponível nesta interface.
+
+## FT-013, FT-017, FT-018 e FT-019 · v0.0.7
+
+[CI de b0cebad](https://github.com/Lexenora/sitemath/actions/runs/50753981034), ensaios release e publish, dez testes em navegador e ZIP com nove documentos aprovados. O [workflow](https://github.com/Lexenora/sitemath/actions/runs/50754247012) seguiu 5c002d6, 0e1e4eb e 52c8bd4. [Tag e release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.7) em 52c8bd4. Às 07h55 UTC latest já apontava para 0.0.7, mas o download ainda respondia 404. O fluxo aguardou. Confirmei o [pacote](https://registry.npmjs.org/@jeancarloem/sitemath/-/sitemath-0.0.7.tgz) às 07h57, 39.951 bytes idênticos, SHA-256 b1b7782e09233106a4d33971564dc72445bc2dab55d5fc4576c0a1f465e24a83. Três anexos com tamanhos e hashes do [manifesto](../../../../dist/releases/v0.0.7/release.json), branches em 1b4f21b.
+
+[Pages](https://github.com/Lexenora/sitemath/actions/runs/50755612286/attempts/1) aprovado. Em Chrome a 375 px, revisão e tentativa conferidas, 110 testes no painel (4 + 96 + 10), sem botão local em produção. Demo 36 → 48 e 42, histórico de seis versões e [estado documental](https://sitemath.jcem.pro/history/states/4f4d588703a43b501b4643336eec86ce65bdd0181ae66be41b7855d1ab2b0d91/README.md.html), portal em três idiomas e RCF com HTTP 200. Sem transbordamento nem erro de página.
+
 ## FT-013 e FT-017 · leitura de fluxos do anfitrião
 
 Perfil stream de §20. O extrator reconhece ReadableStream de escalares sem aceitar um tipo local homônimo. O adaptador toma o leitor padrão do fluxo no laço, valida cada item e usa o orçamento existente. O cancelamento libera a trava mesmo quando a fonte demora a concluir. A falha original tem precedência. O motor não recebe a fonte nem seu controlador. A primeira checagem acusou TS2322 porque o método sobrecarregado também pode produzir um leitor BYOB. A seleção explícita da assinatura sem argumentos corrigiu a ambiguidade.

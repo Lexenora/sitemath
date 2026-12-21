@@ -189,6 +189,102 @@ function table(asyncMode: boolean, create: () => unknown): Registry {
     load: () => ({ version: "1.0.0", functions: { rows: create } }) }]);
 }
 
+test("matriz de eventos respeita capacidade, ordem e término único mesmo sob reentrada", async () => {
+  const cases = JSON.parse(readFileSync("tests/fixtures/events.json", "utf8"));
+  assert.ok(Array.isArray(cases) && cases.length >= 2);
+  const names = new Set<string>();
+  const sequences = new Set<string>();
+  for (const row of cases) {
+    const { capacity, steps, items, error } = row;
+    assert.deepEqual(Object.keys(row).sort(), ["capacity", "case", "error", "items", "steps"]);
+    assert.ok(typeof row.case === "string" && /^[a-z]+$/.test(row.case) && !names.has(row.case));
+    names.add(row.case);
+    assert.ok(Number.isSafeInteger(capacity) && capacity >= 1 && capacity <= 5);
+    assert.ok(Array.isArray(steps) && steps.length > 0 && steps.length <= 12);
+    const sequence = JSON.stringify([capacity, steps]);
+    assert.ok(!sequences.has(sequence));
+    sequences.add(sequence);
+    assert.ok(Array.isArray(items) && items.every(Number.isFinite));
+    assert.ok([null, "EVENT_FAILED", "EVENT_OVERFLOW", "INVALID_EVENT_ITEM"].includes(error));
+    let aborted = 0;
+    const stream = api.createEventStream<number>(sink => {
+      assert.ok(Object.isFrozen(sink));
+      sink.signal.addEventListener("abort", () => {
+        aborted++;
+        sink.next(999);
+        sink.fail();
+      });
+      for (const step of steps) {
+        if (step === "close") sink.close();
+        else if (step === "fail") sink.fail();
+        else sink.next(step);
+      }
+    }, capacity);
+    assert.ok(steps.every((step: unknown) => Number.isFinite(step) || step === null || step === "close" || step === "fail"));
+    assert.equal(aborted, 1, row.case);
+    const reader = stream.getReader();
+    const values = [];
+    let failure = null;
+    try {
+      for (;;) {
+        const result = await reader.read();
+        if (result.done) break;
+        values.push(result.value);
+      }
+    } catch (cause) { failure = (cause as { code: string }).code; }
+    finally { reader.releaseLock(); }
+    assert.deepEqual(values, items, row.case);
+    assert.equal(failure, error, row.case);
+    assert.equal(aborted, 1);
+    console.log("EVENTO", row.case, failure ?? "fim", JSON.stringify(values));
+  }
+});
+
+test("assinatura inválida e capacidade fora do intervalo não iniciam a fonte", () => {
+  let starts = 0;
+  for (const capacity of [0, -1, 0.5, Infinity, NaN, api.MAX_ITERATIONS + 1]) {
+    assert.throws(() => api.createEventStream(() => { starts++; }, capacity), { code: "INVALID_EVENT_CAPACITY" });
+  }
+  assert.throws(() => api.createEventStream(null as never), { code: "INVALID_CALLBACK" });
+  assert.equal(starts, 0);
+});
+
+test("falhas na inscrição são isoladas e um encerramento válido ignora rejeição tardia", async () => {
+  for (const mode of ["throw", "reject", "closed"]) {
+    let stopped = 0;
+    const source = api.createEventStream<string>(sink => {
+      sink.signal.addEventListener("abort", () => stopped++);
+      if (mode === "throw") throw Error("privado");
+      if (mode === "closed") { sink.next("ok"); sink.close(); }
+      return Promise.reject(Error("privado"));
+    });
+    const reader = source.getReader();
+    if (mode === "closed") {
+      assert.deepEqual(await reader.read(), { done: false, value: "ok" });
+      assert.equal((await reader.read()).done, true);
+    } else await assert.rejects(reader.read(), { code: "EVENT_FAILED", message: "Falha na fonte de eventos." });
+    await tick();
+    assert.equal(stopped, 1);
+    reader.releaseLock();
+  }
+});
+
+test("pressão excessiva e item não escalar falham antes de entregar dados ao formulário", async () => {
+  for (const item of [2, NaN, Infinity, {}]) {
+    let stopped = 0;
+    const registry = readableTable(() => api.createEventStream<number>(sink => {
+      sink.signal.addEventListener("abort", () => stopped++);
+      sink.next(1);
+      sink.next(item as number);
+    }));
+    const { report, instance } = mount(readStream, registry);
+    await tick();
+    assert.deepEqual(report, { attached: 1, messages: [], errors: ["EXTENSION_FAILED"] });
+    assert.equal(stopped, 1);
+    instance.dispose();
+  }
+});
+
 const readStream = streamImport + init("for (const n of rows()) { notify.info(n); }");
 function readableTable(create: () => unknown) {
   const functions = signaturesFromTypes("export declare function rows(): ReadableStream<number>;", ["rows"]);

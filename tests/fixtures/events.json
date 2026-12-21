@@ -1,0 +1,4 @@
+[
+  { "case": "ordem", "capacity": 2, "steps": [4, 7, "close"], "items": [4, 7], "error": null },
+  { "case": "falha", "capacity": 1, "steps": ["fail"], "items": [], "error": "EVENT_FAILED" }
+]

@@ -233,6 +233,63 @@ test("iteráveis e fluxos aprovados expõem apenas escalares e liberam recursos 
   } finally { await browser.close(); }
 });
 
+test("fontes de eventos mantêm inscrições separadas e removem ouvintes nos dois motores", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const results = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const logs = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const bus = new EventTarget();
+        const messages: string[] = [];
+        const errors: string[] = [];
+        const stops: number[] = [];
+        const calls: number[] = [];
+        let opened = 0;
+        const registry = api.createRegistry([{
+          name: "feed", version: "1.0.0", functions: { rows: { args: [], returns: "number", iteration: "stream" } },
+          load: () => ({ version: "1.0.0", functions: {
+            rows: () => api.createEventStream<number>(({ next, signal }) => {
+              const id = ++opened;
+              signal.addEventListener("abort", () => stops.push(id), { once: true });
+              bus.addEventListener("value", event => { calls.push(id); next((event as CustomEvent).detail); }, { signal });
+            })
+          } })
+        }]);
+        const doc = document.implementation.createHTMLDocument();
+        for (const exit of ["return;", ""]) {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = 'import required { rows } from "feed"; on.init(() => { for (const n of rows()) { notify.info(n); ' + exit + ' } });';
+          doc.body.append(script);
+        }
+        const forms = api.mount(doc, { registry, onNotify: n => messages.push(n.message) });
+        for (const item of forms) item.form.addEventListener("sitemath:error", e => errors.push((e as CustomEvent).detail.code));
+        const tick = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+        await tick();
+        for (const detail of [4, 6]) {
+          bus.dispatchEvent(new CustomEvent("value", { detail }));
+          await tick();
+        }
+        forms[1].dispose();
+        await tick();
+        bus.dispatchEvent(new CustomEvent("value", { detail: 99 }));
+        registry.revoke("feed");
+        await tick();
+        logs.push({ opened, messages, errors, stops, calls });
+      }
+      return logs;
+    }, url + "/sitemath.wasm.mjs");
+    expect(results).toHaveLength(2);
+    for (const log of results) expect(log).toEqual({
+      opened: 2, messages: ["4", "4", "6"], errors: [], stops: [1, 2], calls: [1, 2, 2]
+    });
+  } finally { await browser.close(); }
+});
+
 let server: PreviewServer;
 let url: string;
 test.beforeAll(async () => {
