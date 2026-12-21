@@ -526,6 +526,10 @@
       "artifacts": [
         "package.json",
         "src/sitemath.ts",
+        "src/engine.ts",
+        "src/rust/engine.rs",
+        "src/rust/engine.mts",
+        "tests/site.test.ts",
         "vite.library.config.ts"
       ],
       "commit": "",

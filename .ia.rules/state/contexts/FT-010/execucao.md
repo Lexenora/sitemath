@@ -5,7 +5,18 @@
 
 O job 71c2bf40-6184-4ba7-8780-ecd162501a01 encerrou com WORKER_INCOMPLETE na etapa 18, após 2.117.728 ms. Preservadas leituras de src/sitemath.ts e tests/sitemath.test.ts. Ações 15–18 sem progresso verificável, última ação Node recusada por restrição de comando. Estado Git determinístico em 20/12/2026 às 23:47:11 UTC e inspeção local em ded01d8 coincidiram em dev limpa, sem tests/detection.test.ts. Resultado consultado uma vez e recibo usado para Q8S 2/10 pela ausência de artefato e validação. Sem reinício.
 
-A unidade foi concluída diretamente em f190a30. Três dos sete casos falharam inicialmente contra dist. Corrigidas cercas aninhadas, comprimento e tipo de delimitador e templates inativos. Os sete passaram em Node 24 direto e compilado. npm run check:all passou com quatro testes documentais, 21 de produto, três no Chrome, seis ambientes e cinco arquivos de pacote. JS de 26,17 kB, gzip de 9,86 kB. [CI f190a30](https://github.com/Lexenora/sitemath/actions/runs/50697667449) aprovada. A [decisão do desenvolvedor](plano.md) supersede a hipótese de migração dos formulários ao DSLens e mantém os critérios de paridade e entrega.
+A unidade foi concluída diretamente em f190a30. Três dos sete casos falharam inicialmente contra dist. Corrigidas cercas aninhadas, comprimento e tipo de delimitador e templates inativos. Os sete passaram em Node 24 direto e compilado. npm run check:all passou com quatro testes documentais, 21 de produto, três no Chrome, seis ambientes e cinco arquivos de pacote. JS de 26,17 kB, gzip de 9,86 kB. [CI f190a30](https://github.com/Lexenora/sitemath/actions/runs/50697667449) aprovada. A [decisão do desenvolvedor](plano.md) substitui a hipótese de migração dos formulários ao DSLens e mantém os critérios de paridade e entrega.
+
+## Motores e seleção local
+
+FT-010/012, [revisão de escopo 8531ee2](https://github.com/Lexenora/sitemath/actions/runs/50698100859) e [registro na #2](https://github.com/Lexenora/sitemath/issues/2#issuecomment-7897228772). Nenhum acionamento do fornecedor.
+
+FT-011/017, 55afba3 e [CI Linux](https://github.com/Lexenora/sitemath/actions/runs/50698895627). Em Windows, Rust 1.91.1 para wasm32-unknown-unknown gerou 346 bytes, SHA-256 3bb1fe5f6098856d1a0f6ca15b3872e5385257543f1938a973c1ef956e0dd123. Fachada ES 37,29 kB, gzip 11,88. TS 26,83 kB, gzip 10,20. Rust executa controle de fluxo e orçamento sobre instruções comuns. A fachada trata expressões e valores dinâmicos. O teste de paridade obteve 19 com seletor de preço 7 e dois laços independentes. Comparou relatórios, AST, posições e saídas. Formulários, cancelamento e recuperação nas duas entradas. Módulo ausente, corrompido ou divergente impediu a carga sem fallback. Windows e Chrome, check:all aprovado com quatro testes documentais, 22 de produto, seis de navegador, seis ambientes e pacote de oito arquivos. Prosseguir com a FT-013.
+
+FT-019, simulações de release 0.0.2 e publish aprovadas em 55afba3. A montagem local, após o hook, falhou com MANIFESTO_FONTE_AUSENTE. [Lacuna oficial aberta](https://github.com/Axiotrel/agents.md/issues/23). O workflow chama publish na revisão de main após integração porque [push com GITHUB_TOKEN](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) não inicia outra execução por push. YAML validado, sem publicação.
+
+## Histórico até ded01d8
+
 Origem e inventário no [plano integrado](plano.md). A [autorização](../../requests/FT-010/adendo-01.md) está em 324516c. A branch de trabalho é dev, com origin configurado em jcempro/sitemath e redirecionado pelo GitHub para Lexenora/sitemath. Não houve alteração da primária nem dos dois pedidos originais do TODO. As Issues [1](https://github.com/Lexenora/sitemath/issues/1) e [2](https://github.com/Lexenora/sitemath/issues/2) permanecem sem encerramento.
 
 ## Incrementos enviados a dev

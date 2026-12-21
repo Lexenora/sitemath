@@ -57,7 +57,7 @@ if (result.valid > 0) includeRuntime();
 
 ## Operação local
 
-Use Node.js 24 ou superior e instale as dependências com `npm ci`. Produto, automação e testes usam TypeScript estrito. A única fonte JavaScript fica nas fixtures destinadas a testar JavaScript.
+Use Node.js 24 ou superior e instale as dependências com `npm ci`. O build usa TypeScript estrito e Rust 1.91.1 com o alvo `wasm32-unknown-unknown`. Para preparar o compilador com rustup, use `rustup target add wasm32-unknown-unknown`.
 
 Rode `npm run check:all` para validar o produto, o pacote, os seis ambientes e o site. O teste visual requer Chrome no Windows ou Chromium do Playwright em outros sistemas. Use `npm run site:preview` para abrir o editor e acompanhar a suíte local. A versão pública permite consultar as execuções da CI.
 

@@ -57,7 +57,7 @@ if (result.valid > 0) includeRuntime();
 
 ## Local development
 
-Use Node.js 24 or later and install dependencies with `npm ci`. Product code, automation and tests use strict TypeScript. Only fixtures that test JavaScript contain JavaScript source.
+Use Node.js 24 or later and install dependencies with `npm ci`. The build uses strict TypeScript and Rust 1.91.1 with the `wasm32-unknown-unknown` target. To prepare the compiler with rustup, use `rustup target add wasm32-unknown-unknown`.
 
 Run `npm run check:all` to validate the product, package, six environments and site. The visual test requires Chrome on Windows or Playwright Chromium on other systems. Use `npm run site:preview` to open the editor and follow the local suite. The public version links to CI runs.
 
