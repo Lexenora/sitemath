@@ -409,7 +409,11 @@ function discover(entry: Entry): void {
   entry.status = "loading";
   const signal = entry.controller.signal;
   // O registro possui a carga. Cada formulário pode retirar sua espera separadamente.
-  const done = () => { for (const wake of [...entry.waiters]) wake(); };
+  const done = () => {
+    // Uma carga recusada não tem consumidores. Liberar recursos sem apagar a causa da recusa.
+    if (entry.status === "failed" || entry.status === "incompatible") entry.controller.abort();
+    for (const wake of [...entry.waiters]) wake();
+  };
   const load = entry.load!;
   entry.load = null;
   Promise.resolve().then(() => signal.aborted ? null : load(signal)).then(implementation => {

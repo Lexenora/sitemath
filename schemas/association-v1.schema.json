@@ -4,6 +4,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "name", "version", "typesSha256"],
+  "dependentRequired": { "requirements": ["pinContract"] },
   "anyOf": [
     { "properties": { "expose": true }, "required": ["expose"] },
     { "properties": { "events": true }, "required": ["events"] },
@@ -13,6 +14,17 @@
     "format": { "const": "sitemath/association/v1" },
     "pinContract": { "const": true },
     "scalarInputs": { "const": true },
+    "requirements": {
+      "type": "object", "additionalProperties": false,
+      "required": ["language", "dependencies", "capabilities", "effects", "state"],
+      "properties": {
+        "language": { "const": "0.1" },
+        "dependencies": { "$ref": "#/$defs/dependencies" },
+        "capabilities": { "$ref": "#/$defs/capabilities" },
+        "effects": { "enum": ["none", "read", "write"] },
+        "state": { "enum": ["none", "call", "registry", "persistent"] }
+      }
+    },
     "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$" },
     "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
     "typesSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
@@ -66,6 +78,30 @@
     }
   },
   "$defs": {
+    "dependencies": {
+      "type": "object",
+      "propertyNames": {
+        "allOf": [
+          { "$ref": "#/properties/name" },
+          { "not": { "enum": ["constructor", "__proto__", "prototype"] } }
+        ]
+      },
+      "additionalProperties": { "$ref": "#/properties/version" }
+    },
+    "capabilities": {
+      "type": "array", "uniqueItems": true,
+      "items": { "enum": ["network", "storage", "dom", "worker"] }
+    },
+    "host": {
+      "type": "object", "additionalProperties": false,
+      "required": ["format", "contractSha256", "dependencies", "allow"],
+      "properties": {
+        "format": { "const": "sitemath/host/v1" },
+        "contractSha256": { "$ref": "#/properties/typesSha256" },
+        "dependencies": { "$ref": "#/$defs/dependencies" },
+        "allow": { "$ref": "#/$defs/capabilities" }
+      }
+    },
     "symbol": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",

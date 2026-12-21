@@ -376,7 +376,7 @@ console.log(JSON.stringify(manifest));
 
 O arquivo `schemas/association-v1.schema.json` descreve o formato. Combine `expose` para funções, `members` para membros aprovados e `events` para inscrições de eventos. Informe ao menos uma seleção e use nomes públicos distintos. Use os mesmos vínculos descritos nas seções anteriores. A chave pública de cada membro deve ser distinta das funções selecionadas. Só use `operators` com símbolos exportados pela seleção e assinaturas escalares binárias.
 
-O build valida o schema com Ajv em modo estrito, recusa chaves repetidas mesmo com escapes, verifica a referência e extrai as assinaturas com Babel. Não há resolução de pacotes, arquivos de tipos externos ou URLs pelo manifesto. Tipos, permissões e carregadores fornecidos pelo JSON são rejeitados. A saída contém dados serializáveis sem código executável. Depois da revisão pelo anfitrião, forneça o carregador separadamente em `SiteMath.createRegistry([{ ...manifest, load }])`. Os motores continuam conferindo versão, presença e tipos da implementação real. O validador e o extrator ficam no build.
+O build valida o schema com Ajv em modo estrito, recusa chaves repetidas mesmo com escapes, verifica a referência e extrai as assinaturas com Babel. Não há resolução de pacotes, arquivos de tipos externos ou URLs pelo manifesto. Redefinições de tipos, concessões de permissão e carregadores fornecidos pela associação são rejeitados. A saída contém dados serializáveis sem código executável. Depois da revisão pelo anfitrião, forneça o carregador separadamente em `SiteMath.createRegistry([{ ...manifest, load }])`. Os motores continuam conferindo versão, presença e tipos da implementação real. O validador e o extrator ficam no build.
 
 ### Fontes de eventos declaradas em TypeScript
 
@@ -426,6 +426,36 @@ Para diferenciar dois adaptadores da mesma versão, inclua `"pinContract": true`
 No build do adaptador, grave o identificador do contrato para o qual ele foi preparado. Retorne esse valor em uma propriedade própria de dados chamada `contractSha256`, ao lado de `version` e `functions`. Se o carregador copiar o valor esperado da aprovação durante a descoberta, a comparação perde a utilidade. A origem do adaptador continua sob responsabilidade do anfitrião. O identificador não autentica o fornecedor nem concede acesso a recursos.
 
 `inspectImports` mostra o identificador apenas para símbolos aprovados com essa opção. Se o identificador faltar, divergir, for herdado ou depender de um acessor, o registro marca a integração como `incompatible` antes de examinar as funções. Uma importação requerida falha com `DEPENDENCY_INCOMPATIBLE` antes de efeitos. Uma opcional pode seguir o caminho protegido de indisponibilidade. Use `registry.replace` com uma aprovação revisada para novas montagens. Omitir `pinContract` preserva a verificação anterior de versão e superfície.
+
+O sinal recebido por `load` pertence ao registro. Use-o para interromper a operação e liberar recursos. Se a carga falhar ou a implementação for incompatível, o registro aborta esse sinal uma vez e mantém o estado `failed` ou `incompatible`. Outros blocos reutilizam o diagnóstico. Uma nova aprovação com `registry.replace` permite uma nova tentativa. Quando a carga tem sucesso, descartar um formulário preserva o sinal dos demais. A revogação ou substituição encerra a carga compartilhada.
+
+### Requisitos e política do anfitrião
+
+Use `requirements` quando for necessário verificar uma dependência interna, uma capacidade ou o alcance dos efeitos. O perfil vale para toda a integração selecionada. Mantenha aprovações separadas se as exposições precisarem de permissões diferentes. O formato anterior continua disponível para associações sem esses metadados.
+
+| Campo | O que conferir antes da aprovação |
+| --- | --- |
+| `language` | Versão da gramática do §8, atualmente `0.1`. A versão npm do SiteMath segue outro calendário. |
+| `dependencies` | Identidades lógicas distintas da própria integração e versões exatas em três componentes. Use `{}` se não houver requisitos internos relevantes. |
+| `capabilities` | Lista sem repetições de `network`, `storage`, `dom` ou `worker`, conforme os recursos que o adaptador usa. Literais e operadores em Worker exigem `worker`. Uma lista vazia indica que nenhum deles é necessário. |
+| `effects` | `none` para cálculo sem efeito externo, `read` para consulta externa e `write` se também puder alterar dados externos. |
+| `state` | Maior duração do estado do adaptador. Use `none` sem estado, `call` durante uma chamada, `registry` para dados compartilhados até revogação ou troca e `persistent` se puderem sobreviver ao registro. |
+
+Exemplo com uma tabela local. A declaração, a associação e a política estão em UTF-8 sem quebra de linha final. O texto da declaração é `export function fee(): number;`. A associação identifica o arquivo por seu conteúdo.
+
+```json
+{"format":"sitemath/association/v1","name":"rates","version":"1.0.0","typesSha256":"124242edaba632fbdaad85d7c1a91e25af9c43c382a082fb8b1249c9bf02f160","pinContract":true,"expose":["fee"],"requirements":{"language":"0.1","dependencies":{"tax-table":"2.0.1"},"capabilities":["storage"],"effects":"read","state":"registry"}}
+```
+
+A política abaixo pertence ao anfitrião. Confira as versões realmente instaladas, a origem do código, a mutabilidade, o descarte e as permissões da fonte. Depois de revisar a associação, fixe o SHA-256 de seus bytes. Mantenha o arquivo de política em uma origem sob seu controle. Gerar uma aprovação automaticamente a partir da entrada recebida eliminaria essa verificação.
+
+```json
+{"format":"sitemath/host/v1","contractSha256":"6102950625869fe87602e278d40ad2fef82c12ce428a2ff1f8f56a4cd1df3fac","allow":["storage"],"dependencies":{"tax-table":"2.0.1"}}
+```
+
+Após `npm run compile:tools`, use `manifestFromJson(types, json, hostJson)` em `.tmp/tools/scripts/association.js`. Os argumentos são os três textos na ordem acima. O schema da política está em `#/$defs/host` de `schemas/association-v1.schema.json`. O perfil exige `pinContract` e rejeita política ausente, chaves repetidas, versões divergentes e permissões em falta ou em excesso. A ordem de `allow` é livre. O digest vincula também efeitos, estado, símbolos e hash dos tipos. Qualquer alteração no texto da associação exige nova revisão.
+
+A saída contém apenas o contrato de execução e seu identificador. O carregador confiável deve devolver a implementação com o identificador do adaptador que preparou. A DSL continua sem acesso direto à tabela. O build não lê pacotes nem confirma sozinho quais versões estão instaladas. A política documenta e verifica a decisão do anfitrião, que continua responsável por limitar o código externo, encerrar recursos pelo sinal de cancelamento e invalidar o registro ao trocar a aprovação. Revogar um vínculo não apaga dados persistentes nem desfaz efeitos concluídos.
 
 ### Entradas opcionais e anuláveis
 

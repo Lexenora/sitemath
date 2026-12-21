@@ -975,12 +975,24 @@ test("a promessa recebe cancelamento por formulário nos dois motores", async ()
   } finally { await browser.close(); }
 });
 
-test("o contrato exato separa adaptadores da mesma versão nos dois motores", async () => {
+for (const withPolicy of [false, true]) test(withPolicy
+  ? "a política do anfitrião separa dependências internas nos dois motores"
+  : "o contrato exato separa adaptadores da mesma versão nos dois motores", async () => {
   const types = "export declare function fee(): number;";
   const data = { format: "sitemath/association/v1", name: "rates", version: "1.0.0", pinContract: true,
     typesSha256: createHash("sha256").update(types).digest("hex"), expose: ["fee"] };
-  const manifest = manifestFromJson(types, JSON.stringify(data));
-  const other = manifestFromJson(types, JSON.stringify(data, null, 2));
+  function approved(dependency: string) {
+    const dependencies = { "tax-table": dependency };
+    const json = JSON.stringify({ ...data, requirements: {
+      language: "0.1", dependencies, capabilities: [], effects: "none", state: "none"
+    } });
+    const policy = JSON.stringify({ format: "sitemath/host/v1", dependencies, allow: [],
+      contractSha256: createHash("sha256").update(json).digest("hex") });
+    return manifestFromJson(types, json, policy);
+  }
+  const manifest = withPolicy ? approved("2.0.1") : manifestFromJson(types, JSON.stringify(data));
+  const other = withPolicy ? approved("2.0.0") : manifestFromJson(types, JSON.stringify(data, null, 2));
+  expect(manifest.contractSha256).not.toBe(other.contractSha256);
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {
     const page = await browser.newPage();
@@ -1000,15 +1012,19 @@ test("o contrato exato separa adaptadores da mesma versão nos dois motores", as
         const report = (e: Event) => log.push((e as CustomEvent).detail.code);
         script.addEventListener("sitemath:error", report);
         for (const id of [undefined, stale, approval.contractSha256]) {
-          const registry = api.createRegistry([{ ...approval, load() {
+          let stops = 0;
+          const registry = api.createRegistry([{ ...approval, load(signal) {
+            signal.addEventListener("abort", () => stops++);
             return { version: "1.0.0", contractSha256: id, functions: { fee: () => 19 } };
           } }]);
           log.push(api.inspectImports(header, registry)[0].contractSha256 ?? "missing");
           const [block] = api.mount(doc, { registry, onNotify: n => log.push(n.message) });
           block.form?.addEventListener("sitemath:error", report);
           await new Promise<void>(done => setTimeout(done, 0));
-          log.push(registry.status("rates"), String(doc.forms.length));
+          log.push(registry.status("rates"), String(doc.forms.length), "abort=" + stops);
           block.dispose();
+          registry.revoke("rates");
+          log.push("final=" + stops);
         }
         results.push(log);
       }
@@ -1016,8 +1032,8 @@ test("o contrato exato separa adaptadores da mesma versão nos dois motores", as
     }, { entry: url + "/sitemath.wasm.mjs", approval: JSON.parse(JSON.stringify(manifest)) as typeof manifest,
       stale: other.contractSha256 });
     expect(logs).toHaveLength(2);
-    const rejected = [manifest.contractSha256, "DEPENDENCY_INCOMPATIBLE", "incompatible", "0"];
-    for (const log of logs) expect(log).toEqual([...rejected, ...rejected, manifest.contractSha256, "1", "19", "available", "1"]);
+    const rejected = [manifest.contractSha256, "DEPENDENCY_INCOMPATIBLE", "incompatible", "0", "abort=1", "final=1"];
+    for (const log of logs) expect(log).toEqual([...rejected, ...rejected, manifest.contractSha256, "1", "19", "available", "1", "abort=0", "final=1"]);
   } finally { await browser.close(); }
 });
 

@@ -377,6 +377,47 @@ test("um contrato divergente bloqueia a superfície antes de efeitos e permite s
   assert.equal(reads, 0);
 });
 
+test("uma carga rejeitada libera o sinal uma vez e preserva o diagnóstico e a recuperação", async () => {
+  for (const mode of ["version", "contract", "surface", "throw", "reject"]) {
+    let loads = 0, stops = 0;
+    const digest = "a".repeat(64);
+    const entry = approved(signal => {
+      loads++;
+      signal.addEventListener("abort", () => stops++);
+      if (mode === "throw") throw Error("load");
+      if (mode === "reject") return Promise.reject(Error("load"));
+      return { version: mode === "version" ? "2.0.0" : "1.0.0",
+        contractSha256: mode === "contract" ? "b".repeat(64) : digest,
+        functions: mode === "surface" ? {} : values().functions };
+    });
+    const registry = api.createRegistry([{ ...entry, contractSha256: digest }]);
+    const first = mount(required + init(call), registry);
+    const waiting = mount(optional + init(guard), registry);
+    await tick();
+    const state = mode === "throw" || mode === "reject" ? "failed" : "incompatible";
+    assert.equal(registry.status("rates"), state);
+    assert.equal(stops, 1, mode);
+    assert.deepEqual(first.report, { attached: 0, messages: [], errors: ["DEPENDENCY_" + state.toUpperCase()] });
+    assert.deepEqual(waiting.report.messages, ["0"]);
+    const again = mount(optional + init(guard), registry);
+    await tick();
+    assert.equal(loads, 1);
+    assert.deepEqual(again.report.messages, ["0"]);
+    registry.replace(approved(signal => {
+      signal.addEventListener("abort", () => stops++);
+      return values();
+    }));
+    const recovered = mount(required + init(call), registry);
+    await tick();
+    assert.deepEqual(recovered.report.messages, ["8"]);
+    assert.equal(stops, 1);
+    registry.revoke("rates");
+    registry.revoke("rates");
+    assert.equal(stops, 2);
+    for (const block of [first, waiting, again, recovered]) block.instance.dispose();
+  }
+});
+
 test("substituição valida antes de invalidar e mantém os demais vínculos e formulários", async () => {
   let original = 0;
   let other = 0;

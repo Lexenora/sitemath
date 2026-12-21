@@ -25,6 +25,96 @@ const association = {
   operators: { gap: { token: "@", precedence: 7, associativity: "left" } }
 };
 
+const requirements = {
+  language: "0.1", dependencies: { "tax-table": "2.0.1" }, capabilities: ["network", "storage"],
+  effects: "read", state: "registry"
+};
+const contracted = { ...association, pinContract: true, requirements };
+const hashOf = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
+const approvedContract = JSON.stringify(contracted);
+// Dados fixos da aprovação de teste. Alterar o texto sob teste não deve renovar o aceite.
+const policy = {
+  format: "sitemath/host/v1", contractSha256: hashOf(approvedContract),
+  allow: ["storage", "network"], dependencies: { "tax-table": "2.0.1" }
+};
+
+test("o exemplo do guia preserva o vínculo dos três textos e recusa uma permissão adicional", () => {
+  const guide: string = require("node:fs").readFileSync("guides/technical.md", "utf8");
+  const section = guide.split("### Requisitos e política do anfitrião")[1].split("\n### ")[0];
+  const types = /texto da declaração é `([^`]+)`/u.exec(section)?.[1];
+  const files = [...section.matchAll(/```json\r?\n([^\r\n]+)\r?\n```/gu)].map(match => match[1]);
+  if (!types || files.length !== 2) throw Error("MISSING_HOST_EXAMPLE");
+  const [json, host] = files;
+  const result = manifestFromJson(types, json, host);
+  assert.equal(result.contractSha256, hashOf(json));
+  assert.deepEqual(result.functions.fee, { args: [], returns: "number" });
+  assert.throws(() => manifestFromJson(types, json, host.replace('["storage"]', '["storage","dom"]')),
+    /HOST_CAPABILITY_MISMATCH/);
+});
+
+test("o anfitrião vincula requisitos e versões sem incluir a política no registro", () => {
+  const result = manifestFromJson(declarations, approvedContract, JSON.stringify(policy));
+  assert.deepEqual(result, { ...manifestFromJson(declarations, JSON.stringify(association)), contractSha256: policy.contractSha256 });
+  assert.equal(JSON.stringify(result).includes("tax-table"), false);
+  const local = JSON.stringify({ ...contracted, requirements: {
+    language: "0.1", dependencies: {}, capabilities: [], effects: "none", state: "none"
+  } });
+  const offline = { ...policy, contractSha256: hashOf(local), dependencies: {}, allow: [] };
+  assert.equal(manifestFromJson(declarations, local, JSON.stringify(offline)).contractSha256, hashOf(local));
+  assert.throws(() => manifestFromJson(declarations, local, JSON.stringify(policy)), /HOST_CONTRACT_MISMATCH/);
+});
+
+test("a política não é implícita, não aceita excesso de escopo e não corrige dados divergentes", () => {
+  const compile = (patch: object) => manifestFromJson(declarations, approvedContract, JSON.stringify({ ...policy, ...patch }));
+  assert.throws(() => manifestFromJson(declarations, approvedContract), /HOST_POLICY_REQUIRED/);
+  assert.throws(() => manifestFromJson(declarations, JSON.stringify(association), JSON.stringify(policy)), /UNEXPECTED_HOST_POLICY/);
+  assert.throws(() => compile({ contractSha256: "a".repeat(64) }), /HOST_CONTRACT_MISMATCH/);
+  for (const allow of [[], ["network"], ["network", "storage", "dom"], ["network", "worker"]])
+    assert.throws(() => compile({ allow }), /HOST_CAPABILITY_MISMATCH/);
+  for (const dependencies of [{}, { "tax-table": "2.0.0" }, { other: "2.0.1" }, { ...policy.dependencies, other: "1.0.0" }])
+    assert.throws(() => compile({ dependencies }), /HOST_DEPENDENCY_MISMATCH/);
+  for (const patch of [{ format: "v2" }, { allow: ["network", "network"] }, { allow: ["eval"] },
+    { dependencies: { other: "latest" } }, { contractSha256: "bad" }, { grants: true }])
+    assert.throws(() => compile(patch), /INVALID_HOST_POLICY/);
+  const duplicate = JSON.stringify(policy).replace('"tax-table":', '"tax-table":"9.0.0","tax-\\u0074able":');
+  assert.throws(() => manifestFromJson(declarations, approvedContract, duplicate), /DUPLICATE_ASSOCIATION_KEY/);
+  assert.throws(() => manifestFromJson(declarations, approvedContract + " ", JSON.stringify(policy)), /HOST_CONTRACT_MISMATCH/);
+  assert.throws(() => manifestFromJson(declarations, approvedContract, "{"), /INVALID_HOST_POLICY_JSON/);
+});
+
+test("requisitos rejeitam versões alheias à gramática, caminhos, ciclos, campos e capacidades indevidas", () => {
+  const build = (patch: object, top = {}) => {
+    const text = JSON.stringify({ ...contracted, requirements: { ...requirements, ...patch }, ...top });
+    return manifestFromJson(declarations, text, JSON.stringify({ ...policy, contractSha256: hashOf(text) }));
+  };
+  for (const patch of [{ language: "0.0.19" }, { language: "0.2" }, { language: undefined },
+    { effects: "unknown" }, { state: "shared" }, { capabilities: ["eval"] }, { capabilities: ["dom", "dom"] },
+    { dependencies: { "../x": "1.0.0" } }, { dependencies: { x: "^1.0.0" } },
+    { dependencies: { constructor: "1.0.0" } }, { dependencies: { ["__proto__"]: "1.0.0" } }, { allow: ["network"] }])
+    assert.throws(() => build(patch), /INVALID_ASSOCIATION/);
+  assert.throws(() => build({}, { pinContract: undefined }), /INVALID_ASSOCIATION/);
+  assert.throws(() => build({}, { policy }), /INVALID_ASSOCIATION/);
+  assert.throws(() => build({ dependencies: { rates: "2.0.0" } }), /SELF_DEPENDENCY/);
+  const changed = JSON.stringify({ ...contracted, requirements: { ...requirements, effects: "write" } });
+  assert.throws(() => manifestFromJson(declarations, changed, JSON.stringify(policy)), /HOST_CONTRACT_MISMATCH/);
+});
+
+test("uma declaração de hook isolado exige a capacidade de Worker no perfil com requisitos", () => {
+  const source = "export function gap(a: number, b: number): Promise<number>; export function unit(s: string): Promise<number>;";
+  for (const hook of [
+    { operators: { gap: { ...association.operators.gap, workerTimeoutMs: 200 } } },
+    { literals: { unit: { token: "#", workerTimeoutMs: 200, phases: ["transform"] } } }
+  ]) {
+    const build = (capabilities: string[]) => {
+      const text = JSON.stringify({ ...contracted, typesSha256: hashOf(source), members: undefined, operators: undefined,
+        expose: ["gap", "unit"], ...hook, requirements: { ...requirements, capabilities } });
+      return manifestFromJson(source, text, JSON.stringify({ ...policy, allow: capabilities, contractSha256: hashOf(text) }));
+    };
+    assert.throws(() => build([]), /WORKER_CAPABILITY_REQUIRED/);
+    assert.ok(build(["worker"]).contractSha256);
+  }
+});
+
 function eventManifest(source: string, patch: Record<string, unknown> = {}) {
   return manifestFromJson(source, JSON.stringify({
     format: association.format, name: "feed", version: "1.0.0", events: ["rows"],

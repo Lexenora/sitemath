@@ -648,6 +648,24 @@
     {
       "artifacts": [
         "guides/technical.md",
+        "src/extensions.ts",
+        "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "71a23867cff7d87f4b73362a",
+      "line": 137,
+      "rcf": "RCF.md",
+      "sentenceSha256": "86040b136f0d27f9fcab0d314a14d8ec89915e93f66bf05a4c0a942e6d4ed872",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "guides/technical.md",
         "package-lock.json",
         "scripts/extension-manifest.ts",
         "src/extensions.ts",
@@ -751,6 +769,27 @@
       "line": 139,
       "rcf": "RCF.md",
       "sentenceSha256": "f3e56aa0e4cccde39e4b7d8828ab451c65f9100c9462660d14b777a3246fd2dd",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "guides/technical.md",
+        "schemas/association-v1.schema.json",
+        "scripts/association.ts",
+        "scripts/extension-manifest.ts",
+        "src/extensions.ts",
+        "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/manifest.test.ts",
+        "tests/site.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "5b6c6d9da749a486fdd2c973",
+      "line": 139,
+      "rcf": "RCF.md",
+      "sentenceSha256": "748273f72c02703d4e1412f16dd42ce4ca3de3aad6250df71d1e117736185cab",
       "state": "pending",
       "syncCommit": ""
     },

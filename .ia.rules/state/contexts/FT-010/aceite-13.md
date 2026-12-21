@@ -1,6 +1,6 @@
 # FT-013 e FT-017 · evidências por critério do §20
 
-A coluna de origem aponta para os 35 critérios consecutivos do [pedido preservado](../../requests/FT-012/request.md#L399). Base do produto em 28ebf83 e regressões adicionais no commit desta matriz. As observações delimitam o que cada prova sustenta. O aceite integral continua aberto.
+A coluna de origem aponta para os 35 critérios consecutivos do [pedido preservado](../../requests/FT-012/request.md#L399). Base inicial em 28ebf83. As provas adicionais acompanham os incrementos registrados em execucao.md. As observações delimitam o que cada prova sustenta. O aceite integral continua aberto.
 
 As referências abreviadas apontam para [runtime](../../../../tests/runtime.test.ts), [site](../../../../tests/site.test.ts), [extensions](../../../../tests/extensions.test.ts), [approval](../../../../tests/approval.test.ts), [manifest](../../../../tests/manifest.test.ts) e [infix-matrix](../../../../tests/infix-matrix.ts). As massas de [importação](../../../../tests/fixtures/imports.json) e [isolamento](../../../../tests/fixtures/registry-realm.cjs) são compartilhadas. Os resultados e as medições estão no [registro de execução](execucao.md).
 
@@ -44,7 +44,7 @@ As referências abreviadas apontam para [runtime](../../../../tests/runtime.test
 
 ## Medições acumuladas
 
-Em Node 24 comparei cada arquivo tgz com o SHA-256 do seu release.json e extraí os três arquivos em memória com tar. Cada célula indica bytes originais e bytes com gzip padrão do Node. As saídas da v0.0.17 e da v0.0.18 são idênticas às da implementação de entradas escalares opcionais. Para repetir a medição, rode o comando abaixo na raiz depois do build desta revisão.
+Em Node 24 comparei cada arquivo tgz com o SHA-256 do seu release.json e extraí os três arquivos em memória com tar. Cada célula indica bytes originais e bytes com gzip padrão do Node. As saídas de navegador da v0.0.17 à v0.0.19 são idênticas. Para repetir a medição, rode o comando abaixo na raiz desta revisão.
 
 | Versão | JS | Fachada WASM | WASM |
 | --- | --- | --- | --- |
@@ -65,13 +65,18 @@ Em Node 24 comparei cada arquivo tgz com o SHA-256 do seu release.json e extraí
 | 0.0.16 | 47745/17330 | 66408/20177 | 339/264 |
 | 0.0.17 | 51095/18483 | 70961/21468 | 339/264 |
 | 0.0.18 | 51095/18483 | 70961/21468 | 339/264 |
+| 0.0.19 | 51095/18483 | 70961/21468 | 339/264 |
 
 ```powershell
-node -e 'const fs=require("node:fs"),{execFileSync}=require("node:child_process"),{gzipSync}=require("node:zlib"),{createHash}=require("node:crypto");for(let i=2;i<=18;i++){const v="0.0."+i,root="dist/releases/v"+v+"/",name="sitemath-"+v+".tgz",path=root+name,manifest=JSON.parse(fs.readFileSync(root+"release.json","utf8"));if(createHash("sha256").update(fs.readFileSync(path)).digest("hex")!==manifest.assets.find(a=>a.name===name).sha256)throw Error(path);const sizes=["sitemath.js","sitemath.wasm.mjs","sitemath.wasm"].map(f=>{const b=execFileSync("tar",["-xOf",path,"package/dist/"+f]);if(i===18&&!b.equals(fs.readFileSync("dist/"+f)))throw Error(f);return b.length+"/"+gzipSync(b).length});console.log([v,...sizes].join(" | "))}'
+node -e 'const fs=require("node:fs"),{execFileSync}=require("node:child_process"),{gzipSync}=require("node:zlib"),{createHash}=require("node:crypto");for(let i=2;i<=19;i++){const v="0.0."+i,root="dist/releases/v"+v+"/",name="sitemath-"+v+".tgz",path=root+name,manifest=JSON.parse(fs.readFileSync(root+"release.json","utf8"));if(createHash("sha256").update(fs.readFileSync(path)).digest("hex")!==manifest.assets.find(a=>a.name===name).sha256)throw Error(path);const sizes=["sitemath.js","sitemath.wasm.mjs","sitemath.wasm"].map(f=>{const b=execFileSync("tar",["-xOf",path,"package/dist/"+f]);return b.length+"/"+gzipSync(b).length});console.log([v,...sizes].join(" | "))}'
 ```
 
 A v0.0.2 já continha o registro. Desde então o JS aumentou 4.495 bytes gzip (32,1%) e a fachada 5.103 (31,2%). Os incrementos que introduziram o Worker e os literais, v0.0.14 e v0.0.17, somaram 2.114 bytes gzip no JS e 2.428 na fachada. As demais variações incluem o registro e as APIs de integração. A linha de base anterior às sete frentes, f3c0b51, tinha apenas JS com cerca de 5,05 kB gzip. A mudança desde essa base abrange também os motores e a adoção das dependências. As medições delimitam o custo, sem estabelecer por si só a proporcionalidade. O RCF não fixa um orçamento numérico para o bundle.
 
 ## Conferências restantes
 
-Os testes de scalarInputs em manifest e site cobrem a extração de parâmetros opcionais e anuláveis. Somente escalares atravessam a fronteira, com omissão final preservada. Antes da FT-014, reconciliar versões suportadas, vínculos e metadados complementares. Conferir o ciclo de vida e avaliar a proporcionalidade das medições. Distinguir capacidades opcionais de requisitos obrigatórios e manter as limitações explícitas.
+Os testes de scalarInputs em manifest e site cobrem a extração de parâmetros opcionais e anuláveis. Somente escalares atravessam a fronteira, com omissão final preservada. A linha 139 do RCF e os testes de requirements distinguem gramática 0.1, versão da integração, referência dos tipos e versões internas. A política do anfitrião fixa o digest da associação e confere conjuntos exatos de capacidades e dependências. A ferramenta rejeita autoconcessão e divergências antes de gerar a aprovação. O anfitrião verifica instalação, conduta e isolamento do adaptador. As declarações não certificam o comportamento real.
+
+O carregador mantém uma operação compartilhada enquanto a aprovação é válida. O teste de carga rejeitada verifica fim do sinal em cinco casos, preservação do diagnóstico sem nova carga e recuperação por troca. A matriz de contrato exato comprova, nos dois motores, a recusa de assinaturas ausentes ou antigas antes de anexar o formulário, inclusive após troca de versão interna. A carga válida mantém seu sinal até revogação. As provas de cancelamento de promessa, fluxo, eventos e Worker continuam independentes.
+
+A verificação de política acrescenta somente ferramentas de build. O encerramento de cargas rejeitadas acrescentou 15 bytes gzip ao JS e 10 à fachada. Em conjunto, os incrementos de Worker e literais correspondem a 11,4% do JS e 11,3% da fachada atuais em gzip, incluindo validação e integração. O custo é mensurável. Os perfis externos ficam fora do núcleo e o teste dos módulos reais impede inclusão de ferramentas. A avaliação de dimensão é técnica e relativa aos artefatos publicados, sem inventar um limite. Antes da FT-014, conferir a entrega pública, estabilização e rastreabilidade do §20. A medição em hardware físico limitado segue separada na FT-018.

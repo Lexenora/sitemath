@@ -3,10 +3,17 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseExpression } from "@babel/parser";
-import { Ajv2020 } from "ajv/dist/2020.js";
+import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import { createRegistry, type Approval } from "../src/extensions";
 import { eventsFromTypes, membersFromTypes, signaturesFromTypes } from "./extension-manifest";
 
+type Capability = "network" | "storage" | "dom" | "worker";
+type HostPolicy = {
+  format: "sitemath/host/v1";
+  contractSha256: string;
+  dependencies: Record<string, string>;
+  allow: Capability[];
+};
 type Association = Pick<Approval, "name" | "version" | "members" | "operators" | "literals"> & {
   format: "sitemath/association/v1";
   typesSha256: string;
@@ -14,17 +21,26 @@ type Association = Pick<Approval, "name" | "version" | "members" | "operators" |
   scalarInputs?: true;
   expose?: string[];
   events?: string[];
+  requirements?: {
+    language: "0.1";
+    dependencies: Record<string, string>;
+    capabilities: Capability[];
+    effects: "none" | "read" | "write";
+    state: "none" | "call" | "registry" | "persistent";
+  };
 };
 
 // Somente o schema versionado do projeto é compilado. O manifesto nunca fornece um schema.
 const schema = JSON.parse(readFileSync("schemas/association-v1.schema.json", "utf8"));
-const validate = new Ajv2020({ strict: true, ownProperties: true }).compile<Association>(schema);
+const ajv = new Ajv2020({ strict: true, ownProperties: true }).addSchema(schema, "association");
+const validateAssociation = ajv.compile<Association>({ $ref: "association" });
+const validateHost = ajv.compile<HostPolicy>({ $ref: "association#/$defs/host" });
 
-function readAssociation(json: string): Association {
-  if (typeof json !== "string") throw Error("INVALID_ASSOCIATION_JSON");
+function readJson<T>(json: string, validate: ValidateFunction<T>, code: string): T {
+  if (typeof json !== "string") throw Error(code + "_JSON");
   let data: unknown;
-  try { data = JSON.parse(json); } catch { throw Error("INVALID_ASSOCIATION_JSON"); }
-  if (!validate(data)) throw Error("INVALID_ASSOCIATION");
+  try { data = JSON.parse(json); } catch { throw Error(code + "_JSON"); }
+  if (!validate(data)) throw Error(code);
   // JSON.parse já descartou chaves anteriores. Comparar também as grafias escapadas no texto original.
   const tree = parseExpression(json);
   const pending = [tree];
@@ -44,12 +60,36 @@ function readAssociation(json: string): Association {
   return data;
 }
 
-/** Constrói dados de aprovação a partir de texto local. O anfitrião decide se fornece um carregador. */
-export function manifestFromJson(declarations: string, json: string): Omit<Approval, "load"> {
-  const association = readAssociation(json);
+// A política vem do anfitrião. O conteúdo da associação nunca constitui autorização.
+function verifyHost(association: Association, digest: string | undefined, hostJson?: string) {
+  if (!Object.hasOwn(association, "requirements")) {
+    if (hostJson !== undefined) throw Error("UNEXPECTED_HOST_POLICY");
+    return;
+  }
+  if (hostJson === undefined) throw Error("HOST_POLICY_REQUIRED");
+  const policy = readJson(hostJson, validateHost, "INVALID_HOST_POLICY");
+  if (policy.contractSha256 !== digest) throw Error("HOST_CONTRACT_MISMATCH");
+  const { dependencies, capabilities } = association.requirements!;
+  if (Object.hasOwn(dependencies, association.name)) throw Error("SELF_DEPENDENCY");
+  const entries = Object.entries(dependencies);
+  if (entries.length !== Object.keys(policy.dependencies).length || entries.some(([name, version]) =>
+    !Object.hasOwn(policy.dependencies, name) || policy.dependencies[name] !== version))
+    throw Error("HOST_DEPENDENCY_MISMATCH");
+  if (capabilities.length !== policy.allow.length || capabilities.some(key => !policy.allow.includes(key)))
+    throw Error("HOST_CAPABILITY_MISMATCH");
+  if (!capabilities.includes("worker") && (association.literals ||
+      Object.values(association.operators ?? {}).some(operator => Object.hasOwn(operator, "workerTimeoutMs"))))
+    throw Error("WORKER_CAPABILITY_REQUIRED");
+}
+
+/** Extrai a aprovação local. Para requirements, hostJson contém a política revisada separadamente pelo anfitrião. */
+export function manifestFromJson(declarations: string, json: string, hostJson?: string): Omit<Approval, "load"> {
+  const association = readJson(json, validateAssociation, "INVALID_ASSOCIATION");
   if (typeof declarations !== "string" ||
       createHash("sha256").update(declarations, "utf8").digest("hex") !== association.typesSha256)
     throw Error("DECLARATION_MISMATCH");
+  const digest = association.pinContract === true ? createHash("sha256").update(json, "utf8").digest("hex") : undefined;
+  verifyHost(association, digest, hostJson);
   const { name, version, expose, events, members, operators } = association;
   const selected = [...expose ?? [], ...events ?? [], ...Object.keys(members ?? {})];
   if (new Set(selected).size !== selected.length) throw Error("AMBIGUOUS_EXPOSURE");
@@ -64,8 +104,7 @@ export function manifestFromJson(declarations: string, json: string): Omit<Appro
   }
   if (operators) result.operators = operators;
   if (association.literals) result.literals = association.literals;
-  if (association.pinContract === true)
-    result.contractSha256 = createHash("sha256").update(json, "utf8").digest("hex");
+  if (digest) result.contractSha256 = digest;
   // Reutiliza a validação semântica. Nenhum registro nem carregador entra no JSON gerado.
   createRegistry([{ ...result, load() { throw Error("BUILD_ONLY"); } }]);
   return result;
