@@ -3,5 +3,4 @@
 
 Resumo operacional gerado de `.ia.rules/continue.ia`.
 
-- **FT-018** — Site, portal e demo. em andamento.
-- **FT-019** — Integração de release e publish. em andamento.
+Nenhuma FT em andamento.

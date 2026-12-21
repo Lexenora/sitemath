@@ -1,5 +1,23 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## Auditoria da v0.0.22 e decisão de versão final
+
+A [CI de a58cbea](https://github.com/Lexenora/sitemath/actions/runs/50812090442) passou. Job 1e2e547f-1556-4eb3-92f5-8a2c2d4f292f recebido uma vez. verificarHistorico --all sem inferência, saída 0, stderr vazio, HISTORY_PUBLIC_OK v0.0.22 193 d7f597a455addda50e80c651a6c6971110bdbc031859974296c865b131649153. A comparação cobriu 21 estados, 192 arquivos HTML e o índice, com normalização de CRLF. Conferidos os três SHA-256 do registro anterior e a concordância com a montagem e a amostra HTTPS. O estado Git determinístico de 13h31 UTC mostrou dev limpa acompanhando origin/dev, sem atribuir commits ao Worker. A verificação própria confirmou HEAD e origin/dev em a58cbea e origin/main em 26f7e9e. Q8S 10/10 registrada por recibo, revisão 1, limitada a esse escopo.
+
+| Frente | Critério comprovado |
+| --- | --- |
+| FT-011 | [Matriz dos motores](aceite-11.md), 11 critérios da Issue 2 com a decisão posterior do desenvolvedor. Publicação desde v0.0.2. |
+| FT-013 | [Matriz de extensões](aceite-13.md), 35 critérios do pedido. Entregas incrementais até v0.0.20. |
+| FT-014 e FT-015 | SM-IC-1, associações e declaração, testes e integração de referência publicados na v0.0.21 e conferidos em navegador. |
+| FT-017 e FT-018 | [Matriz da Issue 1](aceite-17-18.md), incluindo regressões, execução visual da suíte completa na prévia e medições da demo com restrição real de CPU e perfil de rede simulado. A página estática apresenta revisão e logs, sem aceitar comandos de build público, conforme §22. Não há prova em um segundo dispositivo com pouca RAM. |
+| FT-019 | Os 21 estados de v0.0.2 a v0.0.22 têm pacote, notas e ZIP. HISTORICAL_ASSETS_OK conferiu 63 tamanhos e hashes contra os manifestos locais. Hooks oficiais de consumidor, OIDC, GitHub, npm, Pages e validações cruzadas registrados por versão. |
+
+Conciliação dos dois itens de TODO pelo transitionTodoRoot oficial após conferir as FTs concluídas. Só os dois marcadores mudaram. O SHA-256 de governança permaneceu b80a25267531e7888f5a91374a41a38ef2b006c450f130279e7cd11944f215be. Nenhuma aprovação humana presumida. O repositório consumidor não tem Issues importadas em desenvolvimento para a rotina de fechamento da inbox. As duas Issues abertas estão sem rótulos e receberam evidências diretamente verificadas. A simulação bindRelease para 0.1.0 produziu issues vazio e written false. Não atribuir vínculo administrativo artificial.
+
+O §23 foi sincronizado em 8579ca7 com o commit de implementação 29850e7. ROUND_TRIP_OK 8579ca710802b611f7f781ddda10d5239e2922a4 1. Oito testes de documentação passaram. Nenhuma sentença vigente pendente. Permanecem 12 registros históricos pendentes de textos substituídos, sem lhes atribuir commits de outra redação. Impacto C13 nulo na semântica e nas integrações. A única mudança no RCF é a assinatura do §23 nos três idiomas.
+
+Com os sete escopos implementados e testados, a autorização original determina o incremento da versão menor de 0.0.22 e a reposição do patch a zero. A versão explícita é 0.1.0. Condicionar a confirmação desta entrega ao fluxo oficial, à comparação remota de anexos e pacote e à auditoria das superfícies publicadas. A validação humana continua separada da conclusão técnica.
+
 ## FT-018 e FT-019 · entrega v0.0.22
 
 [CI da correção 41bf3ea](https://github.com/Lexenora/sitemath/actions/runs/50809657561) e [CI do registro d8067b1](https://github.com/Lexenora/sitemath/actions/runs/50810112985) aprovadas. Pacote isolado CONSUMER_OK. Ensaios da revisão d8067b16af314ccfff6c8e60841946fd6314c496 com 29 testes de navegador, ZIP de dez documentos, RELEASE_PUBLISH_DRY_RUN e PUBLISH_OK. A [execução da entrega](https://github.com/Lexenora/sitemath/actions/runs/50810523205) concluiu trigger, identity, publish e publish-content. RELEASE_PUBLISH_OK após 368f14d, d830b5d e 19931e7. A [release v0.0.22](https://github.com/Lexenora/sitemath/releases/tag/v0.0.22) está na tag 19931e7aa41abd2b350b684b5a4d13eeb2b4729c. Tamanho e SHA-256 dos três anexos conferidos com o [manifesto](../../../../dist/releases/v0.0.22/release.json). O ZIP de 76.423 bytes conserva o hash do ensaio e9041c8d3223a5fa9802976cbe13cc32c5215c158f04c52433a51d48d87aed5e. Às 13h29 UTC, HTTP 200 para metadados, latest 0.0.22 e [tarball npm](https://registry.npmjs.org/@jeancarloem/sitemath/-/sitemath-0.0.22.tgz) de 49.505 bytes idêntico ao candidato com SHA-256 68227512be699f17d8b4ac1c8466a54edc0f33c745bf833b26dbee2cfaa95487. dev, origin/dev e origin/main convergiram em 26f7e9e305bb70c874dc522dcafad7d53310d712. A diferença desde a tag é apenas a remoção do acionador.
