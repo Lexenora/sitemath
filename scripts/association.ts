@@ -7,7 +7,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { createRegistry, type Approval } from "../src/extensions";
 import { membersFromTypes, signaturesFromTypes } from "./extension-manifest";
 
-type Association = Pick<Approval, "name" | "version" | "members" | "operators"> & {
+type Association = Pick<Approval, "name" | "version" | "members" | "operators" | "literals"> & {
   format: "sitemath/association/v1";
   typesSha256: string;
   pinContract?: true;
@@ -37,7 +37,7 @@ function readAssociation(json: string): Association {
         pending.push(field.value as typeof tree);
       }
     }
-    // A única lista aceita pelo schema contém exclusivamente nomes de símbolos.
+    // O schema só admite listas de textos, sem objetos aninhados nas listas.
   }
   return data;
 }
@@ -58,6 +58,7 @@ export function manifestFromJson(declarations: string, json: string): Omit<Appro
     result.members = extracted.members;
   }
   if (operators) result.operators = operators;
+  if (association.literals) result.literals = association.literals;
   if (association.pinContract === true)
     result.contractSha256 = createHash("sha256").update(json, "utf8").digest("hex");
   // Reutiliza a validação semântica. Nenhum registro nem carregador entra no JSON gerado.

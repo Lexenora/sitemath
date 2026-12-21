@@ -443,6 +443,130 @@ test("um registro não transfere aprovações entre documentos nem versões de u
   } finally { await browser.close(); }
 });
 
+test("o literal percorre só as fases aprovadas antes dos efeitos nos dois motores", async () => {
+  test.setTimeout(90000);
+  const types = "export function weight(text: string): Promise<number>;";
+  const phases = ["lexical", "syntax", "semantic", "type", "transform"];
+  const manifest = manifestFromJson(types, JSON.stringify({
+    format: "sitemath/association/v1", name: "units", version: "1.0.0", expose: ["weight"],
+    typesSha256: createHash("sha256").update(types).digest("hex"),
+    literals: { weight: { token: "#", phases, workerTimeoutMs: 4000 } }
+  }));
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async ({ entry, approval }) => {
+      type Api = typeof import("../src/sitemath");
+      const source = `
+        onmessage = e => {
+          const msg = JSON.parse(e.data);
+          const { phase, token, args } = msg;
+          if (typeof e.data !== "string" || Object.keys(msg).sort().join() !== "args,phase,token" ||
+              token !== "#" || args.length !== 1 || typeof args[0] !== "string") throw Error("contexto");
+          const text = args[0];
+          if (text === "timeout" || text === "revoke" || text === "dispose") return;
+          if (text === "decline" && phase === "semantic") return postMessage({ status: "decline" });
+          if (text === "throw") throw Error("private");
+          const value = phase === "transform" ? (text === "wrong" ? true : parseInt(text, 10)) :
+            phase === "type" ? (text === "type" ? "string" : "number") : text !== "false";
+          postMessage({ status: "accept", advance: text === "cursor" ? 2 : 1, value });
+        };
+      `;
+      const workerUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      const original = Worker.prototype.postMessage;
+      const reports = [];
+      try {
+        for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+          const results = [];
+          for (const mode of ["ok", "optional", "absent", "decline", "type", "wrong", "false", "cursor",
+            "throw", "timeout", "revoke", "dispose", "budget", "retry", "short"]) {
+            const doc = document.implementation.createHTMLDocument();
+            const messages: string[] = [], errors: string[] = [], steps: string[] = [];
+            let loads = 0, starts = 0;
+            let done!: () => void;
+            const completed = new Promise<void>(resolve => { done = resolve; });
+            const optional = mode === "optional" || mode === "absent" || mode === "retry";
+            const script = doc.createElement("script");
+            script.type = "text/x-sitemath";
+            const expression = mode === "ok" ? '2 * #"12kg" + #"3kg" + 1' : '#"' + (mode === "retry" ? "decline" : optional || mode === "short" ? "5kg" : mode) + '"';
+            const body = optional ? 'if (dependency.available("units")) { notify.info(' + expression +
+              '); } else { notify.info(0); }' : 'notify.info(99); notify.info(' + expression + ');';
+            script.textContent = 'import ' + (optional ? "optional" : "required") + ' { weight as kg } from "units";\n' +
+              'on.init(() => { ' + body + ' });';
+            doc.body.append(script);
+            let block: ReturnType<Api["mount"]>[number];
+            const report = (event: Event) => {
+              const detail = (event as CustomEvent).detail;
+              if (mode !== "budget" && (detail.endLine !== 2 || detail.endColumn !== detail.column + expression.length))
+                errors.push("BAD_RANGE");
+              errors.push(detail.code + " " + detail.line + ":" + detail.column);
+              if (mode === "retry" && errors.length === 1) block.run("init");
+              else done();
+            };
+            script.addEventListener("sitemath:error", report);
+            Worker.prototype.postMessage = function (value: string) {
+              const msg = JSON.parse(value);
+              steps.push(msg.phase + "/" + msg.args[0]);
+              Reflect.apply(original, this, [value]);
+            };
+            const registry = api.createRegistry([{ ...approval,
+              literals: { weight: { ...approval.literals!.weight, phases: mode === "short" ? ["transform"] : approval.literals!.weight.phases,
+                workerTimeoutMs: mode === "timeout" ? 40 : 4000 } },
+              load() {
+                loads++;
+                if (mode === "absent") throw Error("ausente");
+                return { version: "1.0.0", functions: { weight: { spawn() {
+                  starts++;
+                  if (mode === "revoke") setTimeout(() => registry.revoke("units"), 0);
+                  if (mode === "dispose") setTimeout(() => { block.dispose(); done(); }, 0);
+                  return new Worker(workerUrl);
+                } } } };
+              }
+            }]);
+            [block] = api.mount(doc, { registry, maxIterations: mode === "budget" ? 4 : 12, onNotify(n) {
+              messages.push(n.message);
+              if (n.message === "99") return;
+              if (mode === "ok" && messages.length === 2) block.run("init");
+              else done();
+            } });
+            block.form?.addEventListener("sitemath:error", report);
+            const safety = setTimeout(() => { errors.push("NO_RESULT"); done(); }, 10000);
+            await completed;
+            clearTimeout(safety);
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+            results.push({ mode, messages, errors, steps, loads, starts, forms: doc.forms.length,
+              column: script.textContent.split("\n")[1].indexOf("#") + 1 });
+            block.dispose();
+          }
+          reports.push(results);
+        }
+      } finally { Worker.prototype.postMessage = original; URL.revokeObjectURL(workerUrl); }
+      return reports;
+    }, { entry: url + "/sitemath.wasm.mjs", approval: JSON.parse(JSON.stringify(manifest)) as typeof manifest });
+    expect(logs).toHaveLength(2);
+    expect(logs[0]).toHaveLength(15);
+    expect(logs[1]).toEqual(logs[0]);
+    const codes: Record<string, string> = { decline: "HOOK_DECLINED", type: "HOOK_RESPONSE",
+      wrong: "INVALID_EXTENSION_RESULT", false: "HOOK_RESPONSE", cursor: "HOOK_RESPONSE", throw: "HOOK_FAILED",
+      timeout: "HOOK_TIMEOUT", revoke: "DEPENDENCY_REVOKED", budget: "HOOK_LIMIT" };
+    for (const { mode, messages, errors, steps, starts, loads, forms, column } of logs[0]) {
+      const code = codes[mode];
+      expect(errors, mode).toEqual(mode === "retry" ? Array(2).fill("HOOK_DECLINED 2:" + column) :
+        code ? [code + " 2:" + column] : []);
+      expect(messages, mode).toEqual(mode === "ok" ? ["99", "28", "99", "28"] :
+        mode === "optional" ? ["5"] : mode === "short" ? ["99", "5"] : mode === "absent" ? ["0"] : []);
+      expect(forms, mode).toBe(code || mode === "dispose" ? 0 : 1);
+      expect(loads, mode).toBe(mode === "budget" ? 0 : 1);
+      expect(starts, mode).toBe(steps.length);
+      if (mode === "ok") expect(steps).toEqual(["12kg", "3kg"].flatMap(t => phases.map(p => p + "/" + t)));
+      else if (mode === "optional") expect(steps).toEqual(phases.map(p => p + "/5kg"));
+      else expect(steps.length, mode).toBe(({ absent: 0, budget: 0, decline: 3, retry: 3, type: 4, wrong: 5 } as Record<string, number>)[mode] ?? 1);
+    }
+  } finally { await browser.close(); }
+});
+
 test("o hook isolado avança uma vez, respeita a guarda e libera Workers nos dois motores", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {

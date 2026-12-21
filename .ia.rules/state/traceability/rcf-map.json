@@ -746,6 +746,26 @@
     },
     {
       "artifacts": [
+        "schemas/association-v1.schema.json",
+        "scripts/association.ts",
+        "src/extensions.ts",
+        "src/sitemath.ts",
+        "src/worker-hook.ts",
+        "tests/extensions.test.ts",
+        "tests/manifest.test.ts",
+        "tests/site.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "c399794181d2491bdbbdd238",
+      "line": 141,
+      "rcf": "RCF.md",
+      "sentenceSha256": "5dc359e5d099e2d5b6ca0d94b76d4aab4b82161e088dfa6febe669e237dc046c",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
         "src/sitemath.ts",
         "tests/sitemath.test.ts"
       ],
@@ -775,6 +795,26 @@
       "line": 143,
       "rcf": "RCF.md",
       "sentenceSha256": "558f49f3d44a0d250f9b637cebb3778bfe0ace2b1c435050e8a8b2367b75e078",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
+        "schemas/association-v1.schema.json",
+        "scripts/association.ts",
+        "src/extensions.ts",
+        "src/sitemath.ts",
+        "src/worker-hook.ts",
+        "tests/extensions.test.ts",
+        "tests/manifest.test.ts",
+        "tests/site.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "a48d94e142295a9195028905",
+      "line": 143,
+      "rcf": "RCF.md",
+      "sentenceSha256": "472bedfaeef67147cec6864f7a852723b62ae79707189e051d7b9a33012f7230",
       "state": "pending",
       "syncCommit": ""
     },

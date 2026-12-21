@@ -1,8 +1,8 @@
 // SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
-import { bind, createRegistry, describeImports, ExtensionCursor, type ImportInfo, infixIndex, isInfixToken, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
+import { bind, createRegistry, describeImports, ExtensionCursor, type ImportInfo, type LiteralUse, notationIndex, isInfixToken, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
 export { createRegistry };
-export type { Approval, Binding, Implementation, ImportInfo, InfixOperator, MemberBinding, Registry, Signature, Status, WorkerHook } from "./extensions.js";
+export type { Approval, Binding, Implementation, ImportInfo, InfixOperator, LiteralProfile, MemberBinding, Registry, Signature, Status, WorkerHook } from "./extensions.js";
 import { runProgram, type Instruction } from "./engine";
 import { add, subtract, divide, multiply, mod, sum, min, max } from "@jeancarloem/formulakit/math/basic";
 import { resolveDslData } from "@jeancarloem/dslens/browser/components/resolve-data";
@@ -55,6 +55,9 @@ export interface SiteMathDiagnostic {
   message: string;
   line: number;
   column: number;
+  /** Fim exclusivo do literal quando o hook identifica o trecho inteiro. */
+  endLine?: number;
+  endColumn?: number;
 }
 
 /** Resultado de validação de um bloco detectado. */
@@ -98,7 +101,7 @@ export interface SiteMathProgram {
 }
 
 type TokenKind = "string" | "number" | "identifier" | "operator" | "eof";
-interface Token { type: TokenKind; value: string | number; line: number; column: number; }
+interface Token { type: TokenKind; value: string | number; line: number; column: number; endLine?: number; endColumn?: number; }
 type Expression = LiteralExpression | IdentifierExpression | UnaryExpression | BinaryExpression | MemberExpression | CallExpression;
 interface LiteralExpression { kind: "literal"; value: LiteralValue; }
 interface IdentifierExpression { kind: "identifier"; name: string; }
@@ -109,7 +112,7 @@ interface CallExpression {
   kind: "call";
   callee: Expression;
   args: Expression[];
-  origin?: { line: number; column: number; token: string };
+  origin?: { line: number; column: number; token: string; endLine?: number; endColumn?: number };
 }
 interface AssignStatement { kind: "assign"; left: Expression; operator: "=" | "+=" | "-="; right: Expression; }
 interface ExpressionStatement { kind: "expression"; expression: Expression; }
@@ -226,7 +229,7 @@ function tokenize(source: string, candidates: boolean, headerOnly: boolean): Tok
         } else { result += current; }
       }
       if (!closed) throw new SiteMathError("UNTERMINATED_STRING", "String nao terminada.", { line: startLine, column: startColumn });
-      add("string", result, startLine, startColumn);
+      tokens.push({ type: "string", value: result, line: startLine, column: startColumn, endLine: line, endColumn: column });
       continue;
     }
     if (/[0-9]/u.test(value)) {
@@ -258,10 +261,11 @@ const reservedBindings = new Set([
   "event", "error", "fields", "locals", "notify", "price", "sum", "limit", "min", "max", "dependency", "select", "submitting"
 ]);
 
+const literalUses = new WeakMap<SiteMathEvent, LiteralUse[]>();
 const optionalUses = new WeakMap<SiteMathEvent, string[]>();
 
 /** Propaga uma guarda positiva apenas ao ramo em que ela é verdadeira. */
-function verifyBindings(imports: Binding[], fields: SiteMathField[], events: SiteMathEvent[]) {
+function verifyBindings(imports: Binding[], fields: SiteMathField[], events: SiteMathEvent[], literals?: Set<string>) {
   const used = new Set<string>();
   let reachable = true;
   const aliases = new Map<string, Binding>();
@@ -287,6 +291,8 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
         return { yes: new Set([...guards, ...selected.map(b => b.alias)]), no: guards };
       }
       const b = target.kind === "identifier" && aliases.get(target.name);
+      if (b && !node.origin && literals?.has(b.alias))
+        throw new SiteMathError("LITERAL_REQUIRED", "Use o marcador de literal aprovado.", b);
       if (b && !b.required && !guards.has(b.alias))
         throw new SiteMathError("OPTIONAL_UNGUARDED", "Verifique a disponibilidade de " + b.alias, node.origin ?? b);
       if (!b) expression(target, guards);
@@ -350,9 +356,11 @@ class Parser {
   private index = 0;
 
   private infixCount = 0;
-  private operators?: ReturnType<typeof infixIndex>;
+  private operators?: ReturnType<typeof notationIndex>;
+  private phaseCount = 0;
+  private uses: LiteralUse[] = [];
 
-  constructor(source: string, private registry: Registry | null, private page?: Document, headerOnly = false) {
+  constructor(source: string, private registry: Registry | null, private page?: Document, headerOnly = false, private maxPhases = 64) {
     if (registry && !isRegistry(registry)) this.registry = null;
     this.tokens = tokenize(source, !!this.registry, headerOnly);
   }
@@ -392,14 +400,14 @@ class Parser {
   inspect(): readonly ImportInfo[] {
     const imports = this.readImports();
     verifyBindings(imports, [], []);
-    if (this.registry) infixIndex(imports, this.registry);
+    if (this.registry) notationIndex(imports, this.registry);
     return describeImports(imports, this.registry);
   }
 
   parse(): SiteMathProgram {
     const imports = this.readImports();
     if (this.registry) {
-      this.operators = infixIndex(imports, this.registry, this.page);
+      this.operators = notationIndex(imports, this.registry, this.page);
       for (const token of this.tokens) {
         if (token.type === "operator" && isInfixToken(String(token.value)) && !this.operators.has(String(token.value)))
           throw new SiteMathError("INVALID_CHARACTER", "Operador sem vínculo: " + token.value, token);
@@ -414,11 +422,20 @@ class Parser {
         if (fields.some(item => item.id === field.id)) throw new SiteMathError("DUPLICATE_FIELD", "Campo duplicado.", this.current());
         fields.push(field);
       }
-      else if (keyword === "on") events.push(this.event());
+      else if (keyword === "on") {
+        const event = this.event();
+        if (this.uses.length) {
+          literalUses.set(event, this.uses);
+          this.uses = [];
+        }
+        events.push(event);
+      }
       else throw new SiteMathError("INVALID_DECLARATION", `Declaracao invalida: ${keyword}`, this.current());
     }
     if (imports.length) {
-      verifyBindings(imports, fields, events);
+      const literals = new Set<string>();
+      for (const item of this.operators?.values() ?? []) if ("phases" in item) literals.add(item.alias);
+      verifyBindings(imports, fields, events, literals);
       return { languageId: LANGUAGE_ID, fields, events, imports };
     }
     return { languageId: LANGUAGE_ID, fields, events };
@@ -511,6 +528,7 @@ class Parser {
       const operator = this.currentValue();
       const native = precedence[operator];
       const extension = native === undefined ? this.operators?.get(operator) : undefined;
+      if (extension && "phases" in extension) break;
       const level = native ?? extension?.precedence;
       if (level === undefined || level < minimum) break;
       this.index++;
@@ -534,7 +552,21 @@ class Parser {
     else if (token.type === "operator" && value === "(") { this.index += 1; node = this.expression(); this.expect(")"); }
     else if (value === "[" || value === "{" || token.type === "string" || token.type === "number" || ["true", "false", "null"].includes(value)) node = { kind: "literal", value: this.literal() };
     else if (token.type === "identifier") { this.index += 1; node = { kind: "identifier", name: String(token.value) }; }
-    else throw new SiteMathError("INVALID_EXPRESSION", "Expressao invalida.", token);
+    else {
+      const profile = this.operators?.get(value);
+      if (!profile || !("phases" in profile)) throw new SiteMathError("INVALID_EXPRESSION", "Expressao invalida.", token);
+      const text = this.tokens[this.index + 1];
+      if (text?.type !== "string") throw new SiteMathError("LITERAL_REQUIRED", "Esperado texto entre aspas.", token);
+      if (String(text.value).length > 4096) throw new SiteMathError("HOOK_SIZE", "Literal muito longo.", token);
+      this.phaseCount += profile.phases.length;
+      if (this.phaseCount > Math.min(64, this.maxPhases)) throw new SiteMathError("HOOK_LIMIT", "Limite de fases excedido.", token);
+      const origin = Object.freeze({ line: token.line, column: token.column, token: value,
+        endLine: text.endLine, endColumn: text.endColumn });
+      this.uses.push({ alias: profile.alias, text: String(text.value), origin });
+      this.index += 2;
+      node = { kind: "call", callee: { kind: "identifier", name: profile.alias },
+        args: [{ kind: "literal", value: text.value }], origin };
+    }
     while (true) {
       if (this.match(".")) node = { kind: "member", object: node, property: this.identifier() };
       else if (this.match("(")) { const args: Expression[] = []; if (!this.match(")")) { while (true) { args.push(this.expression()); if (this.match(")")) break; this.expect(","); } } node = { kind: "call", callee: node, args }; }
@@ -834,7 +866,13 @@ export function createNodeAdapter(): NodeAdapter & { inspectImports: typeof insp
   return Object.freeze({ languageId: LANGUAGE_ID, detectMarkdown, detectHtml, inspectImports });
 }
 /** Normaliza uma exceção para o contrato de diagnóstico público. */
-export function diagnostic(error: unknown): SiteMathDiagnostic { const value = (error ?? {}) as Partial<SiteMathError>; return { code: value.code ?? "RUNTIME_ERROR", message: value.message ?? "Erro de runtime.", line: value.line ?? 0, column: value.column ?? 0 }; }
+export function diagnostic(error: unknown): SiteMathDiagnostic {
+  const value = (error ?? {}) as Partial<SiteMathDiagnostic>;
+  const result = { code: value.code ?? "RUNTIME_ERROR", message: value.message ?? "Erro de runtime.",
+    line: value.line ?? 0, column: value.column ?? 0 };
+  return Number.isSafeInteger(value.endLine) && Number.isSafeInteger(value.endColumn)
+    ? { ...result, endLine: value.endLine, endColumn: value.endColumn } : result;
+}
 /** Opções do anfitrião já carregadas, sem leitura de arquivo nem de globais pelo script. */
 export interface ConfigurationSources {
   /** Variável exportada pelo anfitrião. */
@@ -888,7 +926,7 @@ export function mount(document: Document, config?: SiteMathConfig): MountedSiteM
 
 function mountBlock(script: HTMLScriptElement, document: Document, config: Readonly<Required<SiteMathConfig>>): MountedSiteMath {
   let ast: SiteMathProgram;
-  try { ast = new Parser(script.textContent ?? "", config.registry, script.ownerDocument).parse(); } catch (error) { emit(script, "sitemath:error", diagnostic(error)); return { error: diagnostic(error), dispose() {} } as unknown as MountedSiteMath; }
+  try { ast = new Parser(script.textContent ?? "", config.registry, script.ownerDocument, false, config.maxIterations).parse(); } catch (error) { emit(script, "sitemath:error", diagnostic(error)); return { error: diagnostic(error), dispose() {} } as unknown as MountedSiteMath; }
   const form = document.createElement("form"); form.className = "sitemath"; form.noValidate = true;
   const attach = () => {
     if (document.head?.contains(script) && document.body) document.body.append(form);
@@ -909,9 +947,15 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
   const lifetime = new (document.defaultView?.AbortController ?? AbortController)();
   const signal = lifetime.signal;
   let blocked = false;
-  let queue: Promise<void> = ast.imports ? bind(ast.imports, config.registry, signal, script.ownerDocument).then(result => {
+  let queue: Promise<void> = ast.imports ? bind(ast.imports, config.registry, signal, script.ownerDocument).then(async result => {
     if (signal.aborted) return;
     result.check();
+    const uses = ast.events.flatMap(event => literalUses.get(event) ?? []);
+    if (uses.length) {
+      await result.compile(uses, true);
+      if (signal.aborted) return;
+      result.check();
+    }
     linked = result;
     attach();
   }).catch((error: unknown) => {
@@ -961,7 +1005,11 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
         return resume(0);
       };
       const pending = linked?.prepare(actions.flatMap(action => optionalUses.get(action) ?? []));
-      return pending ? pending.then(dispatch) : dispatch();
+      const ready = () => {
+        const uses = linked && actions.flatMap(action => literalUses.get(action) ?? []);
+        return uses?.length && linked ? linked.compile(uses, false).then(dispatch) : dispatch();
+      };
+      return pending ? pending.then(ready) : ready();
     }).catch((error: unknown) => {
       if (signal.aborted) return;
       const payload = diagnostic(error); errorRegion.textContent = payload.message; emit(form, "sitemath:error", payload);

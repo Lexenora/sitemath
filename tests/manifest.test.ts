@@ -67,6 +67,21 @@ test("o schema fecha a exposição e rejeita redefinições, versões, caminhos 
   ]) assert.throws(() => manifestFromJson(declarations, malformed), /DUPLICATE_ASSOCIATION_KEY/);
 });
 
+test("o JSON seleciona as fases do literal sem redefinir o tipo ou fornecer código", () => {
+  const types = "export function weight(text: string): Promise<number>;";
+  const spec = { token: "#", phases: ["type", "transform"], workerTimeoutMs: 500 };
+  const build = (options: object) => manifestFromJson(types, JSON.stringify({
+    format: association.format, name: "units", version: "1.0.0", expose: ["weight"],
+    typesSha256: createHash("sha256").update(types).digest("hex"), literals: { weight: { ...spec, ...options } }
+  }));
+  assert.deepEqual(build({}).literals?.weight, spec);
+  assert.deepEqual(build({}).functions.weight, { args: ["string"], returns: "number", async: true });
+  for (const patch of [{ phases: ["execution"] }, { phases: ["type", "type"] }, { phases: [] },
+    { returns: "boolean" }, { spawn: "worker.js" }, { token: "+" }, { workerTimeoutMs: 30001 }])
+    assert.throws(() => build(patch), /INVALID_ASSOCIATION/);
+  assert.throws(() => build({ phases: ["transform", "syntax"] }), /INVALID_LITERAL_PROFILE/);
+});
+
 test("o último AbortSignal pertence ao adaptador e não aumenta a aridade pública", () => {
   const text = [
     "type Stop = AbortSignal; type Job = Promise<number>;",

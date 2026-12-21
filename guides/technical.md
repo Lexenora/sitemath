@@ -199,6 +199,45 @@ Uma recusa explícita gera `HOOK_DECLINED` sem chamar outra implementação. Cam
 
 A fábrica pertence ao código confiável da página e precisa retornar imediatamente uma instância nova do mesmo ambiente. O temporizador não pode interromper uma fábrica síncrona bloqueada. A separação em Worker permite interromper a operação após a criação. O anfitrião deve restringir URLs, rede, armazenamento e outras permissões do Worker na origem e na política de segurança de conteúdo. A validação do protocolo não limita os recursos externos que o navegador concede ao código do anfitrião.
 
+### Literais de extensão
+
+Uma biblioteca pode interpretar um texto delimitado que a linguagem nativa desconhece. Neste exemplo, o SiteMath lê as aspas, os números e os operadores. A extensão de unidades reconhece quilogramas. O resultado da expressão é 28.
+
+```ts
+import required { weight as kg } from "units";
+on.init(() => { notify.info(2 * #"12kg" + #"3kg" + 1); });
+```
+
+A declaração `export function weight(text: string): Promise<number>;` informa o tipo do conteúdo e o resultado final. No JSON de associação, selecione `weight` em `expose` e acrescente o campo `literals` abaixo. É possível também aprovar o mesmo perfil diretamente no registro do anfitrião.
+
+```json
+{
+  "literals": {
+    "weight": {
+      "token": "#",
+      "phases": ["lexical", "syntax", "semantic", "type", "transform"],
+      "workerTimeoutMs": 2000
+    }
+  }
+}
+```
+
+O marcador é um de `#`, `@`, `^` ou `~` e ocupa uma expressão primária. Segue-se exatamente um texto entre aspas simples ou duplas. Espaços e comentários seguem as regras do SiteMath. O alias vincula o marcador no bloco. Uma chamada direta como `kg(fields.raw)` é recusada com `LITERAL_REQUIRED`. Uma importação opcional exige a guarda de disponibilidade normal. Dois símbolos com o mesmo marcador, inclusive um operador e um literal, geram `OPERATOR_CONFLICT`. O registro recusa membros, sobrecargas, parâmetros de cancelamento e assinaturas incompatíveis nesse perfil.
+
+O anfitrião oferece `functions.weight` como objeto com `spawn()`, seguindo as regras de isolamento, origem e prazo do Worker de execução. Use um Worker novo por fase. Cada mensagem contém somente uma string JSON, por exemplo `{"phase":"lexical","token":"#","args":["12kg"]}`. A extensão recebe o texto já decodificado, sem o restante do programa. A resposta é um objeto com `status: "accept"`, `advance: 1` e `value`, ou somente `{ status: "decline" }`. O avanço confirma um literal. O núcleo controla o cursor.
+
+| Fase | Exemplo de responsabilidade | Valor de sucesso |
+| --- | --- | --- |
+| `lexical` | Verificar o alfabeto do conteúdo | `true` |
+| `syntax` | Reconhecer quantidade seguida da unidade | `true` |
+| `semantic` | Conferir se a unidade é permitida | `true` |
+| `type` | Identificar o tipo resultante | Nome do tipo escalar declarado |
+| `transform` | Produzir o valor usado na expressão | Escalar do tipo declarado |
+
+Mantenha a ordem, sem repetir fases. Inclua apenas as fases necessárias para a notação, sempre terminando em `transform`. As fases são independentes e recebem o mesmo conteúdo. Uma implementação que já valida a entrada durante a conversão pode selecionar só `transform`. Não devolva código, AST ou objeto. Uma recusa gera `HOOK_DECLINED`, uma confirmação inválida gera `HOOK_RESPONSE` e uma transformação com tipo incorreto gera `INVALID_EXTENSION_RESULT`.
+
+`parse`, os detectores e `inspectImports` continuam síncronos e sem carga. A análise estrutural não certifica o conteúdo especializado. A montagem prepara os literais requeridos antes de anexar o formulário. Literais opcionais disponíveis são preparados antes dos efeitos do evento correspondente. O orçamento estático conta até 64 fases por bloco e, na montagem, respeita também `maxIterations`. Cada texto admite até 4096 unidades UTF-16 e cada fase tem prazo próprio de 1 a 30000 ms. O resultado ou erro fica associado à ocorrência naquela montagem. Uma nova montagem pode tentar novamente. O diagnóstico do hook identifica o marcador por linha e coluna e informa `endLine` e `endColumn` logo após as aspas finais.
+
 ### Iteração controlada pelo formulário
 
 Para ler números, o anfitrião pode declarar `rows: { args: [], returns: "number", iteration: "async" }` e entregar uma função geradora assíncrona. Use `iteration: "sync"` para uma função que entrega um iterável síncrono. O perfil de iteração não se combina com `async: true`.

@@ -31,6 +31,76 @@ const infix = (name = "rates"): Approval => ({
 const infixImport = 'import required { gap as delta } from "rates";';
 const infixSource = infixImport + "\n" + init("notify.info(8 @ 5);");
 
+function measure(): Approval {
+  return { name: "units", version: "1.0.0",
+    functions: { weight: { args: ["string"], returns: "number", async: true } },
+    literals: { weight: { token: "#", phases: ["lexical", "syntax", "semantic", "type", "transform"], workerTimeoutMs: 500 } },
+    load() { throw Error("Não deve carregar no parser."); } };
+}
+
+const literalHeader = 'import required { weight as kg } from "units";';
+
+test("marcadores são locais, mantêm posição e não substituem expressões nativas ou guardas", () => {
+  const approval = measure();
+  const registry = api.createRegistry([approval, infix()]);
+  const source = literalHeader + infixImport + '\n' + init('notify.info(2 + #"12kg" @ # "3kg");');
+  const profile = api.inspectImports(source, registry)[0].literal!;
+  assert.deepEqual(profile, approval.literals!.weight);
+  assert.ok(Object.isFrozen(profile) && Object.isFrozen(profile.phases));
+  approval.literals!.weight.token = "~";
+  const ast = api.parse(source, registry);
+  const roots = JSON.stringify(ast);
+  assert.ok(roots.includes('"name":"kg"') && roots.includes('"token":"#"') && roots.includes('"token":"@"'));
+  assert.equal(registry.status("units"), "unverified");
+  const multiline = api.parse(literalHeader + "\n" + init('notify.info(# "a\nb");'), registry);
+  assert.match(JSON.stringify(multiline), /"line":2,"column":29,"token":"#","endLine":3,"endColumn":3/);
+  assert.ok(api.detectHtml('<script type="text/x-sitemath">' + source + '</script>', registry).results[0].valid);
+  assert.throws(() => api.parse(source), { code: "INVALID_CHARACTER" });
+  assert.throws(() => api.parse(init('notify.info(#"x");'), registry), { code: "INVALID_CHARACTER" });
+  const attempt = (expr: string) => api.parse(literalHeader + "\n" + init("notify.info(" + expr + ");"), registry);
+  for (const bad of ["#4", "#true", "#(1)", "##", "#fields.value", 'kg("10")'])
+    assert.throws(() => attempt(bad), { code: "LITERAL_REQUIRED" });
+  assert.throws(() => attempt("#1"), { line: 2, column: 29 });
+  assert.throws(() => attempt('1 # "x"'), { code: "EXPECTED_TOKEN" });
+  assert.doesNotThrow(() => attempt('"#"'));
+  assert.doesNotThrow(() => attempt('#"' + "x".repeat(4096) + '"'));
+  assert.throws(() => attempt('#"' + "x".repeat(4097) + '"'), { code: "HOOK_SIZE" });
+  assert.doesNotThrow(() => attempt(Array(12).fill('#"x"').join("+")));
+  assert.throws(() => attempt(Array(13).fill('#"x"').join("+")), { code: "HOOK_LIMIT" });
+  assert.throws(() => api.parse(source.replace("required", "optional"), registry), { code: "OPTIONAL_UNGUARDED" });
+  assert.doesNotThrow(() => api.parse(literalHeader.replace("required", "optional") +
+    init('if (dependency.available("units")) { notify.info(#"1"); }'), registry));
+  registry.revoke("units");
+  assert.equal(api.inspectImports(literalHeader, registry)[0].literal, undefined);
+  assert.throws(() => attempt('#"x"'), { code: "INVALID_CHARACTER" });
+});
+
+test("os dois sentidos de colisão são recusados e o perfil não lê acessores", () => {
+  const other = infix();
+  other.operators!.gap.token = "#";
+  for (const entries of [[measure(), other], [other, measure()]]) {
+    const registry = api.createRegistry(entries);
+    for (const header of [literalHeader + infixImport, infixImport + literalHeader])
+      assert.throws(() => api.inspectImports(header, registry), { code: "OPERATOR_CONFLICT" });
+  }
+  let reads = 0;
+  const spec = measure().literals!.weight;
+  const getter = { get() { reads++; return "transform"; } };
+  for (const variant of [Object.defineProperty({ ...spec }, "token", getter),
+    { ...spec, phases: Object.defineProperty(["transform"], "0", getter) }, { ...spec, phases: Array(1) },
+    { ...spec, phases: ["type"] }, { ...spec, phases: ["type", "syntax", "transform"] },
+    { ...spec, phases: ["transform", "transform"] }, { ...spec, phases: ["unknown", "transform"] },
+    { ...spec, phases: [] }, { ...spec, url: "https://invalid" }, { ...spec, token: "*" },
+    { ...spec, workerTimeoutMs: 0 }, { ...spec, workerTimeoutMs: 1.5 }, { ...spec, workerTimeoutMs: 30001 }])
+    assert.throws(() => api.createRegistry([{ ...measure(), literals: { weight: variant } } as Approval]),
+      { code: "INVALID_LITERAL_PROFILE" });
+  assert.equal(reads, 0);
+  for (const signature of [{ args: ["number"], async: true }, { args: ["string"] }, { args: [], async: true },
+    { args: ["string"], async: true, signal: "last" }])
+    assert.throws(() => api.createRegistry([{ ...measure(), functions: { weight: { ...signature, returns: "number" } } } as Approval]),
+      { code: "INVALID_LITERAL_PROFILE" });
+});
+
 test("a inspeção lê só o cabeçalho, mesmo se o corpo não puder ser tokenizado", () => {
   const header = '// import required { fake } from "fake";\r\n' + required + '\n// ;\nimport optional { gap as diff, other } from "more";';
   const declarations = api.parse(header).imports!;

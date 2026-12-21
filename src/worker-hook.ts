@@ -6,7 +6,7 @@ const used = new WeakSet<Worker>();
 /** Entrega só a operação atual ao Worker do anfitrião e encerra a instância em todo caminho terminal. */
 export function executeHook(
   spawn: () => Worker, token: string, args: unknown[], timeout: number,
-  signals: AbortSignal[], error: (code: string) => Error
+  signals: AbortSignal[], error: (code: string) => Error, phase = "execution"
 ): Promise<unknown> {
   const large = (value: unknown) => typeof value === "string" && value.length > 4096;
   if (args.some(large)) throw error("HOOK_SIZE");
@@ -67,7 +67,7 @@ export function executeHook(
       EventTarget.prototype.addEventListener.call(worker, "error", failed as EventListener);
       // Texto imutável. A serialização de cada escalar conserva inclusive o sinal do zero.
       const values = args.map(value => Object.is(value, -0) ? "-0" : JSON.stringify(value));
-      Worker.prototype.postMessage.call(worker, '{"phase":"execution","token":' + JSON.stringify(token) + ',"args":[' + values.join(",") + ']}');
+      Worker.prototype.postMessage.call(worker, '{"phase":' + JSON.stringify(phase) + ',"token":' + JSON.stringify(token) + ',"args":[' + values.join(",") + ']}');
     } catch { finish("HOOK_FAILED"); }
   });
 }

@@ -56,6 +56,20 @@ export interface InfixOperator {
   /** Opta por um Worker por chamada com prazo integral entre 1 e 30000 ms. */
   workerTimeoutMs?: number;
 }
+const phases = ["lexical", "syntax", "semantic", "type", "transform"] as const;
+/** O núcleo delimita o texto. O adaptador prepara somente o conteúdo deste literal. */
+export interface LiteralProfile {
+  token: InfixOperator["token"];
+  phases: readonly (typeof phases)[number][];
+  workerTimeoutMs: number;
+}
+
+export interface LiteralUse {
+  alias: string;
+  text: string;
+  origin: { line: number; column: number; token: string; endLine?: number; endColumn?: number };
+}
+
 /** Fábrica confiável do anfitrião, fornecida em Implementation.functions para o símbolo isolado. */
 export interface WorkerHook { spawn: () => Worker }
 /** Aprovação explícita de funções escalares do anfitrião. */
@@ -67,6 +81,7 @@ export interface Approval {
   functions: Record<string, Signature | readonly Signature[]>;
   members?: Record<string, MemberBinding>;
   operators?: Record<string, InfixOperator>;
+  literals?: Record<string, LiteralProfile>;
   load: (signal: AbortSignal) => Implementation | Promise<Implementation>;
 }
 /** Situação observável da descoberta no contexto de um registro. */
@@ -85,6 +100,7 @@ type Entry = {
   signatures: Map<string, Signature[]>;
   members: Map<string, MemberBinding>;
   operators: Map<string, InfixOperator>;
+  literals: Map<string, LiteralProfile>;
   load: Approval["load"] | null;
   controller: AbortController;
   status: Status;
@@ -104,9 +120,10 @@ export function validName(name: string): boolean {
   return typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_-]*$/u.test(name) && !protectedNames.has(name);
 }
 
-function failure(code: string, binding?: Binding) {
+function failure(code: string, binding?: Binding & { endLine?: number; endColumn?: number }) {
   const message = binding ? code + " " + binding.library + "." + binding.symbol : code;
-  return Object.assign(Error(message), { code, line: binding?.line ?? 0, column: binding?.column ?? 0 });
+  const span = binding?.endLine ? { endLine: binding.endLine, endColumn: binding.endColumn } : {};
+  return Object.assign(Error(message), { code, line: binding?.line ?? 0, column: binding?.column ?? 0 }, span);
 }
 
 function fail(code: string, binding?: Binding): never { throw failure(code, binding); }
@@ -188,14 +205,38 @@ function copyOperators(approval: Approval, signatures: Entry["signatures"]) {
   return result;
 }
 
+function copyLiterals(approval: Approval, signatures: Entry["signatures"], members: Entry["members"], operators: Entry["operators"]) {
+  const result = new Map<string, LiteralProfile>();
+  if (!("literals" in approval)) return result;
+  const code = "INVALID_LITERAL_PROFILE";
+  const map = ownData(approval, "literals", code);
+  if (!map) fail(code);
+  for (const [name, spec] of dataPairs(map, code)) {
+    const token = ownData(spec, "token", code);
+    const workerTimeoutMs = ownData(spec, "workerTimeoutMs", code);
+    const list = ownData(spec, "phases", code);
+    if (!Array.isArray(list) || list.length > phases.length) fail(code);
+    const selected = dataList<LiteralProfile["phases"][number]>(list, code);
+    const variants = signatures.get(name);
+    if (Array.isArray(spec) || Reflect.ownKeys(spec).length !== 3 || typeof token !== "string" || !isInfixToken(token) ||
+        !Number.isInteger(workerTimeoutMs) || workerTimeoutMs < 1 || workerTimeoutMs > 30000 ||
+        selected.at(-1) !== "transform" ||
+        selected.some((phase, i) => phases.indexOf(phase) <= (i ? phases.indexOf(selected[i - 1]) : -1)) ||
+        members.has(name) || operators.has(name) || variants?.length !== 1 || !variants[0].async ||
+        variants[0].signal || variants[0].args.length !== 1 || variants[0].args[0] !== "string") fail(code);
+    result.set(name, { token, workerTimeoutMs, phases: Object.freeze(selected) });
+  }
+  return result;
+}
+
 /** Indexa apenas as declarações deste bloco, antes de qualquer descoberta ou efeito. */
-export function infixIndex(imports: Binding[], registry: Registry | null, page?: Document) {
-  const index = new Map<string, InfixOperator & { alias: string }>();
+export function notationIndex(imports: Binding[], registry: Registry | null, page?: Document) {
+  const index = new Map<string, (InfixOperator | LiteralProfile) & { alias: string }>();
   if (!registry || (page && owners.has(registry) && owners.get(registry) !== pages.get(page))) return index;
   const entries = contexts.get(registry);
   for (const binding of imports) {
     const entry = entries?.get(binding.library);
-    const op = entry?.status === "revoked" ? undefined : entry?.operators.get(binding.symbol);
+    const op = entry?.status === "revoked" ? undefined : entry?.operators.get(binding.symbol) ?? entry?.literals.get(binding.symbol);
     if (!op) continue;
     if (index.has(op.token)) fail("OPERATOR_CONFLICT", binding);
     index.set(op.token, { ...op, alias: binding.alias });
@@ -215,6 +256,7 @@ export interface ImportInfo extends Readonly<Binding> {
   readonly signatures: readonly Readonly<Signature>[];
   /** Notação infixa vinculada ao símbolo, quando houver. */
   readonly operator: Readonly<InfixOperator> | null;
+  readonly literal?: Readonly<LiteralProfile>;
 }
 
 /** Copia só os metadados declarativos selecionados sem iniciar ou aguardar uma carga. */
@@ -225,12 +267,14 @@ export function describeImports(imports: Binding[], registry: Registry | null): 
     const status = entry?.status ?? (entries ? "absent" : "unverified");
     const variants = status !== "revoked" && entry?.signatures.get(binding.symbol);
     const operator = variants && entry?.operators.get(binding.symbol);
+    const literal = variants && entry?.literals.get(binding.symbol);
     return Object.freeze({
       ...binding, status, version: variants ? entry!.version : null,
       ...(variants && entry?.contractSha256 ? { contractSha256: entry.contractSha256 } : {}),
       signatures: Object.freeze((variants || []).map(sig => Object.freeze({
         ...sig, args: Object.freeze([...sig.args])
       }))),
+      ...(literal ? { literal: Object.freeze({ ...literal }) } : {}),
       operator: operator ? Object.freeze({ ...operator }) : null
     });
   }));
@@ -290,7 +334,8 @@ function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
     }
     const operators = copyOperators(approval, signatures);
     for (const [name, op] of operators) if (op.workerTimeoutMs && members.has(name)) fail("INVALID_OPERATOR");
-    entries.set(library, { signatures, members, operators, version, contractSha256, status: "unverified",
+    const literals = copyLiterals(approval, signatures, members, operators);
+    entries.set(library, { signatures, members, operators, literals, version, contractSha256, status: "unverified",
       load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
   return entries;
@@ -335,7 +380,7 @@ function adapt(surface: object, name: string, entry: Entry): Function | undefine
   const link = entry.members.get(name);
   if (!link) {
     const fn = dataValue(surface, name);
-    if (entry.operators.get(name)?.workerTimeoutMs) {
+    if (entry.operators.get(name)?.workerTimeoutMs || entry.literals.has(name)) {
       if (typeof Worker === "undefined" || !fn || typeof fn !== "object") return;
       const spawn = dataValue(fn, "spawn");
       return typeof spawn === "function" ? spawn : undefined;
@@ -489,8 +534,41 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
   if (signal.aborted) throw Error("DISPOSED");
   check();
   const required = new Set(declarations.filter(b => b.required).map(b => entries.get(b.library)!));
+  const prepared = new WeakMap<object, { alias: string; text: string; value: unknown }>();
+  const rejected = new WeakMap<object, unknown>();
+  const signalsFor = (entry: Entry) => [signal, ...[...new Set([...required, entry])].map(item => item.controller.signal)];
+  // A preparação não altera a AST observável. Só um resultado completo pode ser consumido.
+  async function compile(uses: LiteralUse[], initial: boolean) {
+    for (const use of uses) {
+      const declaration = declarations.find(b => b.alias === use.alias)!;
+      if (declaration.required !== initial || prepared.has(use.origin) || !available(declaration)) continue;
+      if (rejected.has(use.origin)) throw rejected.get(use.origin);
+      try { await compileOne(use, declaration); }
+      catch (error) { rejected.set(use.origin, error); throw error; }
+    }
+  }
+  async function compileOne(use: LiteralUse, declaration: Binding) {
+    const entry = entries.get(declaration.library)!;
+    const profile = entry.literals.get(declaration.symbol);
+    const binding = { ...declaration, ...use.origin };
+    if (!profile || profile.token !== use.origin.token) fail("DEPENDENCY_INCOMPATIBLE", binding);
+    const spawn = entry.calls.get(declaration.symbol) as WorkerHook["spawn"];
+    const type = entry.signatures.get(declaration.symbol)![0].returns;
+    const signals = signalsFor(entry);
+    for (const phase of profile.phases) {
+      const value = await executeHook(spawn, profile.token, [use.text], profile.workerTimeoutMs,
+        signals, code => failure(code, binding), phase);
+      signal.throwIfAborted();
+      check();
+      if (!available(declaration)) fail("DEPENDENCY_REVOKED", binding);
+      if (phase === "transform") {
+        if (!matches(value, type)) fail("INVALID_EXTENSION_RESULT", binding);
+        prepared.set(use.origin, { alias: use.alias, text: use.text, value });
+      } else if (value !== (phase === "type" ? type : true)) fail("HOOK_RESPONSE", binding);
+    }
+  }
   return {
-    check, prepare,
+    check, prepare, compile,
     has(alias: string) { return declarations.some(b => b.alias === alias); },
     query(library: string, symbol?: string) {
       const selected = declarations.filter(b => b.library === library && (symbol === undefined || b.symbol === symbol));
@@ -506,6 +584,11 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
         args.length === s.args.length && args.every((value, i) => matches(value, s.args[i])));
       if (!spec) fail("INVALID_EXTENSION_ARGUMENTS", binding);
       if (spec.iteration && !forLoop) fail("ITERATION_REQUIRED", binding);
+      if (entry.literals.has(binding.symbol)) {
+        const literal = at && prepared.get(at);
+        if (!literal || literal.alias !== alias || literal.text !== args[0]) fail("LITERAL_REQUIRED", binding);
+        return literal.value;
+      }
       const fn = entry.calls.get(binding.symbol)!;
       const validate = (value: unknown) => {
         if (!matches(value, spec.returns)) fail("INVALID_EXTENSION_RESULT", binding);
@@ -514,7 +597,7 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
       const operator = entry.operators.get(binding.symbol);
       if (operator?.workerTimeoutMs) {
         if (budget.left-- <= 0) fail("HOOK_LIMIT", binding);
-        const signals = [signal, ...[...new Set([...required, entry])].map(item => item.controller.signal)];
+        const signals = signalsFor(entry);
         return executeHook(fn as WorkerHook["spawn"], operator.token, args, operator.workerTimeoutMs,
           signals, code => failure(code, binding)).then(value => {
             signal.throwIfAborted();
