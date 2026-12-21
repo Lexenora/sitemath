@@ -20,17 +20,209 @@
 
 </header>
 <main id="conteudo">
-<aside><nav aria-label="Guia de uso"></nav></aside>
+<aside><nav aria-label="Guia de uso"><a href="#primeiro-cálculo" class="level-2">Primeiro cálculo</a>
+<a href="#mostrar-só-o-aplicativo-ou-também-o-programa" class="level-2">Mostrar só o aplicativo ou também o programa</a>
+<a href="#como-declarar-um-campo" class="level-2">Como declarar um campo</a>
+<a href="#escolha-do-controle" class="level-3">Escolha do controle</a>
+<a href="#opções-obrigatórias-e-opcionais" class="level-3">Opções obrigatórias e opcionais</a>
+<a href="#exemplo-de-pedido-com-frete" class="level-2">Exemplo de pedido com frete</a>
+<a href="#escolhas-datas-e-texto-livre" class="level-3">Escolhas, datas e texto livre</a>
+<a href="#diagnóstico-rápido" class="level-2">Diagnóstico rápido</a></nav></aside>
 <article>
 <p class="eyebrow">jcem.pro/sitemath · Guia de uso</p>
 <h1>Uso · cálculo em um formulário</h1>
-<p>Use uma página com o bundle do projeto e um bloco do tipo <code>text/x-sitemath</code>. Monte os formulários após carregar o documento com <code>SiteMath.mount(document)</code>. No editor da demo, basta colar o conteúdo do bloco.</p>
+<p>Para experimentar sem instalar, abra a <a href="https://sitemath.jcem.pro/#play">demo</a>, cole o conteúdo de um exemplo no editor e escolha <strong>Run</strong>. Execute um exemplo por vez. Para publicar na própria página, siga a <a href="index-pt-BR.html">instalação em HTML</a>. Use uma página com o bundle do projeto e um bloco do tipo <code>text/x-sitemath</code>. Monte os formulários após carregar o documento com <code>SiteMath.mount(document)</code>.</p>
+<h2 id="primeiro-cálculo">Primeiro cálculo</h2>
 <pre><code class="language-sitemath">field units: number = { label: &quot;Unidades&quot;, value: 3 };
 field total: number = { label: &quot;Total&quot;, readonly: true };
 on.init(() =&gt; { total = units * 12; notify.info(total); });
 on.change([units], () =&gt; { total = units * 12; notify.info(total); });
 </code></pre>
 <p>O total inicial é 36. Alterar a quantidade para 4 produz 48. O modo de diagnóstico da demo mostra os erros e a posição de origem quando disponível.</p>
+<p>O primeiro campo guarda a quantidade. O segundo mostra o resultado. <code>on.init</code> faz a conta ao abrir, inclusive antes da primeira edição. <code>on.change([units], ...)</code> repete a conta quando a mudança é confirmada, por exemplo ao sair do campo. Sem a primeira ação, o total começa vazio. Sem a segunda, o total inicial fica desatualizado.</p>
+<h2 id="mostrar-só-o-aplicativo-ou-também-o-programa">Mostrar só o aplicativo ou também o programa</h2>
+<p>Na página publicada, o bloco <code>script</code> com <code>type=&quot;text/x-sitemath&quot;</code> guarda dados. O navegador exibe o formulário criado por <code>mount</code>. Para mostrar apenas o aplicativo, basta omitir o editor e a listagem do código. Uma cerca Markdown exibida como texto não cria o formulário. O gerador da página precisa produzir o elemento <code>script</code>.</p>
+<p>Para oferecer o código a quem quiser ler, identifique o bloco com <code>id=&quot;order&quot;</code> e use o exemplo <strong>Ver código</strong> da <a href="index-pt-BR.html">página de instalação</a>. Ele copia a fonte como texto para uma seção HTML <code>details</code>. O atributo <code>open</code> deixa a seção aberta de início. Esse controle pertence ao HTML da página. A opção <code>showCode</code> não existe no SiteMath.</p>
+<p><strong>Visibilidade e sigilo são decisões diferentes.</strong> A inspeção do HTML revela o programa mesmo com a seção fechada ou ausente. Um campo <code>hidden</code> também pode ser lido e alterado. Mantenha chaves e regras confidenciais no servidor e valide ali os valores usados em pedidos ou cobranças.</p>
+<h2 id="como-declarar-um-campo">Como declarar um campo</h2>
+<p>Cada declaração segue <code>field identificador: tipo = { opções };</code>. O identificador é um nome sem aspas, único no bloco. É o nome usado nas fórmulas. O rótulo é o texto lido pela pessoa. Uma mudança de <code>label</code> não exige reescrever o cálculo. Use valores literais nas opções e faça as contas dentro dos eventos. O objeto de opções e o ponto e vírgula são obrigatórios, mesmo em <code>field taxa: hidden = {};</code>.</p>
+<h3 id="escolha-do-controle">Escolha do controle</h3>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Para que serve</th>
+<th>Valor e comportamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>Nome ou código com zeros à esquerda</td>
+<td>Texto de uma linha. <code>&quot;001&quot;</code> mantém os zeros.</td>
+</tr>
+<tr>
+<td><code>textarea</code></td>
+<td>Observações</td>
+<td>Texto com várias linhas.</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>Quantidade ou total</td>
+<td>Prefira um valor inicial numérico. Ao confirmar uma edição, o controle vazio é lido como 0.</td>
+</tr>
+<tr>
+<td><code>checkbox</code></td>
+<td>Aceitar ou recusar uma opção</td>
+<td>Booleano. Use <code>false</code> sem aspas para começar desmarcado.</td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td>Seleção de uma opção</td>
+<td>Mostra o rótulo e devolve o valor textual após a escolha.</td>
+</tr>
+<tr>
+<td><code>radio</code></td>
+<td>Escolha única</td>
+<td>Nesta versão também cria uma lista HTML <code>select</code>. Não desenha um grupo de botões.</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>Data de entrega</td>
+<td>Valor textual no formato <code>AAAA-MM-DD</code>. O navegador controla a apresentação local.</td>
+</tr>
+<tr>
+<td><code>hidden</code></td>
+<td>Dado auxiliar sem controle visível</td>
+<td>Dispensa rótulo. O valor continua disponível ao programa e no HTML.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="opções-obrigatórias-e-opcionais">Opções obrigatórias e opcionais</h3>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Quando usar</th>
+<th>O que acontece ao omitir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label</code></td>
+<td>Texto obrigatório em todos os campos visíveis. Descreva a unidade, por exemplo “Peso em kg”.</td>
+<td>Um campo visível sem rótulo gera <code>MISSING_FIELD_LABEL</code>. Em <code>hidden</code> o rótulo não é exibido.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>Opcional. Valor inicial, como <code>3</code>, <code>true</code> ou <code>&quot;normal&quot;</code>.</td>
+<td><code>false</code> para checkbox e texto vazio para os demais, inclusive number antes da edição. <code>null</code> também usa esse padrão.</td>
+</tr>
+<tr>
+<td><code>tip</code></td>
+<td>Texto opcional de ajuda associado ao controle visível por <code>aria-describedby</code>.</td>
+<td>Sem dica complementar.</td>
+</tr>
+<tr>
+<td><code>placeholder</code></td>
+<td>Exemplo de preenchimento opcional, só em text ou textarea.</td>
+<td>Sem exemplo dentro do campo. Em outro tipo, gera <code>INVALID_PLACEHOLDER</code>.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>Lista de objetos com <code>label</code> visível e <code>value</code> para o cálculo, usada por select e radio. Defina o valor inicial igual ao de uma opção.</td>
+<td>A lista fica vazia. Se o valor inicial não corresponder a nenhuma opção, não conte com a primeira selecionada.</td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td><code>true</code> marca o controle como obrigatório no HTML.</td>
+<td>Padrão <code>false</code>. Não há verificação automática da regra de negócio.</td>
+</tr>
+<tr>
+<td><code>readonly</code></td>
+<td><code>true</code> impede digitação em text, textarea, number e date. A fórmula continua podendo escrever.</td>
+<td>Padrão <code>false</code>. Não bloqueia checkbox nem listas de escolha.</td>
+</tr>
+<tr>
+<td><code>min</code> e <code>max</code></td>
+<td>Limites opcionais em number e date. Use números para quantidades e datas no formato do controle.</td>
+<td>Sem limites declarados. Valores fora da faixa não são corrigidos pelo cálculo.</td>
+</tr>
+</tbody>
+</table>
+<p>O formulário é montado com <code>noValidate</code> ativo. Os atributos HTML ajudam a preencher os campos. Para rejeitar um pedido inválido, confira as condições no evento antes de calcular ou confirmar. O exemplo seguinte usa <code>return;</code> para interromper a ação.</p>
+<h2 id="exemplo-de-pedido-com-frete">Exemplo de pedido com frete</h2>
+<p>Dois itens a 15 cada, entrega normal gratuita e embalagem opcional de 4. A entrega expressa acrescenta 8. O campo oculto contém o preço usado pela fórmula.</p>
+<pre><code class="language-sitemath">field items: number = { label: &quot;Itens&quot;, value: 2, min: 1, max: 10, required: true, tip: &quot;De 1 a 10&quot; };
+field unitCost: hidden = { value: 15 };
+field delivery: select = {
+  label: &quot;Entrega&quot;, value: &quot;normal&quot;,
+  options: [
+    { label: &quot;Normal&quot;, value: &quot;normal&quot; },
+    { label: &quot;Expressa&quot;, value: &quot;express&quot; }
+  ]
+};
+field gift: checkbox = { label: &quot;Embalagem&quot;, value: false };
+field amount: number = { label: &quot;A pagar&quot;, readonly: true };
+field statusText: text = { label: &quot;Situação&quot;, readonly: true };
+on.init(() =&gt; { amount = items * unitCost; statusText = &quot;Pronto&quot;; });
+on.change([items, delivery, gift], () =&gt; {
+  if (items &lt; 1 || items &gt; 10 || items % 1 != 0) {
+    amount = 0;
+    statusText = &quot;Informe de 1 a 10 itens inteiros&quot;;
+    return;
+  }
+  amount = items * unitCost;
+  if (delivery == &quot;express&quot;) { amount += 8; }
+  if (gift) { amount += 4; }
+  statusText = &quot;Pronto&quot;;
+  notify.info(amount);
+});
+</code></pre>
+<p>O total começa em 30. Selecione Expressa para ver 38. Marque Embalagem para ver 42. Com a quantidade 11 o total volta a 0 e aparece uma instrução. Corrija para 3 e saia do campo. Com ambas as opções mantidas, o total passa a 57. O cálculo recomeça pelo subtotal para evitar cobrar o mesmo adicional duas vezes.</p>
+<h3 id="escolhas-datas-e-texto-livre">Escolhas, datas e texto livre</h3>
+<pre><code class="language-sitemath">field name: text = { label: &quot;Nome&quot;, placeholder: &quot;Ana&quot; };
+field note: textarea = { label: &quot;Observações&quot;, placeholder: &quot;Referência de entrega&quot; };
+field day: date = { label: &quot;Data&quot;, value: &quot;2027-05-10&quot;, min: &quot;2027-05-01&quot;, max: &quot;2027-05-31&quot; };
+field shift: radio = {
+  label: &quot;Turno&quot;, value: &quot;am&quot;,
+  options: [{ label: &quot;Manhã&quot;, value: &quot;am&quot; }, { label: &quot;Tarde&quot;, value: &quot;pm&quot; }]
+};
+field summary: text = { label: &quot;Resumo&quot;, readonly: true };
+on.change([name, day, shift], () =&gt; { summary = name + &quot; / &quot; + day + &quot; / &quot; + shift; });
+</code></pre>
+<p>Digite Ana, confirme a edição e escolha Tarde. O resumo passa a <code>Ana / 2027-05-10 / pm</code>. O texto de exemplo não preenche o nome por conta própria. Como <code>note</code> ficou fora da lista de dependências, editar as observações não refaz o resumo. Para reagir a qualquer controle, use <code>on.change([], () =&gt; { ... });</code>.</p>
+<h2 id="diagnóstico-rápido">Diagnóstico rápido</h2>
+<table>
+<thead>
+<tr>
+<th>Sintoma</th>
+<th>Conferência</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O programa aparece como texto</td>
+<td>Verifique se o HTML final contém uma listagem <code>pre</code> em vez do bloco executável.</td>
+</tr>
+<tr>
+<td>O formulário não aparece</td>
+<td>Confira o caminho de <code>sitemath.js</code>, o atributo <code>type</code>, a ordem de montagem e os erros no script.</td>
+</tr>
+<tr>
+<td>Um campo se repete</td>
+<td>Nomes duplicados no programa geram <code>DUPLICATE_FIELD</code>. Formulários duplicados na página indicam que vale conferir quantas vezes <code>mount</code> foi chamado.</td>
+</tr>
+<tr>
+<td>A conta concatena texto</td>
+<td><code>&quot;7&quot; + 2</code> resulta em <code>&quot;72&quot;</code>. Use number para quantidades e compare valores de listas como texto.</td>
+</tr>
+<tr>
+<td>O programa não executa no editor</td>
+<td>Cole apenas o programa, sem as cercas Markdown nem as tags HTML. Ative <strong>Diagnostics</strong> para localizar a falha.</td>
+</tr>
+</tbody>
+</table>
 <p>Consulte <a href="technical.html">a referência técnica</a> e o <a href="rcf-pt-BR.html">contrato</a>.</p>
 </article>
 </main>

@@ -1283,6 +1283,74 @@ test.beforeAll(async () => {
   url = "http://127.0.0.1:" + address.port;
 });
 
+for (const engine of ["sitemath.js", "sitemath.wasm.mjs"]) test(engine + " executa as receitas do guia de uso", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    await page.goto(url + "/docs/usage.html");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    const examples = await page.locator("pre code.language-sitemath").allTextContents();
+    expect(examples).toHaveLength(3);
+    // Sem reescrever as receitas, monta os três blocos no mesmo documento.
+    await page.evaluate(blocks => {
+      document.body.replaceChildren();
+      for (const source of blocks) {
+        const script = document.createElement("script");
+        script.type = "text/x-sitemath";
+        script.textContent = source;
+        document.body.append(script);
+      }
+    }, examples);
+    if (engine.endsWith(".mjs")) {
+      await page.evaluate(async entry => { Object.assign(window, { SiteMath: await import(entry) }); }, url + "/" + engine);
+    } else await page.addScriptTag({ url: url + "/" + engine });
+    await page.evaluate(() => {
+      const api = (window as unknown as { SiteMath: typeof import("../src/sitemath") }).SiteMath;
+      api.mount(document);
+    });
+    const forms = page.locator("form.sitemath");
+    await expect(forms).toHaveCount(3);
+    const units = forms.first().getByLabel("Unidades");
+    await expect(forms.first().getByLabel("Total")).toHaveValue("36");
+    await units.fill("4");
+    await units.blur();
+    await expect(forms.first().getByLabel("Total")).toHaveValue("48");
+    const order = forms.nth(1);
+    const amount = order.getByLabel("A pagar");
+    const items = order.getByLabel("Itens");
+    await expect(amount).toHaveValue("30");
+    await expect(amount).not.toBeEditable();
+    await expect(items).toHaveAccessibleDescription("De 1 a 10");
+    await expect(items).toHaveAttribute("required", "");
+    await expect(order.locator('[name="unitCost"]')).toBeHidden();
+    await expect(order.locator('[name="unitCost"]')).toHaveValue("15");
+    await order.getByLabel("Entrega").selectOption({ label: "Expressa" });
+    await expect(amount).toHaveValue("38");
+    await order.getByLabel("Embalagem").check();
+    await expect(amount).toHaveValue("42");
+    for (const input of ["11", "1.5", "0", ""]) {
+      await items.fill(input);
+      await items.blur();
+      await expect(amount).toHaveValue("0");
+      await expect(order.getByLabel("Situação")).toHaveValue("Informe de 1 a 10 itens inteiros");
+      await items.fill("3");
+      await items.blur();
+      await expect(amount).toHaveValue("57");
+      await expect(order.getByLabel("Situação")).toHaveValue("Pronto");
+    }
+    const contact = forms.last();
+    const name = contact.getByPlaceholder("Ana");
+    await expect(name).toHaveValue("");
+    await name.fill("Ana");
+    await name.blur();
+    await contact.getByRole("combobox", { name: "Turno" }).selectOption({ label: "Tarde" });
+    await contact.getByLabel("Observações").fill("Porta 2");
+    await contact.getByLabel("Observações").blur();
+    await expect(contact.getByLabel("Resumo")).toHaveValue("Ana / 2027-05-10 / pm");
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+  } finally { await browser.close(); }
+});
+
 test("guias atuais funcionam sem scripts e a receita de preço trata edição, envio e falha", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {
