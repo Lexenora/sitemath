@@ -76,6 +76,51 @@ function mount(source: string, registry?: Registry, maxIterations?: number) {
   return { report, instance };
 }
 
+const classMembers = () => membersFromTypes(`
+  export declare class Rates {
+    static quote(value: number): number;
+    static readonly currency: string;
+  }
+`, {
+  double: { owner: "Rates", member: "quote", kind: "staticMethod" },
+  unit: { owner: "Rates", member: "currency", kind: "staticProperty" }
+});
+
+test("classe aprovada preserva o receptor sem expor o construtor, herança ou getters", async () => {
+  let effects = 0;
+  class Rates {
+    constructor() { effects++; }
+    static #factor = 4;
+    static currency = "BRL";
+    static quote(value: number) { return value * this.#factor; }
+  }
+  const approval = (owner: unknown): Approval => ({ name: "rates", version: "1.0.0", ...classMembers(),
+    load: () => ({ version: "1.0.0", functions: { Rates: owner } }) });
+  for (const owner of [class extends Rates {}, { ...Rates, quote: Rates.quote },
+    class { static get currency() { effects++; return "BRL"; } static quote = Rates.quote; },
+    class { static currency = "BRL"; static get quote() { effects++; return Rates.quote; } }
+  ]) {
+    const { instance, report } = mount(prices, api.createRegistry([approval(owner)]));
+    await tick();
+    assert.deepEqual(report, { attached: 0, messages: [], errors: ["DEPENDENCY_INCOMPATIBLE"] });
+    instance.dispose();
+  }
+  const registry = api.createRegistry([approval(Rates)]);
+  const { instance, report } = mount(prices, registry);
+  await tick();
+  assert.deepEqual(report, { attached: 1, messages: ["16", "BRL"], errors: [] });
+  const hidden = mount(required.replace("double", "Rates") + init(call), registry);
+  await tick();
+  assert.deepEqual(hidden.report, { attached: 0, messages: [], errors: ["DEPENDENCY_UNEXPOSED"] });
+  registry.revoke("rates");
+  instance.run("init");
+  await tick();
+  assert.deepEqual(report.errors, ["DEPENDENCY_REVOKED"]);
+  assert.equal(effects, 0);
+  hidden.instance.dispose();
+  instance.dispose();
+});
+
 const ratesMembers = () => membersFromTypes(`
   type Price = number;
   type Rates = { quote(value: Price): Promise<Price>; readonly currency: string; privateState: unknown };

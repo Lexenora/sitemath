@@ -45,6 +45,58 @@ test("matriz de rejeição de membros valida o diagnóstico e a forma de cada de
   });
 });
 
+test("seleção estática preserva sobrecargas, aliases e separação entre classe e instância", () => {
+  const links = {
+    convert: { owner: "Rates", member: "quote", kind: "staticMethod" },
+    unit: { owner: "Rates", member: "currency", kind: "staticProperty" }
+  };
+  const manifest = membersFromTypes(`
+    type Price = number;
+    declare class Local {
+      constructor(privateData: object);
+      quote(amount: object): object;
+      static quote(amount: Price): Price;
+      static quote(amount: string): Promise<string>;
+      static readonly currency: string;
+      private static token: unknown;
+    }
+    export { Local as Rates };
+  `, links);
+  assert.deepEqual(manifest.members, links);
+  assert.deepEqual({ ...manifest.functions }, {
+    convert: [{ args: ["number"], returns: "number" }, { args: ["string"], returns: "string", async: true }],
+    unit: { args: [], returns: "string" }
+  });
+  const source = "export declare class Rates { public static quote(): number; }";
+  assert.deepEqual(membersFromTypes(source, { convert: links.convert }).functions.convert,
+    { args: [], returns: "number" });
+  assert.throws(() => membersFromTypes(source, { convert: { ...links.convert, kind: "method" } }),
+    { message: "UNSUPPORTED_OWNER" });
+  assert.throws(() => membersFromTypes("export declare const Rates: { quote(): number };", { convert: links.convert }),
+    { message: "UNSUPPORTED_OWNER" });
+});
+
+test("o extrator rejeita membros não públicos, herdados, opcionais e metadados de função", () => {
+  for (const [field, kind, message] of [
+    ["private static quote(): number;", "staticMethod", "UNSUPPORTED_MEMBER"],
+    ["protected static readonly quote: string;", "staticProperty", "UNSUPPORTED_MEMBER"],
+    ["static quote: number;", "staticProperty", "UNSUPPORTED_MEMBER"],
+    ["static get quote(): number;", "staticMethod", "UNSUPPORTED_MEMBER"],
+    ["static quote?(): number;", "staticMethod", "UNSUPPORTED_MEMBER"],
+    ["static quote<T>(key: T): number;", "staticMethod", "UNSUPPORTED_SIGNATURE"],
+    ["quote(): number;", "staticMethod", "NOT_EXPORTED:fee"],
+    ["", "staticMethod", "NOT_EXPORTED:fee"]
+  ]) {
+    const source = "declare class Parent { static quote(): number; } export declare class Rates extends Parent { " + field + " }";
+    const selected = { fee: { owner: "Rates", member: "quote", kind } };
+    assert.throws(() => membersFromTypes(source, selected), { message }, field);
+  }
+  for (const member of ["caller", "name", "length", "prototype", "constructor", "arguments", "__proto__"]) {
+    const selected = { fee: { owner: "Rates", member, kind: "staticProperty" } };
+    assert.throws(() => membersFromTypes("", selected), { code: "INVALID_MEMBER" }, member);
+  }
+});
+
 test("membros selecionados preservam aliases e sobrecargas sem incluir estado privado", () => {
   const links = {
     convert: { kind: "method", owner: "rates", member: "quote" },

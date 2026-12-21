@@ -9,7 +9,7 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
   return extract(text, selection);
 }
 
-/** Relaciona nomes da DSL apenas aos membros selecionados de constantes exportadas. */
+/** Relaciona nomes da DSL apenas aos membros selecionados de constantes e classes exportadas. */
 export function membersFromTypes(text: string, selection: Record<string, MemberBinding>) {
   const links = copyMembers(selection);
   const owners = [...new Set([...links.values()].map(link => link.owner))];
@@ -20,6 +20,7 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
   if (!selection.length || new Set(selection).size !== selection.length) throw Error("INVALID_SELECTION");
   const statements = parse(text, { sourceType: "module", plugins: [["typescript", { dts: true }]] }).program.body;
   type Declaration = NonNullable<Extract<typeof statements[number], { type: "ExportNamedDeclaration" }>["declaration"]>;
+  type ClassNode = Extract<Declaration, { type: "ClassDeclaration" }>;
   type TypeNode = Extract<Declaration, { type: "TSTypeAliasDeclaration" }>["typeAnnotation"];
   const aliases = new Map<string, TypeNode>();
   const functions = new Map<string, Signature[]>();
@@ -35,7 +36,8 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
       ? statement.declaration : statement;
     if (statement.type === "ExportNamedDeclaration" && !statement.source) {
       // Babel também marca "export declare function" como type. O filtro vale só para listas.
-      if (decl?.type === "TSDeclareFunction" && decl.id) expose(decl.id.name, decl.id.name);
+      if ((decl?.type === "TSDeclareFunction" || (links && decl?.type === "ClassDeclaration")) && decl.id)
+        expose(decl.id.name, decl.id.name);
       if (decl?.type === "VariableDeclaration" && decl.kind === "const") {
         for (const { id } of decl.declarations) if (id.type === "Identifier") expose(id.name, id.name);
       }
@@ -70,12 +72,14 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
     if (type.type === "TSBooleanKeyword") return "boolean";
     throw Error("UNSUPPORTED_TYPE");
   }
-  type Callable = Extract<Declaration, { type: "TSDeclareFunction" }> | Extract<TypeNode, { type: "TSFunctionType" }>
+  type Callable = Extract<ClassNode["body"]["body"][number], { type: "TSDeclareMethod" }>
+    | Extract<Declaration, { type: "TSDeclareFunction" }> | Extract<TypeNode, { type: "TSFunctionType" }>
     | Extract<Extract<TypeNode, { type: "TSTypeLiteral" }>["members"][number], { type: "TSCallSignatureDeclaration" | "TSMethodSignature" }>;
   function addSignature(name: string, fn: Callable) {
-    const annotation = fn.type === "TSDeclareFunction" ? fn.returnType : fn.typeAnnotation;
+    const declaration = fn.type === "TSDeclareFunction" || fn.type === "TSDeclareMethod";
+    const annotation = declaration ? fn.returnType : fn.typeAnnotation;
     if (fn.typeParameters || annotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
-    const parameters = fn.type === "TSDeclareFunction" ? fn.params : fn.parameters;
+    const parameters = declaration ? fn.params : fn.parameters;
     const args = parameters.map(parameter => {
       if (parameter.type !== "Identifier" || parameter.optional || parameter.name === "this" ||
           parameter.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_PARAMETER");
@@ -97,9 +101,13 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
     functions.set(name, variants);
   }
   const selected = new Set(names.values());
-  const objects = new Map<string, Extract<TypeNode, { type: "TSTypeLiteral" }>>();
+  const objects = new Map<string, ClassNode | Extract<TypeNode, { type: "TSTypeLiteral" }>>();
   for (const statement of statements) {
     const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (links && decl?.type === "ClassDeclaration" && decl.id && selected.has(decl.id.name)) {
+      if (objects.has(decl.id.name)) throw Error("UNSUPPORTED_OWNER");
+      objects.set(decl.id.name, decl);
+    }
     if (decl?.type === "TSDeclareFunction" && decl.id && selected.has(decl.id.name)) {
       if (links) throw Error("UNSUPPORTED_OWNER");
       addSignature(decl.id.name, decl);
@@ -126,16 +134,24 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
     const local = names.get(link.owner);
     const object = local && objects.get(local);
     if (!object) throw Error("NOT_EXPORTED:" + link.owner);
-    for (const field of object.members) {
-      if (field.type !== "TSMethodSignature" && field.type !== "TSPropertySignature") continue;
+    const isStatic = link.kind === "staticMethod" || link.kind === "staticProperty";
+    if (isStatic !== (object.type === "ClassDeclaration")) throw Error("UNSUPPORTED_OWNER");
+    const fields = object.type === "ClassDeclaration" ? object.body.body : object.members;
+    for (const field of fields) {
+      if (field.type !== "TSMethodSignature" && field.type !== "TSPropertySignature" &&
+          field.type !== "TSDeclareMethod" && field.type !== "ClassProperty") continue;
+      if ((field.type === "TSDeclareMethod" || field.type === "ClassProperty") && !field.static) continue;
       const key = field.key;
       const name = key.type === "Identifier" ? key.name : key.type === "StringLiteral" ? key.value : undefined;
       if (name !== link.member) continue;
-      if (field.computed || field.optional) throw Error("UNSUPPORTED_MEMBER");
-      if (field.type === "TSMethodSignature" && field.kind === "method" && link.kind === "method") {
+      if (field.computed || field.optional || ("accessibility" in field && field.accessibility &&
+          field.accessibility !== "public")) throw Error("UNSUPPORTED_MEMBER");
+      if ((field.type === "TSMethodSignature" || field.type === "TSDeclareMethod") && field.kind === "method" &&
+          (link.kind === "method" || link.kind === "staticMethod")) {
         addSignature(alias, field);
-      } else if (field.type === "TSPropertySignature" && field.readonly && field.typeAnnotation &&
-          link.kind === "property" && !functions.has(alias)) {
+      } else if ((field.type === "TSPropertySignature" || field.type === "ClassProperty") && field.readonly &&
+          field.typeAnnotation?.type === "TSTypeAnnotation" &&
+          (link.kind === "property" || link.kind === "staticProperty") && !functions.has(alias)) {
         functions.set(alias, [{ args: [], returns: scalar(field.typeAnnotation.typeAnnotation) }]);
       } else throw Error("UNSUPPORTED_MEMBER");
     }

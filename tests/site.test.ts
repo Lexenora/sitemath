@@ -65,20 +65,29 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
         const variants = Object.freeze([
           { args: types, returns: "number" }, { args: Object.freeze(["string"] as const), returns: "string" }
         ] as const);
+        class Exchange {
+          constructor() { throw Error("unexpected construction"); }
+          static prefix = "USD";
+          static #factor = 3;
+          static convert(n: number) { return n * this.#factor; }
+        }
         const registry = api.createRegistry(Object.freeze([{
           name: "rates", version: "1.0.0",
-          functions: { fee: variants, unit: { args: [], returns: "string" } },
+          functions: { fee: variants, unit: { args: [], returns: "string" },
+            convert: { args: ["number"], returns: "number" }, code: { args: [], returns: "string" } },
           members: {
             fee: { owner: "catalog", member: "quote", kind: "method" },
-            unit: { owner: "catalog", member: "currency", kind: "property" }
+            unit: { owner: "catalog", member: "currency", kind: "property" },
+            convert: { owner: "Exchange", member: "convert", kind: "staticMethod" },
+            code: { owner: "Exchange", member: "prefix", kind: "staticProperty" }
           },
           async load() { loads++; return { version: "1.0.0", functions: {
-            catalog: { currency: "BRL", factor: 2,
+            Exchange, catalog: { currency: "BRL", factor: 2,
               quote(n: number | string) { return typeof n === "number" ? n * this.factor : n + n; } }
           } }; }
         }]));
         for (const code of [
-          'import required { fee as cost, unit } from "rates"; on.init(() => { notify.info(cost(3)); notify.info(cost("x")); notify.info(unit()); });',
+          'import required { fee as cost, unit, convert as exchange, code } from "rates"; on.init(() => { notify.info(cost(3)); notify.info(cost("x")); notify.info(unit()); notify.info(exchange(5)); notify.info(code()); });',
           'import optional { fee } from "rates"; on.init(() => { if (dependency.available("rates")) { notify.info(fee(4)); } }); on.submit(() => { notify.info(100); });',
           'import optional { fee } from "absent"; on.init(() => { if (dependency.available("absent")) { notify.info(fee(4)); } else { notify.info(0); } });',
           'import required { fee } from "absent"; on.init(() => { notify.info(1000); });'
@@ -109,7 +118,7 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
       }
       return logs;
     }, { entry: url + "/sitemath.wasm.mjs", corpus });
-    expect(results[0]).toEqual({ reads: 0, rejected: "INVALID_SIGNATURE", before: 0, loads: 1, attached: 3, notices: ["0", "6", "8", "BRL", "xx"],
+    expect(results[0]).toEqual({ reads: 0, rejected: "INVALID_SIGNATURE", before: 0, loads: 1, attached: 3, notices: ["0", "15", "6", "8", "BRL", "USD", "xx"],
       parsed: corpus.map(row => row.error),
       diagnostics: corpus.map(row => row.error
         ? { errors: [row.error], messages: [], calls: [], forms: 0 }

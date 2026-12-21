@@ -180,6 +180,26 @@ on.init(() => {
 
 A associação limita o que o programa pode pedir. Cabe ao anfitrião verificar o comportamento do código que aprova, inclusive permissões e efeitos do método. O extrator desse perfil aceita objetos declarados em constantes exportadas com tipo literal ou alias local, métodos com assinaturas escalares e propriedades obrigatórias `readonly`.
 
+### Membros estáticos de classes
+
+Passe a própria classe aprovada em `functions` no resultado de `load`. A seleção de métodos e propriedades estáticos usa categorias distintas das que selecionam membros de objetos. O exemplo começa com o contrato da classe do anfitrião.
+
+```ts
+const manifest = membersFromTypes(`
+  export declare class Rates {
+    static quote(amount: number): number;
+    static readonly currency: string;
+  }
+`, {
+  price: { owner: "Rates", member: "quote", kind: "staticMethod" },
+  unit: { owner: "Rates", member: "currency", kind: "staticProperty" }
+});
+```
+
+No exemplo anterior, substitua `functions: { catalog }` por `functions: { Rates }` e use este manifesto. As chamadas `quotePrice(10)` e `unit()` continuam iguais. O método recebe a classe como `this`. O extrator seleciona somente declarações públicas estáticas, incluindo sobrecargas. Uma propriedade precisa ser obrigatória e declarada `readonly`. O registro exige um membro de dados próprio, sem percorrer a herança ou ativar um acessor.
+
+A aprovação não permite construir instâncias, usar o protótipo ou consultar metadados da função, como `name` e `length`. O anfitrião deve conferir a identidade da classe que oferece. Funções JavaScript que possuem os mesmos membros próprios podem satisfazer a verificação estrutural. Use um adaptador de objeto separado para operações de instância.
+
 ### Extração das assinaturas
 
 No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>`, `AsyncIterable<T>` e `ReadableStream<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.

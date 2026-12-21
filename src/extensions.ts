@@ -37,7 +37,7 @@ export interface Implementation { version: string; functions: Record<string, unk
 export interface MemberBinding {
   owner: string;
   member: string;
-  kind: "method" | "property";
+  kind: "method" | "property" | "staticMethod" | "staticProperty";
 }
 /** Aprovação explícita de funções escalares do anfitrião. */
 export interface Approval {
@@ -111,7 +111,9 @@ export function copyMembers(map: Approval["members"]): Map<string, MemberBinding
     const kind = ownData(spec, "kind", code);
     if (Array.isArray(spec) || Reflect.ownKeys(spec).length !== 3 ||
         !validName(owner) || !identifier.test(owner) || !validName(member) || !identifier.test(member) ||
-        (kind !== "method" && kind !== "property")) fail(code);
+        !["method", "property", "staticMethod", "staticProperty"].includes(kind)) fail(code);
+    if ((kind === "staticMethod" || kind === "staticProperty") &&
+        ["name", "length", "caller", "arguments"].includes(member)) fail(code);
     result.set(alias, { owner, member, kind });
   }
   return result;
@@ -155,7 +157,8 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
     const members = "members" in approval ? copyMembers(ownData(approval, "members", "INVALID_MEMBER")) : new Map<string, MemberBinding>();
     for (const [name, link] of members) {
       const variants = signatures.get(name);
-      if (!variants || (link.kind === "property" && (variants.length !== 1 || variants[0].args.length ||
+      const property = link.kind === "property" || link.kind === "staticProperty";
+      if (!variants || (property && (variants.length !== 1 || variants[0].args.length ||
           variants[0].async || variants[0].iteration))) fail("INVALID_MEMBER");
     }
     entries.set(library, { signatures, members, version, status: "unverified",
@@ -189,9 +192,12 @@ function adapt(surface: object, name: string, entry: Entry): Function | undefine
     return typeof fn === "function" ? fn : undefined;
   }
   const owner = dataValue(surface, link.owner);
-  if (!owner || typeof owner !== "object" || Array.isArray(owner)) return;
+  const isStatic = link.kind === "staticMethod" || link.kind === "staticProperty";
+  if (isStatic) {
+    if (typeof owner !== "function") return;
+  } else if (!owner || typeof owner !== "object" || Array.isArray(owner)) return;
   const value = dataValue(owner, link.member);
-  if (link.kind === "method") {
+  if (link.kind === "method" || link.kind === "staticMethod") {
     if (typeof value === "function") return (...args: unknown[]) => Reflect.apply(value, owner, args);
     return;
   }
