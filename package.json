@@ -250,7 +250,6 @@
       "release": "24aed21cc487891b67bec9c3d870dd5611151c2735f1c2d42e929c9237b6d5ec",
       "release:trigger": "7f2e16a3a8b363258724b8523a6c5bb057e68728a6e5675a5581281faaa9e238"
     },
-    "repositoryProfile": "consumer",
     "release": {
       "assets": [
         {
@@ -258,7 +257,8 @@
           "name": "sitemath-{version}.tgz"
         }
       ]
-    }
+    },
+    "repositoryProfile": "consumer"
   },
   "browserslist": [
     "baseline widely available with downstream"
