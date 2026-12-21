@@ -104,3 +104,9 @@ resultado=53a2e6c, 0f48cdd e d39672e. Rotas oficiais conferidas pelo doctor, hoo
 verificacoes=FT-010/execucao.md. 21 entregas até v0.0.22 com 63 hashes locais. Três anexos da v0.1.0, npm latest e auditoria HTTPS integral confirmados. RCF atual sem marcador pendente.
 pendencias=Validação do desenvolvedor. Consolidação v0.1.0 verificada em b5b0978, conforme FT-010/execucao.md.
 historico=.ia.rules/state/history/FT-019.ia|sha256=8ba6efb095647451448656c976bd7fd4aa73248aadb79d93eeabc78754047bb0
+
+FT-020|nome=Guia prático e referência da linguagem|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-21T11:47:00-03:00|autorizacao=humana
+origem=.ia.rules/state/requests/FT-020/request.md | .ia.rules/state/contexts/FT-020/plano.md
+objetivo=Ensinar a publicar um formulário, entender a exposição do código e consultar a linguagem e a API por exemplos verificados.
+plano=1/3 Guia e referência. 2/3 Integração e validação dos exemplos. 3/3 Publicação e comprovação remota.
+aceite=RCF §§14, 18 a 22. Exemplos executáveis, origem das operações, efeitos, limites, opções e verificação do site e documentos atuais.
