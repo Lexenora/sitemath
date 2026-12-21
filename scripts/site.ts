@@ -31,7 +31,9 @@ async function buildSite(): Promise<void> {
   for (const name of ["styles.css", "index-pt-BR.html", "index-es.html", "rcf.html", "rcf-es.html", "rcf-pt-BR.html"]) {
     copyFileSync(resolve(root, "docs", name), resolve(out, name));
   }
-  copyFileSync(resolve(root, "dist/sitemath.js"), resolve(out, "sitemath.js"));
+  for (const asset of ["sitemath.js", "sitemath.wasm.mjs", "sitemath.wasm"]) {
+    copyFileSync(resolve(root, "dist", asset), resolve(out, asset));
+  }
   copyFileSync(resolve(root, "demo/frame.html"), resolve(out, "frame.html"));
   const frame = await transformWithEsbuild(readFileSync(resolve(root, "demo/frame.ts"), "utf8"), "frame.ts", { format: "iife", minify: true });
   writeFileSync(resolve(out, "frame.js"), frame.code);

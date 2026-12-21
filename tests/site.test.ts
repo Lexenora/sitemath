@@ -12,6 +12,75 @@ test.beforeAll(async () => {
   if (!address || typeof address === "string") throw new Error("ENDERECO_DE_TESTE_AUSENTE");
   url = "http://127.0.0.1:" + address.port;
 });
+
+test("paridade de AST, diagnósticos, seletores, laços, retorno e isolamento dos motores", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const reports = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const native = (window as unknown as { SiteMath: Api }).SiteMath;
+      const wasm: Api = await import(entry);
+      const program = `
+        field result: hidden = {};
+        on.init(() => {
+          result = select({items: [{price: 3}, {price: 7}]}, ".items[1].price") * 2;
+          for (const n of limit([1, 2, 3], 2)) {
+            if (n == 1) { result += 1; } else { result += 2; }
+          }
+        });
+        on.init(() => {
+          for (let i: number = 0; i < 2; i++) { result += 1; }
+          notify.info(result);
+          return;
+          result = 0;
+        });`;
+      const results = [];
+      for (const api of [native, wasm, await import(entry) as Api]) {
+        const html = '<script type="text/x-sitemath">' + program + '</script>';
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const trace: string[] = [];
+        const [block] = api.mount(doc, { maxIterations: 2, onNotify: n => trace.push(n.message) });
+        await Promise.resolve();
+        results.push({
+          keys: Object.keys(api).sort(), ast: api.parse(program), html: api.detectHtml(html),
+          markdown: api.detectMarkdown(["```sitemath", "field a: wrong = {};", "```"].join("\n")),
+          limit: api.configure().maxIterations, result: block.fields.result, trace
+        });
+      }
+      return results;
+    }, url + "/sitemath.wasm.mjs");
+    expect(reports[0]).toMatchObject({ limit: 500, result: 19, trace: ["19"], html: { valid: 1 }, markdown: { valid: 0, found: 1 } });
+    expect(reports[0].markdown.results[0].error?.code).toBe("INVALID_FIELD_TYPE");
+    expect(reports[1]).toEqual(reports[0]);
+    expect(reports[2]).toEqual(reports[0]);
+  } finally { await browser.close(); }
+});
+
+test("WASM ausente, corrompido ou de outra versão falha sem fallback nem formulário", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    for (const body of [null, Buffer.from("invalid"), Buffer.from([0,97,115,109,1,0,0,0])]) {
+      const page = await browser.newPage();
+      try {
+        await page.goto(url + "/docs/");
+        const requests: string[] = [];
+        page.on("request", req => requests.push(req.url()));
+        await page.route("**/sitemath.wasm", route => route.fulfill({ status: body ? 200 : 404, body: body ?? "" }));
+        const result = await page.evaluate(async entry => {
+          try { await import(entry); return "loaded"; }
+          catch (e) { return (e as { code: string }).code; }
+        }, url + "/sitemath.wasm.mjs");
+        expect(result).toBe("WASM_LOAD");
+        expect(requests).toEqual([url + "/sitemath.wasm.mjs", url + "/sitemath.wasm"]);
+        await expect(page.locator("form.sitemath")).toHaveCount(0);
+      } finally { await page.close(); }
+    }
+  } finally { await browser.close(); }
+});
+
 test.afterAll(async () => { await server?.close(); });
 
 for (const width of [375, 1280]) {
@@ -55,10 +124,11 @@ for (const width of [375, 1280]) {
   });
 }
 
-test("dois blocos preservam associação, eventos, limites, diagnóstico e recuperação", async () => {
+for (const engine of ["sitemath.js", "sitemath.wasm.mjs"]) test(engine + " preserva associação, eventos, limites, diagnóstico e recuperação", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {
     const page = await browser.newPage();
+    await page.goto(url + "/docs/");
     const requests: string[] = [];
     page.on("request", request => requests.push(request.url()));
     const source = `
@@ -74,7 +144,9 @@ test("dois blocos preservam associação, eventos, limites, diagnóstico e recup
       on.error((error) => { notify.error(error.code); });
       on.submit((event) => { event.preventDefault(); notify.info(total); });`;
     await page.setContent(('<script type="text/x-sitemath">' + source + '</script>').repeat(2));
-    await page.addScriptTag({ url: url + "/sitemath.js" });
+    if (engine.endsWith(".mjs")) {
+      await page.evaluate(async entry => { Object.assign(window, { SiteMath: await import(entry) }); }, url + "/" + engine);
+    } else await page.addScriptTag({ url: url + "/" + engine });
     await page.evaluate(() => {
       const api = (window as unknown as { SiteMath: typeof import("../src/sitemath") }).SiteMath;
       api.mount(document, {
@@ -105,6 +177,7 @@ test("dois blocos preservam associação, eventos, limites, diagnóstico e recup
     await expect(forms.last().getByRole("alert")).toBeEmpty();
     expect(await forms.last().evaluate(form => form.dispatchEvent(new Event("submit", { cancelable: true })))).toBe(false);
     await expect(page.locator("body")).toHaveAttribute("data-trace", "error/ITERATION_LIMIT success/21 info/21 ");
-    expect(requests).toEqual([url + "/sitemath.js"]);
+    expect(requests).toEqual(engine.endsWith(".mjs")
+      ? [url + "/" + engine, url + "/sitemath.wasm"] : [url + "/sitemath.js"]);
   } finally { await browser.close(); }
 });

@@ -15,11 +15,15 @@ concurrency:
 
 jobs:
   publish:
+    outputs:
+      revision: ${{ steps.primary.outputs.revision }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Preparar Rust para navegador
+        run: rustup toolchain install 1.91.1 --profile minimal --target wasm32-unknown-unknown --no-self-update && rustup override set 1.91.1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -87,3 +91,28 @@ jobs:
           git checkout main
           git merge --ff-only origin/dev
           git push origin main
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        id: primary
+
+  publish-content:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Publicar pelo hook oficial na revisão consolidada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_REVISION: ${{ needs.publish.outputs.revision }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+          npm run publish

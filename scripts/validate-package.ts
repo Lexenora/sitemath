@@ -15,7 +15,7 @@ const output = process.platform === "win32"
   : execFileSync("npm", ["pack", "--dry-run", "--json", "--foreground-scripts=false", "--cache", ".tmp/npm-cache"], { cwd: root, encoding: "utf8" });
 const report = (JSON.parse(output) as PackReport[])[0];
 if (!report || !Array.isArray(report.files)) throw new Error("NPM_PACK_REPORT_INVALID");
-const allowed = new Set(["README.md", "package.json", "dist/sitemath.js", "dist/sitemath.d.ts", "dist/sitemath.manifest.json"]);
+const allowed = new Set(["README.md", "package.json", "dist/sitemath.js", "dist/sitemath.wasm.mjs", "dist/sitemath.wasm", "dist/sitemath.d.mts", "dist/sitemath.d.ts", "dist/sitemath.manifest.json"]);
 const files = report.files.map((file) => file.path).sort();
 const unexpected = files.filter((file) => !allowed.has(file));
 const missing = [...allowed].filter((file) => !files.includes(file));

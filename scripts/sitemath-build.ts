@@ -1,6 +1,7 @@
 /** Compila a biblioteca TypeScript e materializa somente o artefato publicado. */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(__dirname, "..", "..", "..");
@@ -14,9 +15,26 @@ function runNode(modulePath: string, args: string[]): void {
 if (!existsSync(packagePath)) throw new Error("PACKAGE_MISSING:package.json");
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
-runNode(join(root, "node_modules", "vite", "bin", "vite.js"), ["build", "--config", "vite.library.config.ts"]);
+const target = "wasm32-unknown-unknown";
+const tools = join(root, ".tmp", "rust-1.91.1");
+const portable = join(tools, "rustc-1.91.1-x86_64-pc-windows-msvc", "rustc", "bin", "rustc.exe");
+const local = process.platform === "win32" && existsSync(portable);
+const compiler = local ? portable : "rustc";
+const sysroot = local ? ["--sysroot", join(tools, "rust-std-1.91.1-" + target, "rust-std-" + target)] : [];
+const rust = execFileSync(compiler, ["--version"], { encoding: "utf8" }).trim();
+const wasm = join(dist, "sitemath.wasm");
+execFileSync(compiler, [...sysroot, "--edition=2024", "--crate-type=cdylib", "--target", target,
+  "-C", "opt-level=z", "-C", "panic=abort", "-C", "strip=symbols", "src/rust/engine.rs", "-o", wasm],
+  { cwd: root, stdio: "inherit" });
+const sha256 = createHash("sha256").update(readFileSync(wasm)).digest("hex");
+for (const hash of ["", sha256]) {
+  execFileSync(process.execPath, [join(root, "node_modules", "vite", "bin", "vite.js"), "build", "--config", "vite.library.config.ts"],
+    { cwd: root, stdio: "inherit", env: { ...process.env, SITEMATH_WASM_SHA256: hash } });
+}
 runNode(join(root, "node_modules", "typescript", "bin", "tsc"), ["--project", "tsconfig.library.json"]);
 
+for (const name of ["sitemath.d.ts", "sitemath.d.mts"]) copyFileSync(join(root, ".tmp/types/sitemath.d.ts"), join(dist, name));
+const engines = { typescript: "sitemath.js", wasm: { facade: "sitemath.wasm.mjs", module: "sitemath.wasm", target, rust, sha256 } };
 const pkg = JSON.parse(readFileSync(packagePath, "utf8"));
 if (!pkg.sitemath) throw new Error("SITEMATH_MANIFEST_MISSING:package.json");
 const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
@@ -33,5 +51,5 @@ const dependencies = ["@jeancarloem/dslens", "@jeancarloem/formulakit"].map(name
 });
 const manifestPath = join(dist, "sitemath.manifest.json");
 mkdirSync(dirname(manifestPath), { recursive: true });
-writeFileSync(manifestPath, `${JSON.stringify({ ...pkg.sitemath, dependencies }, null, 2)}\n`, "utf8");
-console.log(JSON.stringify({ code: "SITEMATH_BUILD_OK", files: ["dist/sitemath.js", "dist/sitemath.d.ts", "dist/sitemath.manifest.json"] }));
+writeFileSync(manifestPath, `${JSON.stringify({ ...pkg.sitemath, engines, dependencies }, null, 2)}\n`, "utf8");
+console.log(JSON.stringify({ code: "SITEMATH_BUILD_OK", engines }));

@@ -4,7 +4,7 @@ import assert = require("node:assert/strict");
 import { test } from "node:test";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
-import { parseDslExpression } from "@jeancarloem/dslens/browser";
+import { resolveDslData } from "@jeancarloem/dslens/browser";
 
 const api = require(resolve("dist/sitemath.js")) as typeof import("../src/sitemath");
 
@@ -21,10 +21,23 @@ test("inventário de dependências do bundle e integridade dos hooks gerados", (
   }
 });
 
-test("DSLens 0.1.1 reconhece o seletor e o hook impede publicar com o perfil incompleto", () => {
-  assert.ok(parseDslExpression('${"https://api.github.com"}.current_user_url'));
+test("seletores locais do DSLens preservam texto, ausência, índice e restrições de acesso", async () => {
+  const data = { items: [{ price: 4 }, { price: 12.5 }] };
+  for (const [path, expected] of [[".items[1].price", "12.5"], [".items[2]", null], [".constructor", null], ["bad", null]] as const) {
+    assert.equal(resolveDslData(data, path), expected);
+    const result = await run('total = select(price(1), "' + path + '");', { price: () => data });
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.value, expected);
+  }
+  for (const args of ['{}, 1', '1, ".x"', '{}', '{}, ".x", 1']) {
+    assert.deepEqual((await run("total = select(" + args + ");")).errors, ["INVALID_SELECTOR"]);
+  }
+});
+
+test("a preparação confere os dois artefatos, a integridade e a ausência de WASM na entrada TS", () => {
   const { runReleaseHook } = require(resolve(".ia.rules/scenarios/release/scripts/release-hooks.js"));
-  assert.throws(() => runReleaseHook("prepare"), /DSLENS_PERFIL_SITEMATH_AUSENTE:field,on.init,import/);
+  assert.ok(runReleaseHook("prepare").executed);
+  assert.doesNotMatch(readFileSync("dist/sitemath.js", "utf8"), /WebAssembly|\.wasm\b/u);
 });
 
 test("o atributo type precisa pertencer ao próprio script ativo", () => {

@@ -13,6 +13,11 @@
   "main": "dist/sitemath.js",
   "types": "dist/sitemath.d.ts",
   "exports": {
+    "./wasm": {
+      "types": "./dist/sitemath.d.mts",
+      "import": "./dist/sitemath.wasm.mjs"
+    },
+    "./sitemath.wasm": "./dist/sitemath.wasm",
     ".": {
       "types": "./dist/sitemath.d.ts",
       "require": "./dist/sitemath.js",
