@@ -1,0 +1,4 @@
+Release v0.0.4
+
+- b46008a chore: prepara release v0.0.4
+- e33e18c Vincular o painel da demo aos resultados da suíte da revisão publicada
