@@ -39,5 +39,29 @@
     "case": "consultar símbolo alheio à seleção mesmo que conste em outra biblioteca",
     "source": "import optional { fee } from \"ratesA\"; import optional { tax } from \"ratesB\"; on.init(() => { if (dependency.available(\"ratesA\", \"tax\")) { notify.info(fee(3)); } });",
     "error": "UNDECLARED_DEPENDENCY"
+  },
+  {
+    "case": "a negação da disponibilidade de fee protege a chamada no else",
+    "source": "import optional { fee } from \"rates\"; on.init(() => { if (!dependency.available(\"rates\", \"fee\")) { notify.info(0); } else { notify.info(fee(3)); } });",
+    "error": null,
+    "output": "3",
+    "loads": ["rates"]
+  },
+  {
+    "case": "as duas alternativas confirmam fee mesmo quando a seleção também inclui tax",
+    "source": "import optional { fee, tax } from \"rates\"; on.init(() => { if (dependency.available(\"rates\") || dependency.available(\"rates\", \"fee\")) { notify.info(fee(3)); } });",
+    "error": null,
+    "output": "3",
+    "loads": ["rates"]
+  },
+  {
+    "case": "as duas guardas individuais em disjunção não comprovam fee no ramo verdadeiro",
+    "source": "import optional { fee, tax } from \"rates\"; on.init(() => { if (dependency.available(\"rates\", \"fee\") || dependency.available(\"rates\", \"tax\")) { notify.info(fee(3)); } });",
+    "error": "OPTIONAL_UNGUARDED"
+  },
+  {
+    "case": "a alternativa que confirma apenas fee impede o uso de tax apesar da guarda coletiva",
+    "source": "import optional { fee, tax } from \"rates\"; on.init(() => { if (dependency.available(\"rates\") || dependency.available(\"rates\", \"fee\")) { notify.info(tax(3)); } });",
+    "error": "OPTIONAL_UNGUARDED"
   }
 ]

@@ -1,5 +1,11 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013, FT-017 e FT-019 · integração das guardas de 9b42ef7
+
+O job dc4d45ab-31e4-4404-b8f0-5dbe405abdc5 concluiu por inferência local, com uma leitura e validarGuardas aprovado. Resultado recebido uma vez. Às 05h27 UTC de 21/12 o Git determinístico indicou dev sincronizada e apenas tests/fixtures/imports.json modificado. A inspeção confirmou os sete programas anteriores intactos e três novos. Nenhum commit do Worker. O commit externo b856190 trouxe a governança v0.1.25, sem adesão às fases opcionais de montagem diferida. Índice conferido e [CI da base](https://github.com/Lexenora/sitemath/actions/runs/50733236416) aprovada.
+
+Q8S 9/10 registrada com recibo, revisão 1. Saídas 3 nos dois positivos e OPTIONAL_UNGUARDED sem efeitos no negativo. O segundo exemplo importava um único símbolo, tornando as duas guardas equivalentes. Controle independente com fee e tax comprovou a distinção. Após npm run check:all aprovado no retorno original (4 documentais, 65 do produto, 9 no Chrome, tipos, lint, seis ambientes, builds, pacote, doctor e rastreabilidade), ampliei a seleção desse exemplo e acrescentei a recusa de tax na mesma condição. Onze casos mínimos, 21 testes de extensões e teste de importações em Chrome nos dois motores aprovados na integração. Candidato 0.0.3 com nove arquivos, sha512-LwD20PvbSu5M+1aie7IZGPfQusPlsWhiw1kKDQz+3vmHw62wJp/GNOm7bYYtJu3ALgn3h2vr7cq2ez8nwW/mow==. A publicação do patch de guardas depende da revisão integrada e do fluxo oficial. Nenhuma FT global concluída neste incremento.
+
 ## FT-013 e FT-017 · provas de disponibilidade após v0.0.2
 
 O §20 exige guarda positiva ou prova estática. A distribuição anterior rejeitou com OPTIONAL_UNGUARDED a dupla negação, a chamada no segundo operando de uma disjunção cuja primeira alternativa negava a disponibilidade e a guarda repetida nos dois lados de uma disjunção. A análise agora conserva os vínculos garantidos em cada saída de uma condição, intersecta alternativas e limita o alcance ao ramo ou ao corpo e incremento do laço. Sem mudança de sintaxe, protocolo ou ABI. Guia técnico atualizado.

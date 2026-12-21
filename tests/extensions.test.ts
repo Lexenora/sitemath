@@ -22,7 +22,7 @@ const tick = () => new Promise<void>(done => setImmediate(done));
 
 test("corpus de importações do §20 verifica diagnósticos, efeitos e cargas por programa", async () => {
   const corpus = JSON.parse(readFileSync("tests/fixtures/imports.json", "utf8"));
-  assert.ok(Array.isArray(corpus) && corpus.length >= 7);
+  assert.ok(Array.isArray(corpus) && corpus.length >= 11);
   const sources = new Set<string>();
   const names = new Set<string>();
   for (const { case: title, source, error, output, loads } of corpus) {
