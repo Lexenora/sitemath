@@ -88,6 +88,39 @@ Para uma função que devolve `Promise<number>`, declare a assinatura `{ args: [
 
 O registro lê os dados próprios de cada aprovação, função e assinatura no momento da criação. Use listas densas de argumentos e sobrecargas, sem getters, campos herdados ou posições vazias. Uma declaração inválida gera `INVALID_APPROVAL` ou `INVALID_SIGNATURE` antes da carga. Alterar as listas originais depois do registro não muda o contrato aprovado. Forneça objetos de dados confiáveis. Um `Proxy` pode executar código até em operações de reflexão e fica fora dessa garantia.
 
+### Operadores infixos
+
+O anfitrião pode dar uma notação binária a uma função escalar importada. Neste exemplo, `@` compara duas leituras de um sensor. O programa usa a mesma assinatura, aprovação e guarda de uma chamada a `excede(8, 5)`.
+
+```js
+const registry = SiteMath.createRegistry([{
+  name: "sensor", version: "1.0.0",
+  functions: { acima: { args: ["number", "number"], returns: "boolean" } },
+  operators: { acima: { token: "@", precedence: 4, associativity: "left" } },
+  load: () => ({
+    version: "1.0.0",
+    functions: { acima: (leitura, limite) => leitura > limite }
+  })
+}]);
+const source = `
+  import optional { acima as excede } from "sensor";
+  on.init(() => {
+    if (dependency.available("sensor", "acima")) {
+      notify.info(6 + 2 @ 5);
+    }
+  });
+`;
+const program = SiteMath.parse(source, registry);
+```
+
+Passe o registro como segundo argumento de `parse`, `detectHtml` e `detectMarkdown`, inclusive nos detectores do adaptador Node. Essas operações leem o manifesto sem chamar `load`. Para executar, use o mesmo registro na configuração de `mount`. A carga ocorre durante a preparação do evento. A árvore representa a operação por uma chamada ao alias com dois argumentos. O campo `origin` preserva linha, coluna e token.
+
+São aceitos `@`, `^`, `~` e `#`. A precedência cresce de 1 a 7. Os níveis de 1 a 6 correspondem a disjunção, conjunção, igualdade, comparação, soma e multiplicação. O nível 7 fica acima da multiplicação e abaixo dos unários. Em empate, `left` agrupa primeiro à esquerda e `right` à direita. Use parênteses para tornar misturas explícitas. O limite é de 64 ocorrências por bloco.
+
+Todas as sobrecargas devem aceitar dois escalares e devolver um escalar, inclusive por promessa. Uma assinatura iterável, um token nativo ou um descritor inválido produz `INVALID_OPERATOR` no registro. Duas importações com o mesmo token produzem `OPERATOR_CONFLICT` antes de executar o bloco, em qualquer ordem. Sem importação vinculada, a pontuação continua inválida. O perfil se limita a expressões infixas. A biblioteca recebe somente os valores dos argumentos.
+
+A suíte comum verifica 1.456 combinações com operadores nativos e 1.152 com três extensões. Para exercitar todos os níveis e associações nas seis ordens de importação, após `npm run build` execute `node .tmp/tools/tests/infix-matrix.js --exhaustive`. A segunda prova compara 395.136 árvores com as cinco formas de agrupar quatro operandos e confirma que nenhuma implementação foi carregada.
+
 ### Iteração controlada pelo formulário
 
 Para ler números, o anfitrião pode declarar `rows: { args: [], returns: "number", iteration: "async" }` e entregar uma função geradora assíncrona. Use `iteration: "sync"` para uma função que entrega um iterável síncrono. O perfil de iteração não se combina com `async: true`.

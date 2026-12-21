@@ -413,6 +413,66 @@ test("um registro não transfere aprovações entre documentos nem versões de u
   } finally { await browser.close(); }
 });
 
+test("operadores aprovados alternam com o núcleo nos dois motores sem escapar do bloco", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const results = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const logs = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const messages: string[] = [], errors: string[] = [];
+        const doc = document.implementation.createHTMLDocument();
+        let loads = 0;
+        const registry = api.createRegistry([{
+          name: "rules", version: "1.0.0",
+          functions: {
+            gap: { args: ["number", "number"], returns: "number" },
+            nested: { args: ["number", "number"], returns: "number", async: true }
+          },
+          operators: {
+            gap: { token: "@", precedence: 7, associativity: "left" },
+            nested: { token: "^", precedence: 7, associativity: "right" }
+          },
+          load() {
+            loads++;
+            return { version: "1.0.0", functions: {
+              gap: (x: number, y: number) => x - y, nested: async (x: number, y: number) => x - y
+            } };
+          }
+        }]);
+        const prefix = 'import optional { gap as diff, nested } from "rules"; ';
+        const open = async (imports: string, body: string) => {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = imports + "on.init(() => { " + body + " });";
+          script.addEventListener("sitemath:error", e => errors.push((e as CustomEvent).detail.code));
+          doc.body.append(script);
+          const [block] = api.mount(doc, { registry, onNotify: n => messages.push(n.message) });
+          await new Promise<void>(done => setTimeout(done, 0));
+          script.remove();
+          block?.dispose?.();
+        };
+        await open("", "notify.info(3 @ 1);");
+        await open(prefix, "notify.info(999); notify.info(3 @ 1);");
+        const before = loads;
+        await open(prefix, 'if (dependency.available("rules")) { notify.info(10 @ 3 @ 2); notify.info(10 ^ 3 ^ 2); notify.info(2 + 10 @ 3 * 2); notify.info(10 @ (3 * 2)); }');
+        await open("", "notify.info(10 @ 3);");
+        await open("", "notify.info(3 * 4);");
+        logs.push({ messages, errors, before, loads, forms: doc.forms.length });
+      }
+      return logs;
+    }, url + "/sitemath.wasm.mjs");
+    expect(results).toHaveLength(2);
+    for (const log of results) expect(log).toEqual({
+      messages: ["5", "9", "16", "4", "12"], before: 0, loads: 1, forms: 0,
+      errors: ["INVALID_CHARACTER", "OPTIONAL_UNGUARDED", "INVALID_CHARACTER"]
+    });
+  } finally { await browser.close(); }
+});
+
 let server: PreviewServer;
 let url: string;
 test.beforeAll(async () => {

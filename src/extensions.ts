@@ -39,12 +39,19 @@ export interface MemberBinding {
   member: string;
   kind: "method" | "property" | "staticMethod" | "staticProperty";
 }
+/** Operador binário que invoca o símbolo importado no escopo de um bloco. */
+export interface InfixOperator {
+  token: "@" | "^" | "~" | "#";
+  precedence: number;
+  associativity: "left" | "right";
+}
 /** Aprovação explícita de funções escalares do anfitrião. */
 export interface Approval {
   name: string;
   version: string;
   functions: Record<string, Signature | readonly Signature[]>;
   members?: Record<string, MemberBinding>;
+  operators?: Record<string, InfixOperator>;
   load: (signal: AbortSignal) => Implementation | Promise<Implementation>;
 }
 /** Situação observável da descoberta no contexto de um registro. */
@@ -61,6 +68,7 @@ type Entry = {
   version: string;
   signatures: Map<string, Signature[]>;
   members: Map<string, MemberBinding>;
+  operators: Map<string, InfixOperator>;
   load: Approval["load"] | null;
   controller: AbortController;
   status: Status;
@@ -101,16 +109,22 @@ function dataList<T>(input: readonly T[], code: string): T[] {
   return items;
 }
 
-/** Copia a associação sem conferir permissões a outras chaves do objeto. */
-export function copyMembers(map: Approval["members"]): Map<string, MemberBinding> {
-  const result = new Map<string, MemberBinding>();
-  const code = "INVALID_MEMBER";
+function* dataPairs<T>(map: Record<string, T>, code: string): Generator<[string, T]> {
   if (!map || typeof map !== "object" || Array.isArray(map)) fail(code);
   const prototype = Object.getPrototypeOf(map);
   if (prototype !== null && prototype !== Object.prototype) fail(code);
   for (const alias of Reflect.ownKeys(map)) {
     if (typeof alias !== "string" || !validName(alias) || !identifier.test(alias)) fail(code);
-    const spec = ownData(map, alias, code);
+    yield [alias, ownData(map, alias, code)];
+  }
+}
+
+/** Copia a associação sem conferir permissões a outras chaves do objeto. */
+export function copyMembers(map: Approval["members"]): Map<string, MemberBinding> {
+  const result = new Map<string, MemberBinding>();
+  const code = "INVALID_MEMBER";
+  if (!map) fail(code);
+  for (const [alias, spec] of dataPairs(map, code)) {
     const owner = ownData(spec, "owner", code);
     const member = ownData(spec, "member", code);
     const kind = ownData(spec, "kind", code);
@@ -122,6 +136,47 @@ export function copyMembers(map: Approval["members"]): Map<string, MemberBinding
     result.set(alias, { owner, member, kind });
   }
   return result;
+}
+
+/** Pontuação livre do núcleo. Reconhecer um candidato ainda não lhe concede significado. */
+export function isInfixToken(value: string): boolean {
+  return value.length === 1 && "@^~#".includes(value);
+}
+
+function copyOperators(approval: Approval, signatures: Entry["signatures"]) {
+  const result = new Map<string, InfixOperator>();
+  const code = "INVALID_OPERATOR";
+  if (!("operators" in approval)) return result;
+  const map = ownData(approval, "operators", code);
+  if (!map) fail(code);
+  for (const [name, spec] of dataPairs(map, code)) {
+    const token = ownData(spec, "token", code);
+    const precedence = ownData(spec, "precedence", code);
+    const associativity = ownData(spec, "associativity", code);
+    const variants = signatures.get(name);
+    if (Array.isArray(spec) || Reflect.ownKeys(spec).length !== 3 ||
+        typeof token !== "string" || !isInfixToken(token) ||
+        !Number.isInteger(precedence) || precedence < 1 || precedence > 7 ||
+        (associativity !== "left" && associativity !== "right") ||
+        !variants?.every(item => item.args.length === 2 && !item.iteration)) fail(code);
+    result.set(name, { token, precedence, associativity });
+  }
+  return result;
+}
+
+/** Indexa apenas as declarações deste bloco, antes de qualquer descoberta ou efeito. */
+export function infixIndex(imports: Binding[], registry: Registry | null, page?: Document) {
+  const index = new Map<string, InfixOperator & { alias: string }>();
+  if (!registry || (page && owners.has(registry) && owners.get(registry) !== pages.get(page))) return index;
+  const entries = contexts.get(registry);
+  for (const binding of imports) {
+    const entry = entries?.get(binding.library);
+    const op = entry?.status === "revoked" ? undefined : entry?.operators.get(binding.symbol);
+    if (!op) continue;
+    if (index.has(op.token)) fail("OPERATOR_CONFLICT", binding);
+    index.set(op.token, { ...op, alias: binding.alias });
+  }
+  return index;
 }
 
 /** Valida e copia o manifesto inteiro antes de tocar nos vínculos existentes. */
@@ -166,7 +221,7 @@ function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
       if (!variants || (property && (variants.length !== 1 || variants[0].args.length ||
           variants[0].async || variants[0].iteration))) fail("INVALID_MEMBER");
     }
-    entries.set(library, { signatures, members, version, status: "unverified",
+    entries.set(library, { signatures, members, operators: copyOperators(approval, signatures), version, status: "unverified",
       load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
   return entries;

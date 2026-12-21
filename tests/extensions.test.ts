@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import type { Approval, Implementation, Registry } from "../src/sitemath";
 import { membersFromTypes, signaturesFromTypes } from "../scripts/extension-manifest";
 import "./approval.test";
+import "./infix-matrix";
 
 const api: typeof import("../src/sitemath") = require(resolve("dist/sitemath.js"));
 const required = 'import required { double as twice } from "rates";';
@@ -20,6 +21,98 @@ const approved = (load: Approval["load"]): Approval => ({
 });
 const values = (fn: unknown = (x: number) => x * 2): Implementation => ({ version: "1.0.0", functions: { double: fn } });
 const tick = () => new Promise<void>(done => setImmediate(done));
+
+const infix = (name = "rates"): Approval => ({
+  name, version: "1.0.0",
+  functions: { gap: { args: ["number", "number"], returns: "number" } },
+  operators: { gap: { token: "@", precedence: 7, associativity: "left" } },
+  load() { throw Error("A análise nunca deve carregar a implementação."); }
+});
+const infixImport = 'import required { gap as delta } from "rates";';
+const infixSource = infixImport + "\n" + init("notify.info(8 @ 5);");
+
+test("as assinaturas sem registro continuam válidas como callbacks de map", () => {
+  const core = init("notify.info(1);");
+  const sources = [core, core];
+  assert.deepEqual(sources.map(api.parse), [api.parse(core), api.parse(core)]);
+  const adapter = api.createNodeAdapter();
+  for (const detect of [api.detectHtml, api.detectMarkdown, adapter.detectHtml, adapter.detectMarkdown]) {
+    assert.deepEqual(sources.map(detect), [detect(core), detect(core)]);
+  }
+});
+
+test("operador usa somente a aprovação importada e os detectores não descobrem implementações", () => {
+  const original = infix();
+  const registry = api.createRegistry([original]);
+  original.operators!.gap.token = "#";
+  const ast = api.parse(infixSource, registry);
+  const statement = ast.events[0].body[0];
+  assert.ok(statement.kind === "expression" && statement.expression.kind === "call");
+  const operation = statement.expression.args[0];
+  assert.ok(operation.kind === "call");
+  assert.deepEqual(operation.callee, { kind: "identifier", name: "delta" });
+  assert.deepEqual(operation.origin, { line: 2, column: 31, token: "@" });
+  const node = api.createNodeAdapter();
+  const script = (body: string) => '<script type="text/x-sitemath">' + body + '</script>';
+  const html = script(infixSource) + script(init("notify.info(8 @ 5);"));
+  assert.equal(node.detectHtml(html, registry).valid, 1);
+  assert.equal(node.detectHtml(html).valid, 0);
+  assert.equal(node.detectMarkdown("~~~sitemath\n" + infixSource + "\n~~~", registry).valid, 1);
+  assert.equal(registry.status("rates"), "unverified");
+  assert.throws(() => api.parse(infixSource), { code: "INVALID_CHARACTER" });
+  assert.throws(() => api.parse(infixSource.replace("@", "#"), registry), { code: "INVALID_CHARACTER" });
+  const core = init('notify.info("@"); notify.info(2 + 3 * 4);');
+  assert.deepEqual(api.parse(core, registry), api.parse(core));
+  registry.revoke("rates");
+  assert.throws(() => api.parse(infixSource, registry), { code: "INVALID_CHARACTER" });
+});
+
+test("colisões de operadores bloqueiam o bloco nas duas ordens sem afetar o próximo", () => {
+  const imports = [infixImport, 'import required { gap } from "fees";'];
+  for (const pair of [[infix(), infix("fees")], [infix("fees"), infix()]]) {
+    const registry = api.createRegistry(pair);
+    for (const order of [imports, [...imports].reverse()]) {
+      assert.throws(() => api.parse(order.join("\n") + init("notify.info(1);"), registry), { code: "OPERATOR_CONFLICT", line: 2 });
+    }
+    assert.equal(registry.status("rates"), "unverified");
+    assert.equal(registry.status("fees"), "unverified");
+    assert.doesNotThrow(() => api.parse(infixSource, registry));
+  }
+});
+
+test("manifestos infixos recusam colisão nativa, acessores, assinatura e descritor inválidos", () => {
+  const base = infix();
+  const op = base.operators!.gap;
+  const registry = api.createRegistry([base]);
+  let reads = 0;
+  const getter = { get token() { reads++; return "@"; } };
+  for (const patch of [{ token: "+" }, { token: "&&" }, { token: "@" + "@" }, { token: 42 },
+    { precedence: 0 }, { precedence: 8 }, { precedence: 1.5 }, { precedence: NaN }, { precedence: "6" },
+    { associativity: "both" }, { evaluate: true }]) {
+    const invalid = { ...op, ...patch };
+    assert.throws(() => registry.replace({ ...base, operators: { gap: invalid } } as Approval), { code: "INVALID_OPERATOR" });
+  }
+  for (const operators of [{ missing: op }, { gap: getter }, Object.create({ gap: op }),
+    { gap: Object.defineProperty({ ...op }, "token", Object.getOwnPropertyDescriptor(getter, "token")!) }]) {
+    assert.throws(() => registry.replace({ ...base, operators }), { code: "INVALID_OPERATOR" });
+  }
+  assert.equal(reads, 0);
+  for (const signature of [{ args: ["number"] }, { args: ["number", "number"], iteration: "sync" }]) {
+    assert.throws(() => registry.replace({ ...base, functions: { gap: { ...signature, returns: "number" } } } as Approval),
+      { code: "INVALID_OPERATOR" });
+  }
+  assert.doesNotThrow(() => api.parse(infixSource, registry));
+});
+
+test("a guarda opcional e o limite de 64 operadores valem por bloco", () => {
+  const registry = api.createRegistry([infix()]);
+  assert.throws(() => api.parse(infixSource.replace("required", "optional"), registry),
+    { code: "OPTIONAL_UNGUARDED", line: 2, column: 31 });
+  const program = (count: number) => infixImport + init("notify.info(1" + " @ 1".repeat(count) + ");");
+  assert.doesNotThrow(() => api.parse(program(64), registry));
+  assert.throws(() => api.parse(program(65), registry), { code: "OPERATOR_LIMIT" });
+  assert.doesNotThrow(() => api.parse(program(1), registry));
+});
 
 test("corpus de importações do §20 verifica diagnósticos, efeitos e cargas por programa", async () => {
   const corpus = JSON.parse(readFileSync("tests/fixtures/imports.json", "utf8"));
