@@ -3,3 +3,4 @@ origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/sta
 dependencia=FT-013 estável, testada e documentada
 plano=1/2 Auditar contrato final, publicar a norma versionada, exemplos e links. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios das linhas 1383–fim, com validação de referência pela FT-015 para aceite global.
+resultado=3183c0c. Norma SM-IC-1, schema de declaração, modelos, links e portal. Aguardando integração de referência.

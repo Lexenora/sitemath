@@ -1,5 +1,11 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-014 e FT-015 · projeção do §21
+
+O contrato do TODO foi normatizado no RCF §21 antes da autorização expressa das sete FTs, incluindo a suíte da FT-015. A condição temporal do plano inicial fica atendida quanto à normatização do TODO. A execução respeita a ordem FT-013 estabilizada, norma externa em commit separado e depois suíte, sem ampliar o escopo autorizado. A projeção SM-IC-1 não introduz capacidade no runtime. 35317b4 restringe o destino autorizado pelo gerador e testa recusa de arquivo existente. 3183c0c identifica a base §20 em 65a4927 e acrescenta somente navegação ao RCF em três idiomas. Política e tipos têm bytes LF fixos. Os três modelos produziram 1, 2 e 6 símbolos pelo extrator oficial. O parser aceitou os dois exemplos com 6 e 1 importações, sem carga. Schema do relatório compilado com Ajv 2020 estrito após correção da tipagem das listas condicionais. Oito testes documentais passaram. Rastreabilidade validada em 66 entradas e 47 linhas materiais.
+
+Próxima etapa autorizada do mesmo contrato. FT-015 deve usar o Markdown como fonte dos programas, exercitar a referência independente e adaptada, isolar o Worker e confrontar o relatório com a associação. Revalidar antes de assinar §21. Uma só entrega funcional de conformidade, sem patch isolado pela edição normativa.
+
 ## FT-018 e FT-019 · revisão de f5284db
 
 [CI](https://github.com/Lexenora/sitemath/actions/runs/50799876124) aprovada. Após reconciliação do aviso, recebi o job 520a1038-c563-4a5b-b358-9189128c255e uma vez. verificarHistorico --all sem inferência, saída 0 e stderr vazio. O estado 896ce0aefcbd49ceeaf1c722aa44b6fdb41511ca670706ee13db8616a60e44a4 e a prova HISTORY_PUBLIC_OK v0.0.20 173 8f465ff41e4dedeaf3fbbcc396ef153a87d96560dc7b138c3fe924ff8726515c conferem com 19 estados, 172 páginas e índice. Conferi a verificação dos destinos, a comparação com normalização de CRLF e os três SHA-256 abaixo. Git determinístico às 12h22 UTC em dev sem alterações, HEAD e origin/dev em f5284db e origin/main em d8bad18. Unidade de leitura conforme o escopo, Q8S 10/10 registrada por recibo, revisão 1.
