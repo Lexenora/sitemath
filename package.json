@@ -1,6 +1,6 @@
 {
   "name": "@jeancarloem/sitemath",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "TypeScript-like declarative scripting language for forms, calculations, and content-driven interactivity, with secure browser execution and optional build-time detection.",
   "license": "MPL-2.0",
   "author": "JeanCarloEM (https://jeancarloem.com)",
