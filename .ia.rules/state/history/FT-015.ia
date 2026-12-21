@@ -1,0 +1,8 @@
+FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=concluida|criado_em=2026-12-20T19:20:05-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md|conclusao=2026-12-21T13:03:28.487Z
+origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-014 redigida em 3183c0c após FT-013. Autorização integral posterior à normatização do TODO no RCF §21 em FT-010/adendo-01.md, reiterada no adendo-02.
+plano=1/2 Validar schemas, modelos e integração representativa. 2/2 validar e registrar evidências antes de integrar.
+aceite=Linhas 1248–fim, relatório verificável e regressão de compatibilidade.
+resultado=a471bcb. Verificador local de declaração e integração de referência executada nos motores JS e Rust/WASM. Publicada na v0.0.21.
+verificacoes=FT-010/execucao.md, tests/compliance.test.ts e tests/site.test.ts. 8 + 150 + 26 testes aprovados. CI e publicação verificadas.
+pendencias=Validação do desenvolvedor. Revalidar por versão e por integração.

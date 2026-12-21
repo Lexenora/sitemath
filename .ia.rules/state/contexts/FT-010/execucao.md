@@ -1,5 +1,9 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## Revisão da v0.0.21 · FT-014, FT-015, FT-018 e FT-019
+
+[CI](https://github.com/Lexenora/sitemath/actions/runs/50806594010) aprovada em a607204. Job 4630493d-9cc2-43e4-93e9-f81c1ffa1f6e recebido uma vez. verificarHistorico --all sem inferência, saída 0, stderr vazio e HISTORY_PUBLIC_OK v0.0.21 183 3ad134b350e9f24cddfd88ec6228dd244c70b45539784c00a484b587cf415af2. Os 20 estados, 182 HTML e history.json coincidem com a montagem das tags. Conferidos os três SHA-256 do registro anterior, a comparação com normalização de CRLF, os destinos e a amostra independente. Estado Git determinístico de 13h01 UTC com dev limpa acompanhando origin/dev. Verificação do supervisor confirmou HEAD e origin/dev em a607204 e origin/main em 5c2c8d9. Q8S 10/10 registrada com recibo, revisão 1, restrita à auditoria. Conclusão técnica do §21, validação humana pendente. Sem alteração de contrato.
+
 ## FT-014, FT-015, FT-018 e FT-019 · v0.0.21
 
 A [CI](https://github.com/Lexenora/sitemath/actions/runs/50804466742) confirmou 13368c4 após 507c41d. ZIP de dez documentos, 26 testes de navegador e ensaios de release e publish aprovados. O [workflow de entrega](https://github.com/Lexenora/sitemath/actions/runs/50804850834) publicou após 9257efe, 6c9b2b4 e 71dfddd. RELEASE_PUBLISH_OK. [Tag e release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.21) em 71dfddd. Três anexos com tamanho e SHA-256 iguais ao [manifesto](../../../../dist/releases/v0.0.21/release.json). ZIP de 75.982 bytes com SHA-256 0df12a8726a40911b1c019f771379445e3aea6a216bbbe9f5576307a6bdf770e idêntico ao ensaio. Às 12h57 UTC, HTTP 200 nos metadados npm, latest 0.0.21 e [tarball](https://registry.npmjs.org/@jeancarloem/sitemath/-/sitemath-0.0.21.tgz) byte a byte igual ao candidato. Após a remoção do acionador, dev, origin/dev e origin/main convergiram em 5c2c8d933cc23a2754778c161580a7e1ffa1c3df. A tag difere dessa revisão apenas pelo acionador.

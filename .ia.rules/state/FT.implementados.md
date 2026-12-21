@@ -6,4 +6,6 @@
 - FT-010 — Contrato das dependências e dos dois motores; estado: pendente-validacao; histórico: `history/FT-010.ia`; sha256: `4c17fce53beaa08a038ed59ed62f37d565a1e4703d359750916799ed53949c47`.
 - FT-012 — Contrato das extensões e da norma futura; estado: pendente-validacao; histórico: `history/FT-012.ia`; sha256: `536be3330356b35e307e65daf628e99d23024b04be635619c8fa9688be36eb8f`.
 - FT-013 — Extensibilidade controlada; estado: pendente-validacao; histórico: `history/FT-013.ia`; sha256: `c436ee9df204ef18d2b51ed18c2801246555b47232b9ab21bdc5ba31fdecca5a`.
+- FT-014 — Norma de integração para bibliotecas; estado: pendente-validacao; histórico: `history/FT-014.ia`; sha256: `3761962c07e9ba559f5e1fadcf3d799bbb409bf788af58f963379ad699bfde84`.
+- FT-015 — Conformidade executável; estado: pendente-validacao; histórico: `history/FT-015.ia`; sha256: `7bffc55bd4d8b4ce5e5a064c4fa68d187ad960f91a69a373cb4af01d83abd514`.
 - FT-016 — Contrato de qualidade e publicação; estado: pendente-validacao; histórico: `history/FT-016.ia`; sha256: `a2e54365f4393925569815db26ec83166d8e2025986549fb4392a1428d64d766`.

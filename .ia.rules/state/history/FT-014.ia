@@ -1,0 +1,8 @@
+FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:04-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md|conclusao=2026-12-21T13:03:28.487Z
+origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
+dependencia=FT-013 estável, testada e documentada
+plano=1/2 Auditar contrato final, publicar a norma versionada, exemplos e links. 2/2 validar e registrar evidências antes de integrar.
+aceite=Critérios das linhas 1383–fim, com validação de referência pela FT-015 para aceite global.
+resultado=3183c0c. Norma SM-IC-1 com modelos, perfis, checklist, schema de declaração, links em três idiomas, portal e ZIP publicados na v0.0.21.
+verificacoes=FT-010/execucao.md, C01–C13 e integração de referência. 184 testes aprovados, três vínculos do §21 em 507c41d, 183 arquivos públicos conferidos.
+pendencias=Validação do desenvolvedor e manutenção por mudança contratual.

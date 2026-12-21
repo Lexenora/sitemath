@@ -64,18 +64,19 @@ verificacoes=Critérios 399–433 do pedido preservado em FT-012, matriz FT-010/
 pendencias=Validação humana do TODO pendente. Manter sincronização pela FT-014 e FT-015. Medição física na FT-018.
 historico=.ia.rules/state/history/FT-013.ia|sha256=c436ee9df204ef18d2b51ed18c2801246555b47232b9ab21bdc5ba31fdecca5a
 
-FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=em_andamento|criado_em=2026-12-20T19:20:04-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
+FT-014|nome=Norma de integração para bibliotecas|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:04-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md|conclusao=2026-12-21T13:03:28.487Z|validacao=pendente_desenvolvedor
 origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
-dependencia=FT-013 estável, testada e documentada
-plano=1/2 Auditar contrato final, publicar a norma versionada, exemplos e links. 2/2 validar e registrar evidências antes de integrar.
-aceite=Critérios das linhas 1383–fim, com validação de referência pela FT-015 para aceite global.
-resultado=3183c0c. Norma SM-IC-1, schema de declaração, modelos, links e portal. Aguardando integração de referência.
+resultado=3183c0c. Norma SM-IC-1 com modelos, perfis, checklist, schema de declaração, links em três idiomas, portal e ZIP publicados na v0.0.21.
+verificacoes=FT-010/execucao.md, C01–C13 e integração de referência. 184 testes aprovados, três vínculos do §21 em 507c41d, 183 arquivos públicos conferidos.
+pendencias=Validação do desenvolvedor e manutenção por mudança contratual.
+historico=.ia.rules/state/history/FT-014.ia|sha256=3761962c07e9ba559f5e1fadcf3d799bbb409bf788af58f963379ad699bfde84
 
-FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:05-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
+FT-015|nome=Conformidade executável|escopo=Tecnico|tipo=implementacao_codigo|status=concluida|criado_em=2026-12-20T19:20:05-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md|conclusao=2026-12-21T13:03:28.487Z|validacao=pendente_desenvolvedor
 origem=TODO:502–fim | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
-dependencia=FT-014 redigida em 3183c0c após FT-013. Autorização integral posterior à normatização do TODO no RCF §21 em FT-010/adendo-01.md, reiterada no adendo-02.
-plano=1/2 Validar schemas, modelos e integração representativa. 2/2 validar e registrar evidências antes de integrar.
-aceite=Linhas 1248–fim, relatório verificável e regressão de compatibilidade.
+resultado=a471bcb. Verificador local de declaração e integração de referência executada nos motores JS e Rust/WASM. Publicada na v0.0.21.
+verificacoes=FT-010/execucao.md, tests/compliance.test.ts e tests/site.test.ts. 8 + 150 + 26 testes aprovados. CI e publicação verificadas.
+pendencias=Validação do desenvolvedor. Revalidar por versão e por integração.
+historico=.ia.rules/state/history/FT-015.ia|sha256=7bffc55bd4d8b4ce5e5a064c4fa68d187ad960f91a69a373cb4af01d83abd514
 
 FT-016|nome=Contrato de qualidade e publicação|escopo=Normativo|tipo=implementacao_normativa|status=concluida|criado_em=2026-12-20T19:20:06-03:00|autorizacao=humana|conclusao=2026-12-20T22:28:33.570Z|validacao=pendente_desenvolvedor
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
@@ -98,7 +99,7 @@ dependencia=FT-016, FT-017 para a suíte visual e autorização humana posterior
 plano=1/2 Gerar site, histórico e demo isolada com versões reais. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 7–11 e 13 em navegador, mesma suíte e diagnóstico.
 resultado=0f48cdd e 0616363. Site, demo, execução local da suíte e portal em prévia. Navegador em 375 e 1280, dois formulários e recuperação.
-pendencias=Site, demo, portal e painel em d8bad18. Histórico público corrigido com dez opções e links para os anteriores. Os 110 arquivos da v0.0.13 foram conferidos por conteúdo em 0533738. Conferidos os 119 arquivos da v0.0.14 em a271069. Conferidos os 128 arquivos da v0.0.15 em c9958d8. Conferidos os 137 arquivos da v0.0.16 em 7aca7f9. Conferidos os 146 arquivos da v0.0.17 em bde03ac. Conferidos os 155 arquivos da v0.0.18 em 5ffdf8b. Conferidos os 164 arquivos da v0.0.19 em 4d3a07a. Conferidos os 173 arquivos da v0.0.20 em f5284db. Servidor local executou a suíte integral pelo botão. Emulação documentada. Faltam hardware físico limitado, integração final e aceite.
+pendencias=Site, demo, portal e painel em 5c2c8d9. Histórico público corrigido com dez opções e links para os anteriores. Os 110 arquivos da v0.0.13 foram conferidos por conteúdo em 0533738. Conferidos os 119 arquivos da v0.0.14 em a271069. Conferidos os 128 arquivos da v0.0.15 em c9958d8. Conferidos os 137 arquivos da v0.0.16 em 7aca7f9. Conferidos os 146 arquivos da v0.0.17 em bde03ac. Conferidos os 155 arquivos da v0.0.18 em 5ffdf8b. Conferidos os 164 arquivos da v0.0.19 em 4d3a07a. Conferidos os 173 arquivos da v0.0.20 em f5284db. Conferidos os 183 arquivos da v0.0.21 em a607204. Servidor local executou a suíte integral pelo botão. Emulação documentada. Faltam hardware físico limitado, integração final e aceite.
 
 FT-019|nome=Integração de release e publish|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:09-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
@@ -106,4 +107,4 @@ dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização
 plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 8, 12 e 14. Conferir npm, tag, assets e Pages a cada incremento e todas as FTs antes da minor.
 resultado=53a2e6c, 0f48cdd e d39672e. Rotas oficiais conferidas pelo doctor, hooks, simulações, fluxo de CI e ZIP local.
-pendencias=Troca OIDC em 29850e7. v0.0.2 em 87e5456, v0.0.3 em 958237f, v0.0.4 em f65583a, v0.0.5 em 0cd5b12, v0.0.6 em d4986c7, v0.0.7 em 1b4f21b, v0.0.8 em 0285ddd, v0.0.9 em 5d257bc, v0.0.10 em cefb748, v0.0.11 em b1ac525, v0.0.12 em e27d62a, v0.0.13 em 18f7a26, v0.0.14 em 6bcd0bf, v0.0.15 em 1c7a1cc, v0.0.16 em 47506f3, v0.0.17 em 28ebf83, v0.0.18 em d72405a, v0.0.19 em 0c5c949 e v0.0.20 em d8bad18. Nome por tentativa e guarda de indexação confirmados em main. Pacotes, anexos, tags, convergência e Pages verificados. Seletor corrigido na v0.0.13. Publicar os demais recursos validados e, ao final, a versão menor.
+pendencias=Troca OIDC em 29850e7. v0.0.2 em 87e5456, v0.0.3 em 958237f, v0.0.4 em f65583a, v0.0.5 em 0cd5b12, v0.0.6 em d4986c7, v0.0.7 em 1b4f21b, v0.0.8 em 0285ddd, v0.0.9 em 5d257bc, v0.0.10 em cefb748, v0.0.11 em b1ac525, v0.0.12 em e27d62a, v0.0.13 em 18f7a26, v0.0.14 em 6bcd0bf, v0.0.15 em 1c7a1cc, v0.0.16 em 47506f3, v0.0.17 em 28ebf83, v0.0.18 em d72405a, v0.0.19 em 0c5c949, v0.0.20 em d8bad18 e v0.0.21 em 5c2c8d9. Nome por tentativa e guarda de indexação confirmados em main. Pacotes, anexos, tags, convergência e Pages verificados. Seletor corrigido na v0.0.13. Publicar os demais recursos validados e, ao final, a versão menor.
