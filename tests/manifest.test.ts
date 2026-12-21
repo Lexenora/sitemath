@@ -25,6 +25,60 @@ const association = {
   operators: { gap: { token: "@", precedence: 7, associativity: "left" } }
 };
 
+function eventManifest(source: string, patch: Record<string, unknown> = {}) {
+  return manifestFromJson(source, JSON.stringify({
+    format: association.format, name: "feed", version: "1.0.0", events: ["rows"],
+    typesSha256: createHash("sha256").update(source).digest("hex"), ...patch
+  }));
+}
+
+const sourceEvent = [
+  "type Item = number; type Emit = (item: Item) => void; type Stop = () => void;",
+  "type End = AbortSignal; type Start = Promise<void>;",
+  "declare function subscribe(emit: Emit, done: Stop, error: Stop, end: End): Start;",
+  "export { subscribe as rows };",
+  "export declare function rate(): number;"
+].join("\n");
+
+test("events extrai apenas o item da assinatura selecionada, inclusive por alias e lista local", () => {
+  const selected = eventManifest(sourceEvent);
+  assert.deepEqual(Object.keys(selected.functions), ["rows"]);
+  assert.deepEqual(selected.functions.rows, { args: [], returns: "number", iteration: "stream" });
+  const text = "export declare const rows: (a: (v: string) => void, b: () => void, c: () => void, d: AbortSignal) => void;";
+  assert.deepEqual(eventManifest(text).functions.rows, { args: [], returns: "string", iteration: "stream" });
+  const mixed = eventManifest(sourceEvent.replace("Item = number", "Item = boolean"), { expose: ["rate"], pinContract: true });
+  assert.deepEqual(mixed.functions.rows, { args: [], returns: "boolean", iteration: "stream" });
+  assert.deepEqual(mixed.functions.rate, { args: [], returns: "number" });
+  assert.match(mixed.contractSha256, /^[a-f0-9]{64}$/u);
+});
+
+test("events recusa callbacks, assinaturas, tipos e sinais incompatíveis sem executar a declaração", () => {
+  for (const [before, after] of [
+    ["item: Item", "item?: Item"], ["item: Item", "item: Item, n: string"],
+    ["item: Item", "this: Item"], ["item: Item", "...item: Item[]"],
+    ["(item: Item)", "<T>(item: Item)"], ["(item: Item) => void", "(item: Item) => boolean"],
+    ["Stop = ()", "Stop = (n: number)"], ["Item = number", "Item = number | null"],
+    ["End = AbortSignal", "End = string"], ["end: End", "end?: End"], [", end: End", ""],
+    ["end: End", "end: End, extra: number"], ["Promise<void>", "Promise<number>"],
+    ["end: End", "end: AbortSignal<number>"], ["Start = Promise<void>", "Start = unknown"],
+    ["emit: Emit", "emit: Stop"], ["Emit = (item: Item) => void", "Emit = Emit"]
+  ]) assert.throws(() => eventManifest(sourceEvent.replace(before, after)), /UNSUPPORTED_/, after);
+  for (const prefix of ["interface AbortSignal {} ", "type Promise<T> = T; ", "import { AbortSignal } from 'x'; "])
+    assert.throws(() => eventManifest(prefix + sourceEvent), /UNSUPPORTED_/);
+  assert.throws(() => eventManifest(sourceEvent + "\ndeclare function subscribe(a: Emit,b: Stop,c: Stop,d: End): void;"),
+    /AMBIGUOUS_EVENT/);
+});
+
+test("events exige associação explícita, única e separada de funções, membros e operadores", () => {
+  for (const events of [[], ["rows", "rows"], ["constructor"], [{ name: "rows", returns: "string" }]])
+    assert.throws(() => eventManifest(sourceEvent, { events }), /INVALID_ASSOCIATION/);
+  assert.throws(() => eventManifest(sourceEvent, { events: ["subscribe"] }), /NOT_EXPORTED/);
+  assert.throws(() => eventManifest(sourceEvent, { events: ["rate"], expose: ["rate"] }), /AMBIGUOUS_EXPOSURE/);
+  assert.throws(() => eventManifest(sourceEvent, { members: { rows: association.members.unit } }), /AMBIGUOUS_EXPOSURE/);
+  assert.throws(() => eventManifest(sourceEvent, { operators: { rows: association.operators.gap } }), /INVALID_OPERATOR/);
+  assert.throws(() => signaturesFromTypes(sourceEvent, ["rows"]), /UNSUPPORTED_/);
+});
+
 test("a associação JSON usa tipos transitivos, membros e operadores sem incluir a implementação", () => {
   const manifest = manifestFromJson(declarations, JSON.stringify(association));
   const plain = JSON.parse(JSON.stringify(manifest));

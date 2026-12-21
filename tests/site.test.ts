@@ -331,6 +331,70 @@ test("fontes de eventos mantêm inscrições separadas e removem ouvintes nos do
   } finally { await browser.close(); }
 });
 
+test("inscrição extraída do .d.ts respeita término, falha, tipo e descarte nos dois motores", async () => {
+  const types = "type Done = () => void; export declare function rows(next: (n: number) => void, close: Done, fail: Done, signal: AbortSignal): Promise<void>;";
+  const data = manifestFromJson(types, JSON.stringify({
+    format: "sitemath/association/v1", name: "feed", version: "1.0.0", events: ["rows"],
+    typesSha256: createHash("sha256").update(types).digest("hex")
+  }));
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async ({ entry, data }) => {
+      type Api = typeof import("../src/sitemath");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const batch = [];
+        for (const action of ["close", "fail", "reject", "type", "dispose", "revoke"]) {
+          const log: string[] = [];
+          let subscriptions = 0, stops = 0;
+          let late = () => {};
+          async function rows(next: (value: number) => void, close: () => void, fail: () => void, signal: AbortSignal) {
+            subscriptions++;
+            signal.addEventListener("abort", () => stops++);
+            late = () => { next(33); close(); fail(); };
+            await Promise.resolve();
+            if (action === "reject") throw Error("erro privado");
+            if (action === "fail") return fail();
+            if (action === "type") next("9" as unknown as number);
+            else next(9);
+            if (action === "close" || action === "type") close();
+          }
+          const registry = api.createRegistry([{ ...data, load: () => ({ version: "1.0.0", functions: {
+            rows: () => api.createEventStream<number>(({ next, close, fail, signal }) => rows(next, close, fail, signal))
+          } }) }]);
+          const doc = document.implementation.createHTMLDocument();
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = 'import required { rows } from "feed"; on.init(() => { for (const n of rows()) { notify.info(n); } notify.info("fim"); });';
+          doc.body.append(script);
+          const [instance] = api.mount(doc, { registry, onNotify: n => log.push(n.message) });
+          instance.form.addEventListener("sitemath:error", e => log.push((e as CustomEvent).detail.code));
+          const flush = () => new Promise<void>(done => setTimeout(done, 0));
+          await flush();
+          const before = log.slice();
+          if (action === "revoke") registry.revoke("feed");
+          if (action === "dispose") instance.dispose();
+          await flush();
+          const canceled = stops;
+          late();
+          await flush();
+          instance.dispose();
+          batch.push({ before, log, subscriptions, canceled, stops });
+        }
+        results.push(batch);
+      }
+      return results;
+    }, { entry: url + "/sitemath.wasm.mjs", data });
+    expect(logs).toHaveLength(2);
+    for (const batch of logs) expect(batch).toEqual([
+      ["9", "fim"], ["EXTENSION_FAILED"], ["EXTENSION_FAILED"], ["INVALID_EXTENSION_RESULT"], ["9"], ["9", "DEPENDENCY_REVOKED"]
+    ].map((log, index) => ({ before: index === 5 ? ["9"] : log, log, subscriptions: 1, canceled: 1, stops: 1 })));
+  } finally { await browser.close(); }
+});
+
 test("matriz de eventos entrega a fila ou o diagnóstico da extensão nos dois motores", async () => {
   const cases: Array<{ capacity: number; steps: Array<number | null | "close" | "fail">; items: number[]; error: string | null }> =
     JSON.parse(readFileSync("tests/fixtures/events.json", "utf8"));

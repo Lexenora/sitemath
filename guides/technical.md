@@ -374,9 +374,50 @@ const manifest = manifestFromJson(types, json);
 console.log(JSON.stringify(manifest));
 ```
 
-O arquivo `schemas/association-v1.schema.json` descreve o formato. Informe `expose` para funções, `members` para membros aprovados ou ambos. Use os mesmos vínculos descritos nas seções anteriores. A chave pública de cada membro deve ser distinta das funções selecionadas. Só use `operators` com símbolos exportados pela seleção e assinaturas escalares binárias.
+O arquivo `schemas/association-v1.schema.json` descreve o formato. Combine `expose` para funções, `members` para membros aprovados e `events` para inscrições de eventos. Informe ao menos uma seleção e use nomes públicos distintos. Use os mesmos vínculos descritos nas seções anteriores. A chave pública de cada membro deve ser distinta das funções selecionadas. Só use `operators` com símbolos exportados pela seleção e assinaturas escalares binárias.
 
 O build valida o schema com Ajv em modo estrito, recusa chaves repetidas mesmo com escapes, verifica a referência e extrai as assinaturas com Babel. Não há resolução de pacotes, arquivos de tipos externos ou URLs pelo manifesto. Tipos, permissões e carregadores fornecidos pelo JSON são rejeitados. A saída contém dados serializáveis sem código executável. Depois da revisão pelo anfitrião, forneça o carregador separadamente em `SiteMath.createRegistry([{ ...manifest, load }])`. Os motores continuam conferindo versão, presença e tipos da implementação real. O validador e o extrator ficam no build.
+
+### Fontes de eventos declaradas em TypeScript
+
+Use `"events": ["rows"]` no JSON quando a biblioteca já declarar uma inscrição como a seguinte. O build extrai o tipo do item de `next`. O nome de cada parâmetro é livre e a ordem define sua função.
+
+```ts
+type Done = () => void;
+export declare function rows(
+  next: (item: number) => void,
+  close: Done,
+  fail: Done,
+  signal: AbortSignal
+): Promise<void>;
+```
+
+A inscrição também pode retornar `void`. A conclusão da promessa apenas confirma a instalação. A fonte chama `close()` para terminar ou `fail()` para comunicar uma falha. Se houver rejeição durante a instalação, o adaptador interrompe o fluxo. A fonte deve remover os ouvintes quando o sinal for abortado.
+
+No anfitrião, faça a adaptação de uma fonte confiável já selecionada. Cada chamada de `rows()` no programa cria um fluxo independente. O exemplo usa uma fila de dois itens.
+
+```ts
+const registry = SiteMath.createRegistry([{
+  ...manifest,
+  load: () => ({
+    version: source.version,
+    functions: {
+      rows: () => SiteMath.createEventStream<number>(
+        ({ next, close, fail, signal }) => source.rows(next, close, fail, signal), 2
+      )
+    }
+  })
+}]);
+```
+
+Para este exemplo, use `name` igual a `feed`, a versão efetiva de `source` e o hash da declaração. A DSL recebe somente os itens. Um tipo incorreto gera `INVALID_EXTENSION_RESULT`. A falha da fonte gera `EXTENSION_FAILED`. Descarte ou revogação encerra a inscrição e impede novas entregas.
+
+```ts
+import required { rows } from "feed";
+on.init(() => { for (const n of rows()) { notify.info(n); } });
+```
+
+O build rejeita sobrecargas da inscrição, parâmetros opcionais, tipos externos e colisões entre seleções. Não forneça a função de inscrição diretamente ao programa. Se a API tiver outro formato, o anfitrião pode continuar expondo um adaptador que declare o retorno `ReadableStream<T>`.
 
 ### Vínculo exato do adaptador
 

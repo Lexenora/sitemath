@@ -9,7 +9,7 @@ As referências abreviadas apontam para [runtime](../../../../tests/runtime.test
 | [399](../../requests/FT-012/request.md#L399) | Scripts anteriores | runtime, site · paridade de AST e formulários | O caminho sem importações executa em ambos os motores. |
 | [400](../../requests/FT-012/request.md#L400) | Autonomia | site · editor e demo, runtime | A montagem sem registro mantém cálculos e eventos. |
 | [401](../../requests/FT-012/request.md#L401) | Ausência de inclusão automática | runtime · dois bundles reais | Somente componentes de FormulaKit e DSLens autorizados pelo pedido, além do código de src. |
-| [402](../../requests/FT-012/request.md#L402) | Dimensão | execucao.md · medidas antes e depois da 0.0.17 | JS +1.153 bytes gzip e fachada +1.291 sobre a 0.0.16. Sem limiar quantitativo de proporcionalidade fornecido. Confrontar também o acumulado. |
+| [402](../../requests/FT-012/request.md#L402) | Dimensão | execucao.md · medidas antes e depois da 0.0.17 | JS +1.153 bytes gzip e fachada +1.291 sobre a 0.0.16. Sem limiar quantitativo de proporcionalidade fornecido. Acumulado medido abaixo. |
 | [403](../../requests/FT-012/request.md#L403) | Requerida disponível | site · imports, fixtures/imports.json | Efeitos, mensagens, contagem de chamadas e formulários. |
 | [404](../../requests/FT-012/request.md#L404) | Requerida inválida | extensions · ausência, versão, superfície e falha, site · contrato exato | Sem anexar formulário e sem notificação antes da falha. |
 | [405](../../requests/FT-012/request.md#L405) | Carga em andamento | site · cabeçalho | Consulta antes, durante e após resolver a carga. |
@@ -35,11 +35,42 @@ As referências abreviadas apontam para [runtime](../../../../tests/runtime.test
 | [425](../../requests/FT-012/request.md#L425) | Contexto e origem | site · literal e hook isolado, extensions · marcadores | Linha e coluna do marcador, fim exclusivo de literal e valor tipado. O núcleo detém cursor e escopo. |
 | [426](../../requests/FT-012/request.md#L426) | Limites | site · literal e hook isolado | Recusa explícita, avanço inválido, orçamento, tamanho, prazo e descarte. Não há chamada recursiva de hook pelo protocolo. |
 | [427](../../requests/FT-012/request.md#L427) | Isolamento de falhas | site · imports, hook e contrato | Diagnóstico localizado, recuperação em operação válida e isolamento dos demais blocos. |
-| [428](../../requests/FT-012/request.md#L428) | Protocolos | site · promessas, iteráveis, eventos e fluxos | Casos nos dois motores para os protocolos dos perfis implementados. |
+| [428](../../requests/FT-012/request.md#L428) | Protocolos | site · promessas, iteráveis, eventos e fluxos | Nos dois motores, inclusive eventos extraídos do .d.ts com cancelamento e recusa de emissões tardias. |
 | [429](../../requests/FT-012/request.md#L429) | Recuperação | extensions · falha de leitura, runtime · falha no resolvedor | Ação posterior independente e nova leitura. |
 | [430](../../requests/FT-012/request.md#L430) | Descarte | site · eventos, promessa por formulário, hook e literal | Sinal por chamada, ouvintes, encerramento de Worker e revogação. Adaptadores externos precisam cooperar. |
 | [431](../../requests/FT-012/request.md#L431) | Ferramentas de build | runtime · dois bundles reais | Comparação em memória com dist, sem importações externas, Ajv ou Babel nos motores. |
 | [432](../../requests/FT-012/request.md#L432) | Extensão customizada | site · literais, operadores e membros | Implementações de teste fornecidas pelo anfitrião sem adicionar código específico no núcleo. |
 | [433](../../requests/FT-012/request.md#L433) | Reutilização | src/extensions.ts, src/worker-hook.ts, scripts/association.ts | Mesmo parser, registro e canais de diagnóstico. O Worker existente processa as novas fases. Revisar o conjunto antes da norma. |
 
-Antes da FT-014, reconciliar versões suportadas e vínculos, metadados complementares, assinaturas de eventos e perfis de tipos extraídos de declarações TypeScript, inclusive opcionais e anuláveis onde aplicável. Conferir o ciclo de vida e a evolução acumulada dos tamanhos com a linha de base. Distinguir capacidades opcionais de requisitos obrigatórios e manter as limitações explícitas.
+## Medições acumuladas
+
+Em Node 24 comparei cada arquivo tgz com o SHA-256 do seu release.json e extraí os três arquivos em memória com tar. Cada célula indica bytes originais e bytes com gzip padrão do Node. As saídas da v0.0.17 são idênticas às da implementação de extração de eventos. Para repetir a medição, rode o comando abaixo na raiz depois do build.
+
+| Versão | JS | Fachada WASM | WASM |
+| --- | --- | --- | --- |
+| 0.0.2 | 37909/13988 | 53056/16365 | 339/264 |
+| 0.0.3 | 38157/14072 | 53427/16451 | 339/264 |
+| 0.0.4 | 38157/14072 | 53427/16451 | 339/264 |
+| 0.0.5 | 38656/14193 | 54055/16579 | 339/264 |
+| 0.0.6 | 39745/14561 | 55517/16966 | 339/264 |
+| 0.0.7 | 40199/14746 | 56265/17185 | 339/264 |
+| 0.0.8 | 41006/15042 | 57416/17531 | 339/264 |
+| 0.0.9 | 41292/15120 | 57746/17618 | 339/264 |
+| 0.0.10 | 41705/15289 | 58352/17800 | 339/264 |
+| 0.0.11 | 43425/15906 | 60616/18512 | 339/264 |
+| 0.0.12 | 44266/16167 | 61726/18835 | 339/264 |
+| 0.0.13 | 44266/16167 | 61726/18835 | 339/264 |
+| 0.0.14 | 47114/17128 | 65572/19972 | 339/264 |
+| 0.0.15 | 47458/17229 | 66002/20063 | 339/264 |
+| 0.0.16 | 47745/17330 | 66408/20177 | 339/264 |
+| 0.0.17 | 51095/18483 | 70961/21468 | 339/264 |
+
+```powershell
+node -e 'const fs=require("node:fs"),{execFileSync}=require("node:child_process"),{gzipSync}=require("node:zlib"),{createHash}=require("node:crypto");for(let i=2;i<=17;i++){const v="0.0."+i,root="dist/releases/v"+v+"/",name="sitemath-"+v+".tgz",path=root+name,manifest=JSON.parse(fs.readFileSync(root+"release.json","utf8"));if(createHash("sha256").update(fs.readFileSync(path)).digest("hex")!==manifest.assets.find(a=>a.name===name).sha256)throw Error(path);const sizes=["sitemath.js","sitemath.wasm.mjs","sitemath.wasm"].map(f=>{const b=execFileSync("tar",["-xOf",path,"package/dist/"+f]);if(i===17&&!b.equals(fs.readFileSync("dist/"+f)))throw Error(f);return b.length+"/"+gzipSync(b).length});console.log([v,...sizes].join(" | "))}'
+```
+
+A v0.0.2 já continha o registro. Desde então o JS aumentou 4.495 bytes gzip (32,1%) e a fachada 5.103 (31,2%). Os incrementos que introduziram o Worker e os literais, v0.0.14 e v0.0.17, somaram 2.114 bytes gzip no JS e 2.428 na fachada. As demais variações incluem o registro e as APIs de integração. A linha de base anterior às sete frentes, f3c0b51, tinha apenas JS com cerca de 5,05 kB gzip. A mudança desde essa base abrange também os motores e a adoção das dependências. As medições delimitam o custo, sem estabelecer por si só a proporcionalidade. O RCF não fixa um orçamento numérico para o bundle.
+
+## Conferências restantes
+
+Antes da FT-014, reconciliar versões suportadas e vínculos, metadados complementares, perfis de tipos extraídos de declarações TypeScript, inclusive opcionais e anuláveis onde aplicável. Conferir o ciclo de vida e avaliar a proporcionalidade das medições. Distinguir capacidades opcionais de requisitos obrigatórios e manter as limitações explícitas.

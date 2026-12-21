@@ -16,7 +16,12 @@ export function membersFromTypes(text: string, selection: Record<string, MemberB
   return { functions: extract(text, owners, links), members: Object.fromEntries(links) };
 }
 
-function extract(text: string, selection: readonly string[], links?: Map<string, MemberBinding>): Approval["functions"] {
+/** Seleciona inscrições cujo adaptador do anfitrião produz um fluxo escalar. */
+export function eventsFromTypes(text: string, selection: readonly string[]): Approval["functions"] {
+  return extract(text, selection, undefined, true);
+}
+
+function extract(text: string, selection: readonly string[], links?: Map<string, MemberBinding>, events = false): Approval["functions"] {
   if (!selection.length || new Set(selection).size !== selection.length) throw Error("INVALID_SELECTION");
   const statements = parse(text, { sourceType: "module", plugins: [["typescript", { dts: true }]] }).program.body;
   type Declaration = NonNullable<Extract<typeof statements[number], { type: "ExportNamedDeclaration" }>["declaration"]>;
@@ -76,23 +81,48 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
   type Callable = Extract<ClassNode["body"]["body"][number], { type: "TSDeclareMethod" }>
     | Extract<Declaration, { type: "TSDeclareFunction" }> | Extract<TypeNode, { type: "TSFunctionType" }>
     | Extract<Extract<TypeNode, { type: "TSTypeLiteral" }>["members"][number], { type: "TSCallSignatureDeclaration" | "TSMethodSignature" }>;
+  function eventItem(parameters: TypeNode[], result: TypeNode): ScalarType {
+    const [emit, close, fail, signal] = parameters;
+    if (parameters.length !== 4 || signal.type !== "TSTypeReference" || signal.typeName.type !== "Identifier" ||
+        signal.typeName.name !== "AbortSignal" || signal.typeParameters) throw Error("UNSUPPORTED_EVENT");
+    if (result.type !== "TSVoidKeyword" && !(result.type === "TSTypeReference" &&
+        result.typeName.type === "Identifier" && result.typeName.name === "Promise" && !localTypes.has("Promise") &&
+        result.typeParameters?.params.length === 1 && resolveType(result.typeParameters.params[0]).type === "TSVoidKeyword"))
+      throw Error("UNSUPPORTED_EVENT");
+    for (const [index, callback] of [emit, close, fail].entries()) {
+      if (callback.type !== "TSFunctionType" || callback.typeParameters || callback.parameters.length !== (index ? 0 : 1) ||
+          callback.typeAnnotation?.type !== "TSTypeAnnotation" ||
+          resolveType(callback.typeAnnotation.typeAnnotation).type !== "TSVoidKeyword") throw Error("UNSUPPORTED_CALLBACK");
+    }
+    const item = emit.type === "TSFunctionType" && emit.parameters[0];
+    if (!item || item.type !== "Identifier" || item.optional || item.name === "this" ||
+        item.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_CALLBACK");
+    return scalar(item.typeAnnotation.typeAnnotation);
+  }
   function addSignature(name: string, fn: Callable) {
     const declaration = fn.type === "TSDeclareFunction" || fn.type === "TSDeclareMethod";
     const annotation = declaration ? fn.returnType : fn.typeAnnotation;
     if (fn.typeParameters || annotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
     const parameters = declaration ? fn.params : fn.parameters;
-    const args: ScalarType[] = [];
-    let signal = false;
-    for (const [index, parameter] of parameters.entries()) {
+    const inputs = parameters.map((parameter, index) => {
       if (parameter.type !== "Identifier" || parameter.optional || parameter.name === "this" ||
           parameter.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_PARAMETER");
-      const type = resolveType(parameter.typeAnnotation.typeAnnotation, index === parameters.length - 1);
+      return resolveType(parameter.typeAnnotation.typeAnnotation, index === parameters.length - 1);
+    });
+    const result = resolveType(annotation.typeAnnotation);
+    if (events) {
+      if (functions.has(name)) throw Error("AMBIGUOUS_EVENT");
+      functions.set(name, [{ args: [], returns: eventItem(inputs, result), iteration: "stream" }]);
+      return;
+    }
+    const args: ScalarType[] = [];
+    let signal = false;
+    for (const type of inputs) {
       if (type.type === "TSTypeReference" && type.typeName.type === "Identifier" &&
           type.typeName.name === "AbortSignal" && !type.typeParameters) signal = true;
       else args.push(scalar(type));
     }
     const variants = functions.get(name) ?? [];
-    const result = resolveType(annotation.typeAnnotation);
     if (signal && !(result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
         result.typeName.name === "Promise")) throw Error("UNSUPPORTED_SIGNATURE");
     if (result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&

@@ -5,13 +5,14 @@ import { readFileSync } from "node:fs";
 import { parseExpression } from "@babel/parser";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { createRegistry, type Approval } from "../src/extensions";
-import { membersFromTypes, signaturesFromTypes } from "./extension-manifest";
+import { eventsFromTypes, membersFromTypes, signaturesFromTypes } from "./extension-manifest";
 
 type Association = Pick<Approval, "name" | "version" | "members" | "operators" | "literals"> & {
   format: "sitemath/association/v1";
   typesSha256: string;
   pinContract?: true;
   expose?: string[];
+  events?: string[];
 };
 
 // Somente o schema versionado do projeto é compilado. O manifesto nunca fornece um schema.
@@ -48,11 +49,13 @@ export function manifestFromJson(declarations: string, json: string): Omit<Appro
   if (typeof declarations !== "string" ||
       createHash("sha256").update(declarations, "utf8").digest("hex") !== association.typesSha256)
     throw Error("DECLARATION_MISMATCH");
-  const { name, version, expose, members, operators } = association;
+  const { name, version, expose, events, members, operators } = association;
+  const selected = [...expose ?? [], ...events ?? [], ...Object.keys(members ?? {})];
+  if (new Set(selected).size !== selected.length) throw Error("AMBIGUOUS_EXPOSURE");
   const functions = expose ? signaturesFromTypes(declarations, expose) : Object.create(null) as Approval["functions"];
+  if (events) Object.assign(functions, eventsFromTypes(declarations, events));
   const result: Omit<Approval, "load"> = { name, version, functions };
   if (members) {
-    for (const symbol of Object.keys(members)) if (Object.hasOwn(functions, symbol)) throw Error("AMBIGUOUS_EXPOSURE");
     const extracted = membersFromTypes(declarations, members);
     Object.assign(functions, extracted.functions);
     result.members = extracted.members;
