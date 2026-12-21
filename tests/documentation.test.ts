@@ -121,6 +121,11 @@ test("rejeita edição isolada, remoção, inclusão, comando divergente e link 
   }
 });
 
+test("o portal rejeita documentos fora da lista pública mesmo se existirem na raiz", () => {
+  assert.throws(() => prepareDocumentation(file => source(file) +
+    "\n[Interno](" + (file.startsWith("i18n/") ? "../" : "") + "package.json)\n"), /Link inválido/);
+});
+
 test("aceita uma nova seção equivalente nos três idiomas", () => {
   const pages = prepareDocumentation(file => {
     if (!file.includes("README")) return source(file);

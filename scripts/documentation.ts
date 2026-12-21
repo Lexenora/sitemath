@@ -61,7 +61,7 @@ function render(page: Page, source: string) {
       links.push(target.doc);
       return target.output;
     }
-    assert(["AGENTS.md", "handoff.md"].includes(name) && existsSync(resolve(root, name)), "Link inválido: " + href);
+    assert(["AGENTS.md", "handoff.md", "DSL-INTEGRATION-COMPLIANCE.md"].includes(name) && existsSync(resolve(root, name)), "Link inválido: " + href);
     links.push(name);
     return repository + "/blob/main/" + name;
   });
