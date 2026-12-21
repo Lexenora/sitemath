@@ -944,39 +944,39 @@
       "artifacts": [
         "DSL-INTEGRATION-COMPLIANCE.md"
       ],
-      "commit": "",
+      "commit": "3183c0cd3cddb40afc372ef093f2741050f0c799",
       "ft": "FT-014",
       "id": "3accaa467eb9e916807d6a1b",
       "line": 149,
       "rcf": "RCF.md",
       "sentenceSha256": "12911c3dcf1afbeab20d2964020265ed94abea180a3e87e2845c1ff149e39be4",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
       "artifacts": [
         "DSL-INTEGRATION-COMPLIANCE.md"
       ],
-      "commit": "",
+      "commit": "3183c0cd3cddb40afc372ef093f2741050f0c799",
       "ft": "FT-014",
       "id": "0843eb357a7bfa93469bad61",
       "line": 151,
       "rcf": "RCF.md",
       "sentenceSha256": "b7b249d3d8b9dcc94af8fc4ddbae4086fcb4cc4d6e3bac16a88e9666e0b4fee4",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
       "artifacts": [
         "tests/compliance.test.ts"
       ],
-      "commit": "",
+      "commit": "a471bcbfe2eafc10a04571886a22a8cdcdc6747a",
       "ft": "FT-015",
       "id": "2d49ddec07c2200af6b7f8e0",
       "line": 153,
       "rcf": "RCF.md",
       "sentenceSha256": "fc4247f09c0accf6a126c2aa043715506b8e9c729f014ad3aa7cf8e90e5ec510",
-      "state": "pending",
+      "state": "synchronized",
       "syncCommit": ""
     },
     {
