@@ -1,6 +1,6 @@
 // SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
-import { bind, createRegistry, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
+import { bind, createRegistry, ExtensionCursor, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
 export { createRegistry };
 export type { Approval, Binding, Implementation, Registry, Signature, Status } from "./extensions.js";
 import { runProgram, type Instruction } from "./engine";
@@ -490,7 +490,7 @@ function* evaluateArgs(args: Expression[], scope: RuntimeScope): Evaluation<unkn
   return values;
 }
 
-function* evaluate(node: Expression, scope: RuntimeScope): Evaluation<unknown> {
+function* evaluate(node: Expression, scope: RuntimeScope, forLoop = false): Evaluation<unknown> {
   if (node.kind === "literal") return node.value;
   if (node.kind === "identifier") { if (Object.hasOwn(scope.fields, node.name)) return scope.fields[node.name]; if (!Object.hasOwn(scope, node.name)) throw new SiteMathError("UNKNOWN_IDENTIFIER", `Identificador desconhecido: ${node.name}`); return scope[node.name]; }
   if (node.kind === "member") { const reference = yield* getReference(node, scope); return reference.target[reference.key]; }
@@ -514,7 +514,7 @@ function* evaluate(node: Expression, scope: RuntimeScope): Evaluation<unknown> {
   if (node.kind === "call") {
     const linked = scope[extensions];
     if (linked && node.callee.kind === "identifier" && linked.has(node.callee.name)) {
-      const result = linked.call(node.callee.name, yield* evaluateArgs(node.args, scope));
+      const result = linked.call(node.callee.name, yield* evaluateArgs(node.args, scope), forLoop);
       return result instanceof Promise ? yield result : result;
     }
     if (linked && node.callee.kind === "member" && node.callee.object.kind === "identifier" &&
@@ -535,7 +535,7 @@ function* evaluate(node: Expression, scope: RuntimeScope): Evaluation<unknown> {
 /** Traduz o programa validado uma vez por ação. Os motores não analisam texto. */
 function execute(statements: Statement[], scope: RuntimeScope, budget: number, signal: AbortSignal): void | Promise<void> {
   const code: Instruction[] = [];
-  const iterators = new Set<Iterator<unknown>>();
+  const iterators = new Set<Iterator<unknown> | ExtensionCursor>();
   // Uma continuação por instrução. Somente uma promessa autorizada interrompe o caminho síncrono.
   function advance<T>(task: Evaluation<T>, value?: unknown): T | Promise<T> {
     signal.throwIfAborted();
@@ -597,17 +597,21 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: number, s
           break;
         }
         case "forOf": {
-          let iterator: Iterator<unknown>;
+          let iterator: Iterator<unknown> | ExtensionCursor;
           effect(function* () {
-            const values = (yield* evaluate(statement.iterable, scope)) as Iterable<unknown>;
-            if (!values || typeof values[Symbol.iterator] !== "function") throw new SiteMathError("INVALID_ITERABLE", "Colecao invalida.");
             local(statement.id);
-            iterator = values[Symbol.iterator]();
+            const values = (yield* evaluate(statement.iterable, scope, true)) as Iterable<unknown> | ExtensionCursor;
+            if (values instanceof ExtensionCursor) iterator = values;
+            else {
+              if (!values || typeof values[Symbol.iterator] !== "function") throw new SiteMathError("INVALID_ITERABLE", "Colecao invalida.");
+              iterator = values[Symbol.iterator]();
+            }
             iterators.add(iterator);
           });
           const top = code.length;
           const done = branch(function* () {
-            const item = iterator.next();
+            const step = iterator.next();
+            const item = step instanceof Promise ? (yield step) as IteratorResult<unknown> : step;
             if (item.done) { iterators.delete(iterator); return false; }
             scope[statement.id] = item.value;
             return true;
@@ -622,17 +626,26 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: number, s
     }
   }
   emitBlock(statements);
-  function close() {
-    for (const iterator of [...iterators].reverse()) iterator.return?.();
+  function finish(error?: unknown): void | Promise<void> {
+    const pending: Promise<void>[] = [];
+    for (const iterator of [...iterators].reverse()) {
+      try {
+        if (iterator instanceof ExtensionCursor) {
+          const closing = iterator.returnEarly();
+          if (closing) pending.push(closing.catch(reason => { error ??= reason; }));
+        } else iterator.return?.();
+      } catch (reason) { error ??= reason; }
+    }
+    const complete = () => { if (error !== undefined) throw error; };
+    return pending.length ? Promise.all(pending).then(complete) : complete();
   }
   function validate(ok: boolean) {
-    if (!ok) throw new SiteMathError("ITERATION_LIMIT", "Limite de iterações excedido.");
+    return finish(ok ? undefined : new SiteMathError("ITERATION_LIMIT", "Limite de iterações excedido."));
   }
   let result: boolean | Promise<boolean>;
   try { result = runProgram(code, budget); }
-  catch (error) { close(); throw error; }
-  if (result instanceof Promise) return result.then(validate).finally(close);
-  try { validate(result); } finally { close(); }
+  catch (error) { return finish(error); }
+  return result instanceof Promise ? result.then(validate, finish) : validate(result);
 }
 
 /** Converte código SiteMath em uma árvore sintática validada. */

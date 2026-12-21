@@ -18,7 +18,7 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
     if (names.has(name) && names.get(name) !== local) throw Error("AMBIGUOUS_EXPORT:" + name);
     names.set(name, local);
   }
-  let localPromise = false;
+  const localTypes = new Set<string>();
   for (const statement of statements) {
     const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
     if (statement.type === "ExportNamedDeclaration" && !statement.source) {
@@ -29,8 +29,8 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
         expose(spec.exported.type === "Identifier" ? spec.exported.name : spec.exported.value, spec.local.name);
       }
     }
-    if (decl?.type === "ImportDeclaration" && decl.specifiers.some(s => s.local.name === "Promise") ||
-        decl && "id" in decl && decl.id?.type === "Identifier" && decl.id.name === "Promise") localPromise = true;
+    if (decl?.type === "ImportDeclaration") for (const s of decl.specifiers) localTypes.add(s.local.name);
+    if (decl && "id" in decl && decl.id?.type === "Identifier") localTypes.add(decl.id.name);
     if (decl?.type === "TSTypeAliasDeclaration" && !decl.typeParameters) {
       if (aliases.has(decl.id.name)) throw Error("AMBIGUOUS_ALIAS");
       aliases.set(decl.id.name, decl.typeAnnotation);
@@ -62,9 +62,15 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
     });
     const variants = functions.get(fn.id.name) ?? [];
     const result = fn.returnType.typeAnnotation;
-    if (!localPromise && result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
-        result.typeName.name === "Promise" && result.typeParameters?.params.length === 1) {
-      variants.push({ args, returns: scalar(result.typeParameters.params[0]), async: true });
+    if (result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
+        !localTypes.has(result.typeName.name) && result.typeParameters?.params.length === 1) {
+      const returns = scalar(result.typeParameters.params[0]);
+      switch (result.typeName.name) {
+        case "Promise": variants.push({ args, returns, async: true }); break;
+        case "Iterable": variants.push({ args, returns, iteration: "sync" }); break;
+        case "AsyncIterable": variants.push({ args, returns, iteration: "async" }); break;
+        default: throw Error("UNSUPPORTED_TYPE");
+      }
     } else variants.push({ args, returns: scalar(result) });
     functions.set(fn.id.name, variants);
   }

@@ -76,6 +76,21 @@ O adaptador permite argumentos e resultados `string`, `boolean` e `number` finit
 
 Para uma função que devolve `Promise<number>`, declare a assinatura `{ args: ["number"], returns: "number", async: true }`. O programa escreve a chamada como de costume. A instância espera o resultado antes de continuar a expressão ou passar à próxima ação. Outras instâncias continuam executando. Os dois motores preservam o orçamento de iterações. Um retorno síncrono nessa assinatura ou uma promessa em assinatura síncrona gera `INVALID_EXTENSION_RESULT`. Uma rejeição produz `EXTENSION_FAILED`. Descartar a instância ou revogar a aprovação interrompe a espera e impede a aplicação do resultado tardio. O cancelamento da operação externa em si depende do anfitrião.
 
-No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece o retorno direto `Promise<T>` para um tipo escalar compatível, desde que o nome `Promise` esteja livre de redefinição local. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.
+### Iteração controlada pelo formulário
+
+Para ler números, o anfitrião pode declarar `rows: { args: [], returns: "number", iteration: "async" }` e entregar uma função geradora assíncrona. Use `iteration: "sync"` para uma função que entrega um iterável síncrono. O perfil de iteração não se combina com `async: true`.
+
+```sitemath
+import required { rows } from "table";
+on.init(() => {
+  for (const n of rows()) { notify.info(n); }
+});
+```
+
+A função só pode aparecer como fonte direta do laço. O SiteMath pede um item por vez, valida o escalar antes de entregá-lo ao corpo e aplica o orçamento da ação. Quando chega ao limite, uma consulta adicional distingue o fim normal de um item excedente. O iterador fica privado. Na saída antecipada, no descarte e em caso de erro, o motor solicita `return()` se o protocolo o oferece. O adaptador deve liberar os recursos nesse método e cooperar com o sinal de revogação para interromper operações externas pendentes. A falha original tem prioridade sobre um erro posterior de encerramento.
+
+### Extração das assinaturas
+
+No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>` e `AsyncIterable<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.
 
 Consulte os comentários de API gerados de `src/sitemath.ts`, o [guia de uso](usage.md) e o [RCF](../RCF.md).

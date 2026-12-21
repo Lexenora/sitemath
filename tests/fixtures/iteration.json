@@ -1,0 +1,34 @@
+[
+  {
+    "case": "percorrer todos os números até o limite exato",
+    "rows": [2, 5, 8],
+    "body": "for (const n of rows()) { notify.info(n * 2); }",
+    "messages": ["4", "10", "16"],
+    "error": null,
+    "closed": 0
+  },
+  {
+    "case": "interromper ao encontrar o primeiro número negativo",
+    "rows": [1, -3, 4],
+    "body": "for (const n of rows()) { if (n < 0) { return; } notify.info(n); } notify.info(99);",
+    "messages": ["1"],
+    "error": null,
+    "closed": 1
+  },
+  {
+    "case": "quarto item excede o orçamento de três iterações",
+    "rows": [4, 3, 2, 1],
+    "body": "for (const n of rows()) { notify.info(n); }",
+    "messages": ["4", "3", "2"],
+    "error": "ITERATION_LIMIT",
+    "closed": 1
+  },
+  {
+    "case": "bloquear um objeto desconhecido antes de entregar ao programa",
+    "rows": [7, {"private": true}],
+    "body": "for (const n of rows()) { notify.info(n); }",
+    "messages": ["7"],
+    "error": "INVALID_EXTENSION_RESULT",
+    "closed": 1
+  }
+]

@@ -1,5 +1,13 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · iteráveis da biblioteca
+
+[CI de 67505e1](https://github.com/Lexenora/sitemath/actions/runs/50721111614) aprovada. RCF §20, TODO original em f3c0b51 linhas 369–436 e 464–501. O extrator reconhece Iterable e AsyncIterable de um item escalar, sem resolver importações ou nomes redefinidos. Contrato explícito de iteração pela DSL. O cursor permanece privado ao executor e somente a chamada como fonte direta de for-of o cria. A etapa de espera compartilhada também protege next e return assíncronos contra revogação ou descarte. Testes de falha simultânea de avanço e encerramento mantêm o diagnóstico original. O anfitrião ainda deve cooperar para cancelar a atividade externa.
+
+npm run check:all em Node 24.24.0 aprovado com 4 documentais, 56 do produto e 9 em navegador, lint, tipos, builds, seis ambientes e pacote de nove arquivos. Quatro casos com dois protocolos nos motores TS e Rust/WASM em Chrome, comparando mensagens, erros e encerramentos reais com as expectativas. Inclui o limite exato, item excedente, interrupção e item inválido. JS 37,91 kB, gzip 13,99. Fachada ES 53,06 kB, gzip 16,37.
+
+Próxima unidade local autorizada. Expandir somente tests/fixtures/iteration.json, SHA-256 local 535245dd4f185a4b3a3700d59ebc2aaaca916ad81e3366a390fb270080ca0aba. Quatro casos de referência e verificador de leitura obrigatório, já testado com Node sobre .tmp/tools/tests/extensions.test.js. Risco 2/10 por alteração reversível só de dados. Cerca de 5 mil tokens totais, leitura limitada a um arquivo em resposta aos alertas de contexto e falta de progresso. Sem nova exploração do extrator, sem escrita de código, sem commit pelo Worker. Conferir cada expectativa independentemente e validar no Chrome antes da integração. Compactação manual nativa ausente.
+
 ## FT-013 e FT-017 · exportações locais
 
 [CI de 6a46d2d](https://github.com/Lexenora/sitemath/actions/runs/50709209283) aprovada. Na árvore limpa os dois dry-runs passaram. Montagem interrompida por MANIFESTO_FONTE_AUSENTE. ZIP documental reproduzido com SHA-256 1c33a7562d2c46d5a8e37d2873ee5afda99deae669fbe4ee68dcf86d3789f694. Prévia .tmp/sitemath-preview-6a46d2d.zip com SHA-256 259310998f7c686d66777ade6366f23fa0dee0754002d23099c2ccf3677ea3f7. A Issue de montagem permanece [aberta no repositório renomeado](https://github.com/Axiotrel/governance/issues/23). Atualizador em v0.1.23 sem mudanças normativas.

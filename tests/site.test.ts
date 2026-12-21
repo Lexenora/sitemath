@@ -148,6 +148,57 @@ test("as duas máquinas retomam promessas sem repetir expressões ou reiniciar o
   } finally { await browser.close(); }
 });
 
+test("iteráveis aprovados expõem apenas itens escalares e fecham os dois protocolos nos dois motores", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const cases: { rows: unknown[]; body: string; messages: string[]; error: string | null; closed: number }[] =
+      JSON.parse(readFileSync("tests/fixtures/iteration.json", "utf8"));
+    const results = await page.evaluate(async ({ entry, cases }) => {
+      type Api = typeof import("../src/sitemath");
+      const logs = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        for (const iteration of ["sync", "async"] as const) {
+          const batch = [];
+          for (const { body, rows } of cases) {
+            let closed = 0;
+            const messages: string[] = [];
+            const errors: string[] = [];
+            function* source() {
+              let exhausted = false;
+              try { yield* rows; exhausted = true; }
+              finally { if (!exhausted) closed++; }
+            }
+            async function* stream() { yield* source(); }
+            const registry = api.createRegistry([{
+              name: "table", version: "1.0.0", functions: { rows: { args: [], returns: "number", iteration } },
+              load: () => ({ version: "1.0.0", functions: { rows: iteration === "sync" ? source : stream } })
+            }]);
+            const doc = document.implementation.createHTMLDocument();
+            const script = doc.createElement("script");
+            script.type = "text/x-sitemath";
+            script.textContent = 'import required { rows } from "table"; on.init(() => { ' + body + ' });';
+            doc.body.append(script);
+            const [instance] = api.mount(doc, { registry, maxIterations: 3, onNotify: n => messages.push(n.message) });
+            instance.form.addEventListener("sitemath:error", e => errors.push((e as CustomEvent).detail.code));
+            await new Promise<void>(done => setTimeout(done, 0));
+            batch.push({ messages, errors, closed });
+            instance.dispose();
+          }
+          logs.push(batch);
+        }
+      }
+      return logs;
+    }, { entry: url + "/sitemath.wasm.mjs", cases });
+    expect(results).toHaveLength(4);
+    for (const log of results) expect(log).toEqual(cases.map(({ messages, error, closed }) => ({
+      messages, errors: error ? [error] : [], closed
+    })));
+  } finally { await browser.close(); }
+});
+
 let server: PreviewServer;
 let url: string;
 test.beforeAll(async () => {

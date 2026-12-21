@@ -42,16 +42,94 @@ class NodeStub extends EventTarget {
   setAttribute() {}
   append() {}
 }
-function mount(source: string, registry?: Registry) {
+function mount(source: string, registry?: Registry, maxIterations?: number) {
   const report = { attached: 0, messages: [] as string[], errors: [] as string[] };
   const script = Object.assign(new NodeStub(), { textContent: source, insertAdjacentElement() { report.attached++; } });
   const onError = (event: Event) => report.errors.push((event as CustomEvent).detail.code);
   script.addEventListener("sitemath:error", onError);
   const document = { querySelectorAll: () => [script], createElement: () => new NodeStub() };
-  const [instance] = api.mount(document as unknown as Document, { registry, onNotify: n => report.messages.push(n.message) });
+  const [instance] = api.mount(document as unknown as Document, { registry, maxIterations, onNotify: n => report.messages.push(n.message) });
   instance.form?.addEventListener("sitemath:error", onError);
   return { report, instance };
 }
+
+const streamImport = 'import required { rows } from "table";';
+function table(asyncMode: boolean, create: () => unknown): Registry {
+  const type = asyncMode ? "AsyncIterable" : "Iterable";
+  const functions = signaturesFromTypes("export declare function rows(): " + type + "<number>;", ["rows"]);
+  return api.createRegistry([{ name: "table", version: "1.0.0", functions,
+    load: () => ({ version: "1.0.0", functions: { rows: create } }) }]);
+}
+
+test("matriz de iteração controla avanço, entrega e descarte em ambos os protocolos", async () => {
+  const cases = JSON.parse(readFileSync("tests/fixtures/iteration.json", "utf8"));
+  assert.ok(Array.isArray(cases) && cases.length >= 4);
+  assert.equal(new Set(cases.map(row => row.case)).size, cases.length);
+  for (const row of cases) for (const asyncMode of [false, true]) {
+    let closed = 0;
+    const registry = table(asyncMode, () => ({
+      [asyncMode ? Symbol.asyncIterator : Symbol.iterator]() {
+        const iterator = row.rows.values();
+        const wrap = (step: unknown) => asyncMode ? Promise.resolve(step) : step;
+        return { next: () => wrap(iterator.next()), return() { closed++; return wrap({ done: true }); } };
+      }
+    }));
+    const { report } = mount(streamImport + init(row.body), registry, 3);
+    await tick();
+    assert.deepEqual(report, { attached: 1, messages: row.messages, errors: row.error ? [row.error] : [] }, row.case);
+    assert.equal(closed, row.closed, row.case);
+  }
+});
+
+test("iteradores privados não escapam para chamadas escalares e liberam a espera no cancelamento", async () => {
+  for (const revoke of [false, true]) {
+    let opened = 0;
+    let closed = 0;
+    const registry = table(true, () => {
+      opened++;
+      return { [Symbol.asyncIterator]() {
+        return { next: () => new Promise(() => {}), return() { closed++; return Promise.resolve({ done: true }); } };
+      } };
+    });
+    const bad = mount(streamImport + init("notify.info(rows());"), registry);
+    const active = mount(streamImport + init("for (const n of rows()) { notify.info(n); }"), registry);
+    await tick();
+    assert.deepEqual(bad.report.errors, ["ITERATION_REQUIRED"]);
+    assert.equal(opened, 1);
+    if (revoke) registry.revoke("table");
+    else active.instance.dispose();
+    await tick();
+    assert.deepEqual(active.report.errors, revoke ? ["DEPENDENCY_REVOKED"] : []);
+    assert.deepEqual(active.report.messages, []);
+    assert.equal(closed, 1);
+  }
+});
+
+test("recusa perfis de iteração ambíguos, tipos sombreados e falhas do protocolo", async () => {
+  assert.throws(() => api.createRegistry([{
+    ...approved(() => values()), functions: { double: { args: [], returns: "number", iteration: "sync", async: true } }
+  }]), { code: "INVALID_SIGNATURE" });
+  for (const type of ["Iterable", "AsyncIterable"]) {
+    assert.throws(() => signaturesFromTypes("type " + type + "<T> = T; export function rows(): " + type + "<number>;", ["rows"]),
+      /UNSUPPORTED_TYPE/);
+  }
+  for (const [step, code] of [
+    [() => Promise.reject(Error("privado")), "EXTENSION_FAILED"],
+    [() => { throw Error("privado"); }, "EXTENSION_FAILED"],
+    [() => Promise.resolve({ done: 1 }), "INVALID_EXTENSION_RESULT"],
+    [() => Promise.resolve({ value: NaN }), "INVALID_EXTENSION_RESULT"],
+    [() => ({ value: 1 }), "INVALID_EXTENSION_RESULT"]
+  ] as const) {
+    let closed = 0;
+    const registry = table(true, () => ({ [Symbol.asyncIterator]: () => ({
+      next: step, async return() { closed++; throw Error("erro posterior"); }
+    }) }));
+    const block = mount(streamImport + init("for (const n of rows()) { notify.info(n); }"), registry);
+    await tick();
+    assert.deepEqual(block.report, { attached: 1, messages: [], errors: [code] });
+    assert.equal(closed, 1);
+  }
+});
 
 test("o build segue aliases transitivos e sobrecargas sem expor a biblioteca inteira", async () => {
   const functions = signaturesFromTypes(`

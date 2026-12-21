@@ -17,7 +17,20 @@ export interface Binding {
 /** Tipos primitivos que podem cruzar a fronteira de uma função pura. */
 export type ScalarType = "string" | "boolean" | "number";
 /** Contrato de chamada com aridade exata, sem acesso a objetos da linguagem. */
-export interface Signature { args: readonly ScalarType[]; returns: ScalarType; async?: boolean }
+export interface Signature {
+  args: readonly ScalarType[];
+  returns: ScalarType;
+  async?: boolean;
+  /** A DSL controla o avanço. returns descreve cada item, sem expor o iterador ao programa. */
+  iteration?: "sync" | "async";
+}
+/** Cursor privado do executor. Só pode ser aberto no operando direto de for-of. */
+export class ExtensionCursor {
+  constructor(
+    readonly next: () => IteratorResult<unknown> | Promise<IteratorResult<unknown>>,
+    readonly returnEarly: () => void | Promise<void>
+  ) {}
+}
 /** Superfície fornecida pelo anfitrião após o carregamento da versão aprovada. */
 export interface Implementation { version: string; functions: Record<string, unknown> }
 /** Aprovação explícita de funções escalares do anfitrião. */
@@ -74,12 +87,13 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
       const copies: Signature[] = [];
       for (const variant of variants) {
         if (!Array.isArray(variant?.args) || !Array.from(variant.args).every(t => types.has(t)) ||
-            !types.has(variant.returns) || (variant.async !== undefined && typeof variant.async !== "boolean"))
+            !types.has(variant.returns) || (variant.async !== undefined && typeof variant.async !== "boolean") ||
+            (variant.iteration !== undefined && (variant.async || !["sync", "async"].includes(variant.iteration))))
           fail("INVALID_SIGNATURE");
         const key = variant.args.join(",");
         if (unique.has(key)) fail("AMBIGUOUS_SIGNATURE");
         unique.add(key);
-        copies.push({ args: [...variant.args], returns: variant.returns, async: variant.async === true });
+        copies.push({ args: [...variant.args], returns: variant.returns, async: variant.async === true, iteration: variant.iteration });
       }
       signatures.set(name, copies);
     }
@@ -183,19 +197,24 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
       if (!selected.length) fail("UNDECLARED_DEPENDENCY");
       return selected.every(available);
     },
-    call(alias: string, args: unknown[]) {
+    call(alias: string, args: unknown[], forLoop: boolean) {
       const binding = declarations.find(b => b.alias === alias);
       if (!binding || !available(binding)) fail("DEPENDENCY_UNAVAILABLE", binding);
       const entry = entries!.get(binding.library)!;
       const spec = entry.signatures.get(binding.symbol)!.find(s =>
         args.length === s.args.length && args.every((value, i) => matches(value, s.args[i])));
       if (!spec) fail("INVALID_EXTENSION_ARGUMENTS", binding);
+      if (spec.iteration && !forLoop) fail("ITERATION_REQUIRED", binding);
       const fn = entry.calls.get(binding.symbol)!;
       let result: unknown;
       try { result = fn(...args); } catch { fail("EXTENSION_FAILED", binding); }
-      if (spec.async) {
+      const validate = (value: unknown) => {
+        if (!matches(value, spec.returns)) fail("INVALID_EXTENSION_RESULT", binding);
+        return value;
+      };
+      const wait = <T>(promise: unknown, accept: (value: unknown) => T) => {
         const owners = new Set([...required, entry]);
-        return new Promise<unknown>((resolve, reject) => {
+        return new Promise<T>((resolve, reject) => {
           let done = false;
           const finish = (value: unknown, failed = false) => {
             if (done) return;
@@ -207,20 +226,50 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
               check();
               if (!available(binding)) fail("DEPENDENCY_REVOKED", binding);
               if (failed) fail("EXTENSION_FAILED", binding);
-              if (!matches(value, spec.returns)) fail("INVALID_EXTENSION_RESULT", binding);
-              resolve(value);
+              resolve(accept(value));
             } catch (error) { reject(error); }
           };
           const cancel = () => finish(undefined, true);
           // Reconhece Promise inclusive de outro contexto, sem chamar then de objetos arbitrários.
-          try { Promise.prototype.then.call(result, (value: unknown) => finish(value), cancel); }
-          catch { finish(undefined); return; }
+          try { Promise.prototype.then.call(promise, (value: unknown) => finish(value), cancel); }
+          catch { fail("INVALID_EXTENSION_RESULT", binding); }
           if (signal.aborted || [...owners].some(owner => owner.controller.signal.aborted)) { cancel(); return; }
           signal.addEventListener("abort", cancel, { once: true });
           for (const owner of owners) owner.controller.signal.addEventListener("abort", cancel, { once: true });
         });
-      }
+      };
+      if (spec.async) return wait(result, validate);
       if (result instanceof Promise) { void result.catch(() => {}); fail("INVALID_EXTENSION_RESULT", binding); }
+      if (spec.iteration) {
+        const asyncMode = spec.iteration === "async";
+        const invoke = <T>(operation: () => T): T => {
+          try { return operation(); } catch { fail("EXTENSION_FAILED", binding); }
+        };
+        const key = asyncMode ? Symbol.asyncIterator : Symbol.iterator;
+        const collection = result as Record<symbol, () => Iterator<unknown> | AsyncIterator<unknown>>;
+        if (!collection || !invoke(() => typeof collection[key] === "function")) fail("INVALID_ITERABLE", binding);
+        const iterator = invoke(() => collection[key]());
+        if (!iterator || !invoke(() => typeof iterator.next === "function")) fail("INVALID_ITERABLE", binding);
+        const item = (step: unknown): IteratorResult<unknown> => {
+          if (!available(binding)) fail("DEPENDENCY_REVOKED", binding);
+          if (!step || typeof step !== "object") fail("INVALID_EXTENSION_RESULT", binding);
+          const done = invoke(() => Object.getOwnPropertyDescriptor(step, "done"));
+          if (done && typeof done.value !== "boolean") fail("INVALID_EXTENSION_RESULT", binding);
+          if (done?.value) return { done: true, value: undefined };
+          return { done: false, value: validate(invoke(() => Object.getOwnPropertyDescriptor(step, "value")?.value)) };
+        };
+        return new ExtensionCursor(() => {
+          if (!available(binding)) fail("DEPENDENCY_REVOKED", binding);
+          const step = invoke(() => iterator.next());
+          if (asyncMode) return wait(step, item);
+          if (step instanceof Promise) { void step.catch(() => {}); fail("INVALID_EXTENSION_RESULT", binding); }
+          return item(step);
+        }, () => {
+          const closed = invoke(() => iterator.return?.());
+          if (closed !== undefined && asyncMode) return wait(closed, () => undefined);
+          if (closed instanceof Promise) { void closed.catch(() => {}); fail("INVALID_EXTENSION_RESULT", binding); }
+        });
+      }
       if (!available(binding) || !matches(result, spec.returns)) fail("INVALID_EXTENSION_RESULT", binding);
       return result;
     }

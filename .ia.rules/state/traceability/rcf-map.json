@@ -683,6 +683,7 @@
         "src/rust/engine.rs",
         "src/sitemath.ts",
         "tests/extensions.test.ts",
+        "tests/fixtures/iteration.json",
         "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
