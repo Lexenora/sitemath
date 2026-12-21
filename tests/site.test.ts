@@ -4,6 +4,36 @@ import { test, expect, chromium } from "@playwright/test";
 import { preview, type PreviewServer } from "vite";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { manifestFromJson } from "../scripts/association";
+
+import { recentSelector } from "../scripts/portal-history";
+
+test("o seletor de dez estados funciona por teclado e permite abrir o arquivo anterior", async () => {
+  const states = Array.from({ length: 11 }, (_, index) => ({ digest: "v" + (11 - index) }));
+  const source = '<label>Estado documental <select id="version">' +
+    states.map(({ digest }, i) => '<option value="states/' + digest + '/README.md.html"' +
+      (i === 0 ? " selected" : "") + ">" + digest + "</option>").join("") +
+    '</select></label> <button type="button" onclick="location.assign(document.getElementById(\'version\').value)">Abrir</button>';
+  const html = recentSelector(source, { latest: "v11", releases: [...states].reverse(), states });
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.route("https://history.invalid/**", route => route.fulfill({ contentType: "text/html", body: html }));
+    await page.goto("https://history.invalid/");
+    const chooser = page.getByRole("combobox", { name: "Estado documental" });
+    await expect(chooser.locator("option")).toHaveCount(10);
+    await expect(chooser).toHaveValue("states/v11/README.md.html");
+    await chooser.press("End");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("https://history.invalid/states/v2/README.md.html");
+    await page.goto("https://history.invalid/");
+    await page.locator("summary").press("Enter");
+    await page.getByRole("link", { name: "v1", exact: true }).press("Enter");
+    await expect(page).toHaveURL("https://history.invalid/states/v1/README.md.html");
+  } finally { await browser.close(); }
+});
 
 test("imports nos dois motores aguardam aprovações, preservam o ramo opcional e isolam erros", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
@@ -410,6 +440,51 @@ test("um registro não transfere aprovações entre documentos nem versões de u
       messages: ["1", "1", "0", "3", "2"], errors: ["DEPENDENCY_ABSENT", "DEPENDENCY_REVOKED"],
       forms: [3, 2], loads: [1, 3, 2], remaining: 0
     });
+  } finally { await browser.close(); }
+});
+
+test("os dois motores consomem a seleção gerada pelo build e verificam a versão real", async () => {
+  const types = "export declare function compare(a: number, b: number): boolean; export declare const info: { readonly unit: string };";
+  const manifest = manifestFromJson(types, JSON.stringify({
+    format: "sitemath/association/v1", name: "sensor", version: "1.0.0",
+    typesSha256: createHash("sha256").update(types).digest("hex"),
+    expose: ["compare"],
+    members: { unit: { owner: "info", member: "unit", kind: "property" } },
+    operators: { compare: { token: "@", precedence: 4, associativity: "left" } }
+  }));
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async ({ entry, data }) => {
+      type Api = typeof import("../src/sitemath");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const logs: string[] = [];
+        for (const version of ["2.0.0", "1.0.0"]) {
+          const registry = api.createRegistry([{ ...data, load() {
+            return { version, functions: { compare: (a: number, b: number) => a > b, info: { unit: "mm" } } };
+          } }]);
+          const doc = document.implementation.createHTMLDocument();
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = 'import required { compare, unit } from "sensor"; on.init(() => { notify.info(unit()); notify.info(2 + 6 @ 5); });';
+          const report = (e: Event) => logs.push((e as CustomEvent).detail.code);
+          script.addEventListener("sitemath:error", report);
+          doc.body.append(script);
+          const [form] = api.mount(doc, { registry, onNotify: n => logs.push(n.message) });
+          form.form.addEventListener("sitemath:error", report);
+          await new Promise<void>(done => setTimeout(done, 0));
+          logs.push("forms=" + doc.forms.length, registry.status("sensor"));
+          form.dispose();
+        }
+        results.push(logs);
+      }
+      return results;
+    }, { entry: url + "/sitemath.wasm.mjs", data: JSON.parse(JSON.stringify(manifest)) as typeof manifest });
+    expect(logs).toHaveLength(2);
+    for (const log of logs) expect(log).toEqual(["DEPENDENCY_INCOMPATIBLE", "forms=0", "incompatible", "mm", "true", "forms=1", "available"]);
   } finally { await browser.close(); }
 });
 

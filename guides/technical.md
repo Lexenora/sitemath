@@ -254,6 +254,30 @@ No exemplo anterior, substitua `functions: { catalog }` por `functions: { Rates 
 
 A aprovação não permite construir instâncias, usar o protótipo ou consultar metadados da função, como `name` e `length`. O anfitrião deve conferir a identidade da classe que oferece. Funções JavaScript que possuem os mesmos membros próprios podem satisfazer a verificação estrutural. Use um adaptador de objeto separado para operações de instância.
 
+### Associação em JSON no build
+
+O anfitrião escolhe quais exportações de um arquivo `.d.ts` serão públicas. O JSON identifica o arquivo pelo SHA-256 do texto UTF-8 exato, com as quebras de linha originais. Esse identificador detecta divergência. O anfitrião deve conferir a procedência das declarações e aprovar os símbolos antes de associar a implementação.
+
+Depois de `npm run compile:tools`, execute este exemplo em Node na raiz do repositório.
+
+```js
+const { createHash } = require("node:crypto");
+const { manifestFromJson } = require("./.tmp/tools/scripts/association.js");
+const types = "export declare function above(x: number, y: number): boolean;";
+const json = JSON.stringify({
+  format: "sitemath/association/v1", name: "sensor", version: "1.0.0",
+  typesSha256: createHash("sha256").update(types, "utf8").digest("hex"),
+  expose: ["above"],
+  operators: { above: { token: "@", precedence: 4, associativity: "left" } }
+});
+const manifest = manifestFromJson(types, json);
+console.log(JSON.stringify(manifest));
+```
+
+O arquivo `schemas/association-v1.schema.json` descreve o formato. Informe `expose` para funções, `members` para membros aprovados ou ambos. Use os mesmos vínculos descritos nas seções anteriores. A chave pública de cada membro deve ser distinta das funções selecionadas. Só use `operators` com símbolos exportados pela seleção e assinaturas escalares binárias.
+
+O build valida o schema com Ajv em modo estrito, recusa chaves repetidas mesmo com escapes, verifica a referência e extrai as assinaturas com Babel. Não há resolução de pacotes, arquivos de tipos externos ou URLs pelo manifesto. Tipos, permissões e carregadores fornecidos pelo JSON são rejeitados. A saída contém dados serializáveis sem código executável. Depois da revisão pelo anfitrião, forneça o carregador separadamente em `SiteMath.createRegistry([{ ...manifest, load }])`. Os motores continuam conferindo versão, presença e tipos da implementação real. O validador e o extrator ficam no build.
+
 ### Extração das assinaturas
 
 No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>`, `AsyncIterable<T>` e `ReadableStream<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.

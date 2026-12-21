@@ -5,6 +5,77 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { signaturesFromTypes, membersFromTypes } = require(process.cwd() + "/.tmp/tools/scripts/extension-manifest.js");
 
+import { createHash } from "node:crypto";
+import { manifestFromJson } from "../scripts/association";
+
+const declarations = [
+  "type Unit = number;",
+  "export declare function gap(x: Unit, y: Unit): Unit;",
+  "export declare function privateRate(): string;",
+  "export declare const desk: { readonly currency: string; rows(): AsyncIterable<Unit> };"
+].join("\n");
+const association = {
+  format: "sitemath/association/v1", name: "rates", version: "1.0.0",
+  typesSha256: createHash("sha256").update(declarations).digest("hex"),
+  expose: ["gap"],
+  members: {
+    unit: { owner: "desk", member: "currency", kind: "property" },
+    stream: { owner: "desk", member: "rows", kind: "method" }
+  },
+  operators: { gap: { token: "@", precedence: 7, associativity: "left" } }
+};
+
+test("a associação JSON usa tipos transitivos, membros e operadores sem incluir a implementação", () => {
+  const manifest = manifestFromJson(declarations, JSON.stringify(association));
+  const plain = JSON.parse(JSON.stringify(manifest));
+  assert.deepEqual(plain, {
+    name: "rates", version: "1.0.0", functions: {
+      gap: { args: ["number", "number"], returns: "number" },
+      unit: { args: [], returns: "string" },
+      stream: { args: [], returns: "number", iteration: "async" }
+    }, members: association.members, operators: association.operators
+  });
+  const api = require(process.cwd() + "/dist/sitemath.js");
+  assert.throws(() => api.createRegistry([plain]), { code: "INVALID_APPROVAL" });
+  const registry = api.createRegistry([{ ...plain, load() { throw Error("carga indevida"); } }]);
+  const source = 'import required { gap, unit, stream, privateRate } from "rates";';
+  const entries = api.inspectImports(source, registry);
+  assert.deepEqual(entries.map((item: { version: string | null }) => item.version), ["1.0.0", "1.0.0", "1.0.0", null]);
+  assert.equal(registry.status("rates"), "unverified");
+  const { members, expose, operators, ...base } = association;
+  assert.deepEqual(Object.keys(manifestFromJson(declarations, JSON.stringify({ ...base, members })).functions), ["unit", "stream"]);
+  assert.deepEqual(Object.keys(manifestFromJson(declarations, JSON.stringify({ ...base, expose, operators })).functions), ["gap"]);
+});
+
+test("o schema fecha a exposição e rejeita redefinições, versões, caminhos e campos desconhecidos", () => {
+  for (const patch of [
+    { name: "../foo" }, { version: "latest" }, { format: "sitemath/association/v2" },
+    { typesSha256: "file:///local.d.ts" }, { load: "https://example.invalid" }, { permissions: ["network"] },
+    { functions: { gap: { args: [], returns: "number" } } }, { expose: ["constructor"] }, { expose: ["gap", "gap"] },
+    { expose: [], members: undefined }, { expose: undefined, members: undefined },
+    { members: { unit: { ...association.members.unit, returns: "string" } } },
+    { operators: { gap: { ...association.operators.gap, precedence: "7" } } },
+    { operators: { gap: { ...association.operators.gap, token: "+" } } }
+  ]) assert.throws(() => manifestFromJson(declarations, JSON.stringify({ ...association, ...patch })), /^Error: INVALID_ASSOCIATION$/);
+  const text = JSON.stringify(association);
+  assert.throws(() => manifestFromJson(declarations + " ", text), /DECLARATION_MISMATCH/);
+  assert.throws(() => manifestFromJson(declarations, text.slice(0, -1)), /INVALID_ASSOCIATION_JSON/);
+  for (const malformed of [
+    text.replace('"name":', '"name":"different","name":'),
+    text.replace('"member":', '"m\\u0065mber":"changed","member":'),
+    text.replace('"token":', '"token":"+","token":')
+  ]) assert.throws(() => manifestFromJson(declarations, malformed), /DUPLICATE_ASSOCIATION_KEY/);
+});
+
+test("uma associação estruturalmente válida ainda precisa de exportações e semântica compatíveis", () => {
+  const compile = (extra: object) => manifestFromJson(declarations, JSON.stringify({ ...association, ...extra }));
+  assert.throws(() => compile({ expose: ["missing"] }), /NOT_EXPORTED/);
+  assert.throws(() => compile({ members: { gap: association.members.unit } }), /AMBIGUOUS_EXPOSURE/);
+  assert.throws(() => compile({ operators: { privateRate: association.operators.gap } }), /INVALID_OPERATOR/);
+  assert.throws(() => compile({ operators: { stream: association.operators.gap } }), /INVALID_OPERATOR/);
+  assert.throws(() => compile({ name: "prototype" }), /INVALID_APPROVAL/);
+});
+
 test("matriz de rejeição de membros valida o diagnóstico e a forma de cada declaração", () => {
   const data = JSON.parse(require("node:fs").readFileSync("tests/fixtures/members.json", "utf8"));
   assert.ok(Array.isArray(data) && data.length >= 10);

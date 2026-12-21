@@ -1,5 +1,25 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · associação de tipos no build
+
+Base em cb49ea3 idêntica por git diff à aprovação ef24148 quanto ao RCF. Português 27.884 bytes, inglês 26.850, espanhol 29.777. Precisar na linha 139 o perfil do manifesto de associação para autores, ferramentas e operadores do build. Preservar os requisitos de exposição, validação e negação por padrão. Manter a leitura no §20 em cada língua, com o schema técnico em um único arquivo de build. Evitar reproduzir regras de tipos e exemplos no RCF. Usar o extrator e o registro existentes.
+
+O RCF preservou o texto anterior de ef24148 e todas as linhas fora da 139. Linha em português de 523 para 692 bytes, arquivo de 28.053. Em inglês de 489 para 644, arquivo de 27.005. Em espanhol de 515 para 692, arquivo de 29.954. A identificação do perfil, referência e rejeições acrescenta de 52 a 59 tokens estimados a três bytes por token em uma leitura, sem nova rota. Sem medição direta de custo pago.
+
+scripts/association.ts consome o schema local, recusa campos inesperados e repetidos inclusive com escapes e confere o texto antes de usar o extrator de tipos. O anfitrião conserva a decisão sobre exposição, procedência e carga. O JSON não prova a confiabilidade do fornecedor. O Ajv 8.20.0 (MIT) e as quatro dependências transitivas MIT ou BSD-3-Clause constam como dev com integridade. O lançador npm usou Node 22.21.0 na instalação inicial sem scripts. A verificação offline em Node 24.24.0 confirmou a instalação. O schema inicial falhou em strictRequired. Corrigi as declarações nas alternativas sem desligar o modo estrito. O primeiro teste de integração escutava apenas o formulário. A falha anterior à montagem é comunicada ao script. A prova observa ambos, zero formulários na versão incompatível e um formulário com mm e true na implementação correta, em ambos os motores.
+
+Passaram 27 casos de manifesto, o exemplo do guia e check:all após a correção do histórico, com cinco testes documentais, 119 de produto, 17 em navegador, lint, tipos, builds, seis alvos, pacote, doctor e trace. Os sete arquivos de dist dos pacotes 0.0.12 e 0.0.13 tiveram hashes idênticos. JS com 44.266 bytes (16.167 gzip) e fachada com 61.726 (18.835 gzip). Sem dependências de desenvolvimento no pacote de consumo. O candidato de release:asset passou no consumidor CommonJS e nos tipos NodeNext das duas entradas. Integridade sha512-uP4Fg1cLF8eqmeGXVifMt3re8hqAff/uiw5UpCHRMavInAAV8yKGd+MZGdMUTE9Bl00OG4kxPTS2zPAB4+zsFQ==.
+
+## FT-018 · limite do histórico da Issue #1
+
+O gerador oficial preserva todos os estados distintos. A Issue #1 e o §22 exigem até dez no seletor. A etapa de montagem do site agora limita as opções na cópia estática e mantém as URLs originais e o inventário completo. Estados anteriores continuam acessíveis por links. Cobertura para conteúdo repetido, retorno a um estado anterior, seletor ausente ou incompatível e acesso por teclado. A saída das onze releases reais reproduziu o erro. A correção preservou o corpo após o cabeçalho nas cem páginas e apresentou dez opções em cada página. Chrome local em 375 px abriu por teclado o décimo estado e o documento arquivado da v0.0.2. Repetir a verificação após Pages.
+
+## FT-013, FT-017, FT-018 e FT-019 · v0.0.12
+
+[CI de ef24148](https://github.com/Lexenora/sitemath/actions/runs/50765531046), ZIP de nove documentos, 15 testes de navegador e ensaios de release e publish aprovados. O [workflow](https://github.com/Lexenora/sitemath/actions/runs/50765858122) seguiu ba1c340, 2982f70 e cb49ea3. [Tag e release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.12) em cb49ea3. Os três anexos conferem em tamanho e SHA-256 com o [manifesto](../../../../dist/releases/v0.0.12/release.json). Latest e [tarball](https://registry.npmjs.org/@jeancarloem/sitemath/-/sitemath-0.0.12.tgz) conferidos às 09h09 UTC. 43.977 bytes iguais ao candidato, SHA-256 62d1ebe9c1f8a5bd0fe56fd1646bd135411997836799d771a748ada25d0294ba. Branches convergiram em e27d62a.
+
+[Pages](https://github.com/Lexenora/sitemath/actions/runs/50766666139/attempts/1) e [site público](https://sitemath.jcem.pro/) em Chrome a 375 px. Painel com 135 testes de e27d62a, demo isolada com 36 → 48 e 42. A prova do seletor falhou com onze opções para dez esperadas. Confirmei separadamente o [estado atual](https://sitemath.jcem.pro/history/states/5455157bdc8deedb3d5651f3a1d4b1726712869f257f8280a60bcb79aa2cc69f/README.md.html), os três idiomas e o RCF com HTTP 200. Aguarda correção pública do histórico.
+
 ## FT-013 e FT-017 · leitura preliminar das importações
 
 Base em efa2bf8 e aprovação 1dc439e idênticas por git diff. RCF.md com 27.747 bytes, RCF.en-US.md com 26.712 e RCF.es.md com 29.634. Precisar na linha 131 dos três idiomas a leitura pública e imutável do cabeçalho para anfitriões, build e navegadores. Manter o formato das declarações, vínculo, restrições e marca pendente. Uma consulta no mesmo §20 preserva as exceções e evita um segundo índice. Reaproveitar o analisador e o registro. Um extrator externo duplicaria a gramática e permitiria divergência nos diagnósticos.

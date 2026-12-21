@@ -3,6 +3,7 @@
 import { copyFileSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { prepareSelectors } from "./portal-history";
 import { verifyReport } from "./suite-report";
 
 const root = resolve(__dirname, "../../..");
@@ -30,6 +31,7 @@ async function buildSite(): Promise<void> {
           ? '<a href="https://github.com/Lexenora/sitemath/releases">Download</a>' : "") }]
   });
   cpSync(history.output, resolve(out, "history"), { recursive: true });
+  prepareSelectors(resolve(out, "history"), history);
   cpSync(resolve(root, "docs"), resolve(out, "docs"), { recursive: true });
   // Mantém as URLs estáticas já referenciadas por consumidores.
   for (const name of ["styles.css", "index-pt-BR.html", "index-es.html", "rcf.html", "rcf-es.html", "rcf-pt-BR.html"]) {

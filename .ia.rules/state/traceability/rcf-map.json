@@ -670,6 +670,32 @@
     },
     {
       "artifacts": [
+        "guides/technical.md",
+        "package-lock.json",
+        "package.json",
+        "schemas/association-v1.schema.json",
+        "scripts/association.ts",
+        "scripts/extension-manifest.ts",
+        "src/extensions.ts",
+        "src/sitemath.ts",
+        "tests/approval.test.ts",
+        "tests/extensions.test.ts",
+        "tests/fixtures/members.json",
+        "tests/manifest.test.ts",
+        "tests/site.test.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "ceea198aabb4bb2b1575dfc9",
+      "line": 139,
+      "rcf": "RCF.md",
+      "sentenceSha256": "271c25679af56e0db2c7a3f0620c8150a804fad41973c776f535d1ea74cd871c",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
         "src/sitemath.ts",
         "tests/sitemath.test.ts"
       ],
@@ -842,10 +868,12 @@
     {
       "artifacts": [
         "config/documentation.json",
-        "scripts/site.ts",
+        "docs/index.html",
         "scripts/documentation.ts",
-        "tests/site.test.ts",
-        "docs/index.html"
+        "scripts/portal-history.ts",
+        "scripts/site.ts",
+        "tests/documentation.test.ts",
+        "tests/site.test.ts"
       ],
       "commit": "",
       "ft": "FT-018",
