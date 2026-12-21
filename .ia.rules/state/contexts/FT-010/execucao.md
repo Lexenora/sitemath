@@ -1,5 +1,15 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · revisão e ampliação da matriz de membros
+
+[CI de 337e568](https://github.com/Lexenora/sitemath/actions/runs/50742704246) aprovada. O job 451b3a79-baee-41e7-96ec-6d827384102f terminou em WORKER_INCOMPLETE, fase tool_result, passo 5, após 370.979 ms. Leu tests/fixtures/members.json. O comando de validação, a leitura de authority.md e duas edições do JSON foram recusados como invalid_or_disallowed. A repetição sem progresso bloqueou edit_file. O retorno não diferencia erro de argumentos de restrição de acesso. Sem evidência de falha de infraestrutura. Recursos informados no último orçamento de 27 threads, 8.557.404.160 bytes de RAM disponíveis, 3.030 MiB de GPU livres, sem compactação.
+
+O Git determinístico em 21/12/2026 às 07h26 UTC e a revisão local coincidiram em dev sincronizada, sem alterações. A matriz original permaneceu com SHA-256 48D4A1744AB3E0932C7A40F466A47B98B9E323D1A9C896F53F89AA27A4634E96. Uma consulta de resultado. Q8S 1/10 registrada com recibo pela leitura útil sem elaboração de casos nem validação. A execução independente do comando de leitura limitada passou com os dois casos originais.
+
+Sem repetir o job, derivei os oito registros dos cenários e diagnósticos anteriores ao despacho. Mantive os dois registros iniciais e passei a exigir todos os cenários pelo nome. Verificação em Node 24 com permissões de leitura restritas confirmou as dez recusas e o controle positivo de método assíncrono e propriedade escalar. A mudança afeta somente os testes do contrato de membros de e072f1d.
+
+npm run check:all aprovado com lint, tipos, 4 testes documentais, 92 de produto, 10 em navegador, seis alvos, builds, pacote, doctor e rastreabilidade. npm run release:asset -- 0.0.6 produziu nove arquivos no tarball, integridade sha512-hODIZ4OjqYxJIueUoN01rMw0JwP4rnzfWdTzUYqBmazfjQ/Jy4AivRcEj9NC9tV4hyuvKlXakNlLEAFCybBY9w==. Conferir CI, prévia documental, ensaios e publicação antes do aceite.
+
 ## FT-017 · matriz de declarações de membros
 
 [CI de e072f1d](https://github.com/Lexenora/sitemath/actions/runs/50742369463) aprovada em dev. Teste de matriz em tests/manifest.test.ts vinculado ao §20 com duas recusas iniciais. Passaram 22 testes do extrator, compilação, trace e ensaio do comando com permissão limitada. A consulta local indicou outro escopo ativo, sem SiteMath na fila.

@@ -1,4 +1,12 @@
 [
   { "case": "método opcional", "kind": "method", "field": "quote?(x: number): number;", "error": "UNSUPPORTED_MEMBER" },
-  { "case": "propriedade gravável", "kind": "property", "field": "quote: string;", "error": "UNSUPPORTED_MEMBER" }
+  { "case": "propriedade gravável", "kind": "property", "field": "quote: string;", "error": "UNSUPPORTED_MEMBER" },
+  { "case": "acessor", "kind": "method", "field": "get quote(): number;", "error": "UNSUPPORTED_MEMBER" },
+  { "case": "chave calculada", "kind": "method", "field": "[\"quote\"](amount: number): number;", "error": "UNSUPPORTED_MEMBER" },
+  { "case": "somente leitura opcional", "kind": "property", "field": "readonly quote?: string;", "error": "UNSUPPORTED_MEMBER" },
+  { "case": "tipo composto", "kind": "property", "field": "readonly quote: string | number;", "error": "UNSUPPORTED_TYPE" },
+  { "case": "argumento opcional", "kind": "method", "field": "quote(amount?: number): number;", "error": "UNSUPPORTED_PARAMETER" },
+  { "case": "generico", "kind": "method", "field": "quote<T>(amount: T): T;", "error": "UNSUPPORTED_SIGNATURE" },
+  { "case": "retorno complexo", "kind": "method", "field": "quote(amount: number): Promise<{ total: number }>;", "error": "UNSUPPORTED_TYPE" },
+  { "case": "membro ausente", "kind": "method", "field": "internal(amount: number): number;", "error": "NOT_EXPORTED:fee" }
 ]

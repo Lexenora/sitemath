@@ -7,7 +7,12 @@ const { signaturesFromTypes, membersFromTypes } = require(process.cwd() + "/.tmp
 
 test("matriz de rejeição de membros valida o diagnóstico e a forma de cada declaração", () => {
   const data = JSON.parse(require("node:fs").readFileSync("tests/fixtures/members.json", "utf8"));
-  assert.ok(Array.isArray(data) && data.length >= 2);
+  assert.ok(Array.isArray(data) && data.length >= 10);
+  const required = new Set([
+    "método opcional", "propriedade gravável", "acessor", "chave calculada",
+    "somente leitura opcional", "tipo composto", "argumento opcional", "generico",
+    "retorno complexo", "membro ausente"
+  ]);
   const names = new Set<string>();
   const fields = new Set<string>();
   for (const row of data) {
@@ -15,6 +20,7 @@ test("matriz de rejeição de membros valida o diagnóstico e a forma de cada de
     assert.deepEqual(Object.keys(row).sort(), ["case", "error", "field", "kind"]);
     assert.ok(typeof row.case === "string" && row.case.trim() && !names.has(row.case));
     names.add(row.case);
+    required.delete(row.case);
     assert.ok(kind === "method" || kind === "property");
     assert.ok(typeof field === "string" && field.length < 120 && /^[^;\n]+;$/.test(field));
     const key = field.replace(/\s+/gu, "");
@@ -27,6 +33,16 @@ test("matriz de rejeição de membros valida o diagnóstico e a forma de cada de
     assert.throws(() => membersFromTypes(text, selection), { message: error }, field);
     console.log("RECUSADO", row.case, error);
   }
+  assert.deepEqual([...required], []);
+  const allowed = membersFromTypes(
+    "export declare const catalog: { quote(amount: number): Promise<number>; readonly currency: string };",
+    { fee: { owner: "catalog", member: "quote", kind: "method" },
+      unit: { owner: "catalog", member: "currency", kind: "property" } }
+  );
+  assert.deepEqual({ ...allowed.functions }, {
+    fee: { args: ["number"], returns: "number", async: true },
+    unit: { args: [], returns: "string" }
+  });
 });
 
 test("membros selecionados preservam aliases e sobrecargas sem incluir estado privado", () => {
