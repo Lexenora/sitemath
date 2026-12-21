@@ -209,7 +209,9 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
       throw new SiteMathError("BINDING_CONFLICT", "Conflito de declaração: " + b.alias, b);
     aliases.set(b.alias, b);
   }
-  function expression(node: Expression, guards: Set<string>): string[] {
+  type Proof = { yes: Set<string>; no: Set<string> };
+  const common = (a: Set<string>, b: Set<string>) => new Set([...a].filter(name => b.has(name)));
+  function expression(node: Expression, guards: Set<string>): Proof {
     if (node.kind === "call") {
       const target = node.callee;
       if (target.kind === "member" && target.object.kind === "identifier" && target.object.name === "dependency") {
@@ -220,7 +222,7 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
         const selected = imports.filter(b => b.library === name.value && (!symbol || b.symbol === symbol.value));
         if (!selected.length) throw new SiteMathError("UNDECLARED_DEPENDENCY", "Dependência não declarada.");
         for (const b of selected) if (reachable && !b.required) used.add(b.alias);
-        return selected.map(b => b.alias);
+        return { yes: new Set([...guards, ...selected.map(b => b.alias)]), no: guards };
       }
       const b = target.kind === "identifier" && aliases.get(target.name);
       if (b && !b.required && !guards.has(b.alias))
@@ -230,38 +232,47 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
     } else if (node.kind === "identifier" && protectedId(node.name)) {
       throw new SiteMathError("INVALID_BINDING_USE", "Use o símbolo apenas em chamadas.");
     } else if (node.kind === "member") expression(node.object, guards);
-    else if (node.kind === "unary") expression(node.value, guards);
+    else if (node.kind === "unary") {
+      const result = expression(node.value, guards);
+      if (node.operator === "!") return { yes: result.no, no: result.yes };
+    }
     else if (node.kind === "binary") {
       const left = expression(node.left, guards);
       const parent = reachable;
       if (node.left.kind === "literal" && (node.operator === "&&" && !node.left.value ||
           node.operator === "||" && node.left.value)) reachable = false;
-      const right = expression(node.right, node.operator === "&&" ? new Set([...guards, ...left]) : guards);
+      const right = expression(node.right, node.operator === "&&" ? left.yes : node.operator === "||" ? left.no : guards);
       reachable = parent;
-      if (node.operator === "&&") return [...left, ...right];
+      // A saída por curto-circuito só prova o que vale nos dois percursos.
+      if (node.operator === "&&") return { yes: right.yes, no: common(left.no, right.no) };
+      if (node.operator === "||") return { yes: common(left.yes, right.yes), no: right.no };
     }
-    return [];
+    return { yes: guards, no: guards };
   }
   function block(body: Statement[], guards: Set<string>) {
     for (const s of body) {
       if (s.kind === "expression") expression(s.expression, guards);
       if (s.kind === "assign") { expression(s.left, guards); expression(s.right, guards); }
       if (s.kind === "if") {
-        const positive = expression(s.test, guards);
+        const proof = expression(s.test, guards);
         const parent = reachable;
         reachable = parent && (s.test.kind !== "literal" || Boolean(s.test.value));
-        block(s.consequent, new Set([...guards, ...positive]));
+        block(s.consequent, proof.yes);
         reachable = parent && (s.test.kind !== "literal" || !s.test.value);
-        block(s.alternate, guards);
+        block(s.alternate, proof.no);
         reachable = parent;
       }
       if (s.kind === "for" || s.kind === "forOf") {
         if (protectedId(s.id)) throw new SiteMathError("BINDING_CONFLICT", "Contador em conflito.");
         if (s.kind === "for") {
-          expression(s.init, guards); expression(s.test, guards);
-          if (s.updateValue) expression(s.updateValue, guards);
-        } else expression(s.iterable, guards);
-        block(s.body, guards);
+          expression(s.init, guards);
+          const proof = expression(s.test, guards);
+          if (s.updateValue) expression(s.updateValue, proof.yes);
+          block(s.body, proof.yes);
+        } else {
+          expression(s.iterable, guards);
+          block(s.body, guards);
+        }
       }
     }
   }

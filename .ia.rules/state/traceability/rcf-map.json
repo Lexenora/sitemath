@@ -592,6 +592,7 @@
     },
     {
       "artifacts": [
+        "guides/technical.md",
         "src/extensions.ts",
         "src/sitemath.ts",
         "tests/extensions.test.ts",

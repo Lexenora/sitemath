@@ -20,21 +20,43 @@ const approved = (load: Approval["load"]): Approval => ({
 const values = (fn: unknown = (x: number) => x * 2): Implementation => ({ version: "1.0.0", functions: { double: fn } });
 const tick = () => new Promise<void>(done => setImmediate(done));
 
-test("corpus de importações do §20 verifica diagnósticos por programa", () => {
+test("corpus de importações do §20 verifica diagnósticos, efeitos e cargas por programa", async () => {
   const corpus = JSON.parse(readFileSync("tests/fixtures/imports.json", "utf8"));
-  assert.ok(Array.isArray(corpus) && corpus.length >= 3);
+  assert.ok(Array.isArray(corpus) && corpus.length >= 7);
   const sources = new Set<string>();
   const names = new Set<string>();
-  for (const { case: title, source, error } of corpus) {
+  for (const { case: title, source, error, output, loads } of corpus) {
     assert.ok(typeof title === "string" && title.trim() && !names.has(title));
     assert.ok(typeof source === "string" && source.startsWith("import ") && !sources.has(source), title);
     names.add(title);
     sources.add(source);
-    if (error === null) assert.ok(api.parse(source).imports?.length, title);
-    else {
+    if (error === null) {
+      assert.ok(api.parse(source).imports?.length, title);
+      assert.equal(typeof output, "string", title);
+      assert.ok(Array.isArray(loads), title);
+    } else {
       assert.match(error, /^[A-Z_]+$/);
       assert.throws(() => api.parse(source), { code: error }, title);
+      assert.equal(output, undefined, title);
+      assert.equal(loads, undefined, title);
     }
+    const calls: string[] = [];
+    const signature = { args: ["number"], returns: "number" } as const;
+    const registry = api.createRegistry(Object.entries({ rates: 1, ratesA: 2, ratesB: 3 }).map(([name, factor]) => ({
+      name, version: "1.0.0", functions: { fee: signature, tax: signature },
+      load() {
+        calls.push(name);
+        return { version: "1.0.0", functions: {
+          fee: (amount: number) => amount * factor, tax: (amount: number) => amount + 1
+        } };
+      }
+    })));
+    const { report, instance } = mount(source, registry);
+    await tick();
+    assert.deepEqual(report, error === null ? { attached: 1, messages: [output], errors: [] }
+      : { attached: 0, messages: [], errors: [error] }, title);
+    assert.deepEqual(calls, loads ?? [], title);
+    instance.dispose();
   }
 });
 
@@ -197,6 +219,38 @@ test("guardas positivas só habilitam o símbolo declarado no ramo correspondent
   await tick();
   assert.deepEqual(absent.report, { attached: 1, messages: ["0"], errors: [] });
   assert.deepEqual(available.report, { attached: 1, messages: ["8"], errors: [] });
+});
+
+test("cada saída de uma condição comprova somente os vínculos comuns aos seus percursos", async () => {
+  const has = 'dependency.available("rates")';
+  const condition = (q: string) => "if (" + q + ") { " + call + " } else { notify.info(0); }";
+  for (const code of [
+    condition("!!" + has), condition(has + " || " + has),
+    "if (!" + has + ") { notify.info(0); } else { " + call + " }",
+    "if (!" + has + " || twice(1) < 1) { notify.info(0); } else { " + call + " }",
+    "if (!(" + has + " && twice(1) > 0)) { notify.info(0); } else { " + call + " }"
+  ]) {
+    const absent = mount(optional + init(code));
+    const present = mount(optional + init(code), api.createRegistry([approved(() => values())]));
+    await tick();
+    assert.deepEqual(absent.report, { attached: 1, messages: ["0"], errors: [] }, code);
+    assert.deepEqual(present.report, { attached: 1, messages: ["8"], errors: [] }, code);
+  }
+  for (const code of [condition("!" + has), condition(has + " || twice(1)"), condition("!" + has + " && twice(1)"),
+    condition(has + " || !" + has), "if (!" + has + " && 2 < 1) { } else { " + call + " }",
+    condition("!!" + has) + call]) {
+    assert.throws(() => api.parse(optional + init(code)), { code: "OPTIONAL_UNGUARDED" }, code);
+  }
+});
+
+test("o teste do laço protege corpo e incremento, sem conceder acesso depois da saída", async () => {
+  const loop = 'for (let i: number = 0; dependency.available("rates") && i < 3; i += twice(1)) { notify.info(twice(i)); }';
+  const block = mount(optional + init(loop), api.createRegistry([approved(() => values())]));
+  const absent = mount(optional + init(loop));
+  await tick();
+  assert.deepEqual(block.report, { attached: 1, messages: ["0", "4"], errors: [] });
+  assert.deepEqual(absent.report, { attached: 1, messages: [], errors: [] });
+  assert.throws(() => api.parse(optional + init(loop + call)), { code: "OPTIONAL_UNGUARDED" });
 });
 
 test("ausência, versão, superfície e falha de carga impedem qualquer efeito do bloco obrigatório", async () => {
