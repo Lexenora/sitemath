@@ -1,5 +1,17 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 em andamento
+
+[CI de 512fe85](https://github.com/Lexenora/sitemath/actions/runs/50699745526) e [execução de f9e1549](https://github.com/Lexenora/sitemath/actions/runs/50700282424). Ver [referência técnica](../../../../guides/technical.md). O check:all local de f9e1549 passou em Windows com quatro testes documentais, 28 do produto, sete de navegador, lint, typecheck, builds, seis ambientes e nove arquivos no pacote. JS 33,69 kB, gzip 12,65. Fachada ES 46,51 kB, gzip 14,64. Extensões externas ficam fora do pacote. Leitura de .d.ts via @babel/parser 7.29.7 restrita ao build, usando uma dependência de desenvolvimento já presente no lock.
+
+Entrega parcial dos §§20–22. Há importações requeridas e opcionais, aliases, guardas, carregamento assíncrono compartilhado, cancelamento, invalidação e chamadas síncronas escalares aprovadas com sobrecargas. Faltam perfis compostos, associação completa, hooks de linguagem, fluxos, chamadas assíncronas, eventos e descarte abrangente. Estabilizar e testar o §20 antes das FTs 014 e 015. Nenhum aceite final.
+
+FT-018 e FT-019. O portal oficial reconheceu dois estados em três referências. ZIP documental local de f9e1549 reproduzido duas vezes, SHA-256 5e6b730a561c4e95e64f2ac94483fe9530bb9094516969749ff92db6949f52ca. Prévia .tmp/sitemath-preview-f9e1549.zip, SHA-256 af7504ef5450e9bcdb87b07a6d3c97d4eb126b94b9f081ce5ec0978b228c8e32. npm 0.0.1 ainda indica jcempro/sitemath. Conferir OIDC após redirecionamento. update:agents check informa v0.1.23 sem alteração. Axiotrel/agents.md#23 permanece aberta.
+
+## Próxima unidade local
+
+[Adendo 06](../../requests/FT-010/adendo-06.md) do desenvolvedor em 20/12/2026, SHA-256 5d353c4496bea30953bccfa8769bbfb3f372256b513b3d0283de216702ddf0b7. Priorizar integração eficiente nas sete FTs. Operações determinísticas permanecem locais. FT-013/017, novos testes isolados em tests/manifest.test.ts, sem repetir detecção nem delegar decisões de arquitetura. A memória de escrita aponta riscos de falta de progresso, capacidade e ausência de diff. Mudança verificável frente ao job anterior com leitura de um extrator isolado de 57 linhas, alvo ausente, build pronto e comando único obrigatório Node 24 por ID. Estimativa de 6 mil tokens, risco 3/10 por adição reversível, sem acesso a dados reais ou publicação. Commit e aceite reservados ao supervisor. Rever evidência e integrar na suíte apenas após validação. Ausência de compactação manual nativa no catálogo do cliente.
+
 
 ## Retomada da FT-017 e divisão de responsabilidades
 
