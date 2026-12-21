@@ -1,0 +1,6 @@
+Release v0.1.0
+
+- 8b63f92 chore: prepara release v0.1.0
+- 61522b6 Consolidar as sete frentes validadas e a auditoria da v0.0.22 antes da versão menor
+- 8579ca7 Vincular o §23 à montagem, publicação e verificação oficial do pacote
+- a58cbea Registrar a entrega da v0.0.22 e as provas de cancelamento e recuperação em produção
