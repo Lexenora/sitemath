@@ -1,5 +1,11 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-011 · sincronização do §19 e plano de desempenho da FT-018
+
+455b450 sincronizou seis marcadores nos três idiomas. 117, 119, 125 e 127 têm prova em 55afba3, 121 em d39672e e 123 em 53a2e6c. ROUND_TRIP_OK 455b450f737b55ad22f49a5dd34acbb950e657bd 6. Oito testes documentais e validação do mapa passaram. Nenhuma mudança semântica no contrato SM-IC-1. A matriz de aceite preserva a distinção de DSLens e SiteMath.
+
+FT-018, etapa 2/2, §22 e Issue 1. A primeira medição na montagem local da v0.0.21 com scripts/measure-demo.ts verificou 12 requisições na sequência fatura, erro e soma. No perfil com afinidade física restrita a um processador lógico, heap antigo V8 limitado e transferência equivalente a 2G, a recuperação mediana foi 2371 ms. Durante a carga, o iframe recebe a edição mais recente em vez do texto selecionado para execução. Implementar captura do texto no comando, reutilização exclusiva do ambiente isolado após descarte do vínculo anterior, cancelamento explícito e recuperação de resposta ausente. Testar ordem, privacidade, falhas e retomada. Comparar as mesmas medições, sem impor limite de tempo à CI. Risco de isolamento e efeitos assíncronos exige revisão direta. Não alterar o produto ou os contratos de extensão.
+
 ## Revisão da v0.0.21 · FT-014, FT-015, FT-018 e FT-019
 
 [CI](https://github.com/Lexenora/sitemath/actions/runs/50806594010) aprovada em a607204. Job 4630493d-9cc2-43e4-93e9-f81c1ffa1f6e recebido uma vez. verificarHistorico --all sem inferência, saída 0, stderr vazio e HISTORY_PUBLIC_OK v0.0.21 183 3ad134b350e9f24cddfd88ec6228dd244c70b45539784c00a484b587cf415af2. Os 20 estados, 182 HTML e history.json coincidem com a montagem das tags. Conferidos os três SHA-256 do registro anterior, a comparação com normalização de CRLF, os destinos e a amostra independente. Estado Git determinístico de 13h01 UTC com dev limpa acompanhando origin/dev. Verificação do supervisor confirmou HEAD e origin/dev em a607204 e origin/main em 5c2c8d9. Q8S 10/10 registrada com recibo, revisão 1, restrita à auditoria. Conclusão técnica do §21, validação humana pendente. Sem alteração de contrato.

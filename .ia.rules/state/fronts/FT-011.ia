@@ -1,7 +1,6 @@
-FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:01-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
+FT-011|nome=Consumir FormulaKit e DSLens em TS e Rust/WASM|escopo=Tecnico|tipo=implementacao_codigo|status=concluida|criado_em=2026-12-20T19:20:01-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md|conclusao=2026-12-21T13:08:24.913Z|validacao=pendente_desenvolvedor
 origem=github:Lexenora/sitemath#2 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
-dependencia=FT-010, FT-017 e parser SiteMath compartilhado e autorização humana posterior à norma
-plano=1/2 Fixar artefatos, substituir sobreposições e comparar os motores. 2/2 validar e registrar evidências antes de integrar.
-aceite=11 critérios da Issue, incluindo execução real em navegador sem fallback entre motores.
-resultado=53a2e6c e d39672e. FormulaKit 0.1.0 e DSLens 0.1.1 fixados. Inventário de origem, licença e integridade. Adaptador numérico e configuração em TS. ABI interna 2 e retomada por instrução validadas em navegador.
-pendencias=Em 55afba3, seleção pelo DSLens, motores TS e Rust/WASM testados no navegador. Matriz de paridade do §19 ampliada até ac652e3. Em 29850e7, WASM idêntico em Windows e Linux. Distribuição real v0.0.2 confirmada em 87e5456. Seguir a matriz de extensões e reconciliar rastreabilidade final.
+resultado=53a2e6c e d39672e. FormulaKit 0.1.0 e DSLens 0.1.1 fixados. Inventário de origem, licença e integridade. Adaptador numérico e configuração em TS. ABI interna 2 e retomada por instrução validadas em navegador. Em 55afba3, seleção pelo DSLens, motores TS e Rust/WASM testados no navegador. Matriz de paridade do §19 ampliada até ac652e3. Em 29850e7, WASM idêntico em Windows e Linux. Distribuição real v0.0.2 confirmada em 87e5456. Extensões comparadas até a v0.0.21 e §19 sincronizado em 455b450.
+verificacoes=FT-010/aceite-11.md e FT-010/execucao.md. Onze critérios reconciliados com o escopo revisado. 184 testes e consumidor isolado aprovados.
+pendencias=Validação do desenvolvedor. Conservar a distinção na reconciliação da Issue 2.
+historico=.ia.rules/state/history/FT-011.ia|sha256=813ef029e70bc7ca05bd548a507ce33d56e58168cdfaa63a502b544920cdb110

@@ -4,6 +4,7 @@
 
 - FT-006 — Atualizacao da governanca do consumidor; estado: pendente-validacao; histórico: `history/FT-006.ia`; sha256: `272ebcfe5de90645162272405d4f6a1b5ff75d7c82b8947c944f2ed482dcc24a`.
 - FT-010 — Contrato das dependências e dos dois motores; estado: pendente-validacao; histórico: `history/FT-010.ia`; sha256: `4c17fce53beaa08a038ed59ed62f37d565a1e4703d359750916799ed53949c47`.
+- FT-011 — Consumir FormulaKit e DSLens em TS e Rust/WASM; estado: pendente-validacao; histórico: `history/FT-011.ia`; sha256: `813ef029e70bc7ca05bd548a507ce33d56e58168cdfaa63a502b544920cdb110`.
 - FT-012 — Contrato das extensões e da norma futura; estado: pendente-validacao; histórico: `history/FT-012.ia`; sha256: `536be3330356b35e307e65daf628e99d23024b04be635619c8fa9688be36eb8f`.
 - FT-013 — Extensibilidade controlada; estado: pendente-validacao; histórico: `history/FT-013.ia`; sha256: `c436ee9df204ef18d2b51ed18c2801246555b47232b9ab21bdc5ba31fdecca5a`.
 - FT-014 — Norma de integração para bibliotecas; estado: pendente-validacao; histórico: `history/FT-014.ia`; sha256: `3761962c07e9ba559f5e1fadcf3d799bbb409bf788af58f963379ad699bfde84`.

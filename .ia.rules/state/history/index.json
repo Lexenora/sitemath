@@ -16,6 +16,13 @@
       "state": "pendente-validacao"
     },
     {
+      "id": "FT-011",
+      "name": "Consumir FormulaKit e DSLens em TS e Rust/WASM",
+      "path": ".ia.rules/state/history/FT-011.ia",
+      "sha256": "813ef029e70bc7ca05bd548a507ce33d56e58168cdfaa63a502b544920cdb110",
+      "state": "pendente-validacao"
+    },
+    {
       "id": "FT-012",
       "name": "Contrato das extensões e da norma futura",
       "path": ".ia.rules/state/history/FT-012.ia",
