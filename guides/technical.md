@@ -496,4 +496,31 @@ export declare const rate: Calculate;
 
 O resultado descreve um argumento numérico e um retorno numérico assíncrono. Nenhuma chamada ocorre durante a extração. Variáveis mutáveis, construtores e tipos que misturam chamadas e propriedades ficam fora desse perfil. Um alias não habilita tipos importados nem contorna a verificação dos nomes dos protocolos.
 
+## Conformidade de bibliotecas externas
+
+Use a [norma SM-IC-1](../DSL-INTEGRATION-COMPLIANCE.md) e o [schema da declaração](../schemas/compliance-v1.schema.json). A referência separa [biblioteca](../examples/integration/sensor.mjs), [adaptador](../examples/integration/adapter.mjs) e [Worker](../examples/integration/unit.mjs). O pacote da biblioteca de referência funciona sem SiteMath. Somente o anfitrião inclui a camada de integração.
+
+No checkout da versão que pretende testar, com as dependências de desenvolvimento instaladas, execute `npm run compile:tools`. O verificador local aceita os caminhos dos tipos, da associação, da declaração e, quando exigida, da política nessa ordem. A partir da raiz, execute o seguinte comando com seus arquivos.
+
+```sh
+node .tmp/tools/scripts/compliance.js sensor.d.ts full.json report.json host.json
+```
+
+O [relatório de referência](../examples/integration/report.json) registra duas verificações na base 0.0.20. Para testar outra versão, crie uma nova declaração para essa versão e renove as evidências. O exemplo a seguir executa a conferência preliminar dos metadados na versão local sem editar o registro de origem. O estado continua pendente de revalidação.
+
+```js
+const fs = require("node:fs");
+const read = name => fs.readFileSync("examples/integration/" + name, "utf8");
+const { reviewIntegration } = require("./.tmp/tools/scripts/compliance.js");
+const report = JSON.parse(read("report.json"));
+report.siteMath = require("./package.json").version;
+report.tests = ["C05 · conferência de metadados em andamento"];
+const result = reviewIntegration(read("sensor.d.ts"), read("full.json"), JSON.stringify(report), read("host.json"));
+console.log(result.manifest.name, result.verdict);
+```
+
+O verificador falha se identidade lógica, versão da integração ou checkout divergirem, ou se faltarem perfis das assinaturas, símbolos ou permissões declaradas. Para declarar apenas tipos, use exclusivamente a modalidade build. Para uma chamada sem qualificador inclua global. Uma declaração de conformidade completa exige todas as classes de perfil e nenhuma limitação ou desvio. A saída identifica o veredito informado pelo autor. Cabe à revisão comprovar origem, versão real da biblioteca, adequação dos adaptadores e resultado dos testes.
+
+Use `npm run build` e `node --test .tmp/tools/tests/compliance.test.js` para a referência local. A suíte `npm run check:all` também monta os dois programas da norma em navegador com JS e WASM. Verifica os resultados, a guarda de uma biblioteca ausente, o erro de unidade inválida antes de efeitos, a reutilização de uma única carga e o cancelamento na revogação. A matriz completa de regressões inclui as demais provas de contrato de extensões. Execute a suíte própria da biblioteca sem a integração para completar o relatório.
+
 Consulte os comentários de API gerados de `src/sitemath.ts`, o [guia de uso](usage.md) e o [RCF](../RCF.md).

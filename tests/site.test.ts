@@ -912,6 +912,72 @@ test("os dois motores consomem a seleção gerada pelo build e verificam a vers�
   } finally { await browser.close(); }
 });
 
+test("C06–C11 · a referência da norma executa, recusa e libera o vínculo nos dois motores", async () => {
+  const read = (file: string) => readFileSync("examples/integration/" + file, "utf8");
+  const manifest = manifestFromJson(read("sensor.d.ts"), read("full.json"), read("host.json"));
+  const text = readFileSync("DSL-INTEGRATION-COMPLIANCE.md", "utf8");
+  const programs = [...text.matchAll(/^`{3}sitemath\r?\n([\s\S]*?)^`{3}/gmu)].map(match => match[1]);
+  expect(programs).toHaveLength(2);
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const context = await browser.newContext();
+    for (const file of ["adapter.mjs", "sensor.mjs", "unit.mjs"])
+      await context.route(url + "/integration/" + file, route => route.fulfill({
+        status: 200, contentType: "text/javascript", body: read(file)
+      }));
+    const page = await context.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const results = await page.evaluate(async ({ base, data, programs }) => {
+      type Api = typeof import("../src/sitemath");
+      const { load } = await import(base + "/integration/adapter.mjs");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(base + "/sitemath.wasm.mjs") as Api]) {
+        const doc = document.implementation.createHTMLDocument();
+        let loads = 0;
+        let loading: AbortSignal | undefined;
+        const registry = api.createRegistry([{ ...data, load(signal) {
+          loads++;
+          loading = signal;
+          return load(api, signal);
+        } }]);
+        const run = async (code: string, count: number, approved = true) => {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = code;
+          const events: string[] = [];
+          let done!: () => void;
+          const complete = new Promise<void>(resolve => { done = resolve; });
+          const fail = (event: Event) => { events.push((event as CustomEvent).detail.code); done(); };
+          script.addEventListener("sitemath:error", fail);
+          doc.body.append(script);
+          const [instance] = api.mount(doc, { registry: approved ? registry : api.createRegistry([]),
+            onNotify(n) { events.push(n.message); if (events.length === count) done(); } });
+          instance.form?.addEventListener("sitemath:error", fail);
+          await complete;
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          instance.dispose();
+          script.remove();
+          return events;
+        };
+        const all = await run(programs[0], 7);
+        const found = await run(programs[1], 1);
+        const missing = await run(programs[1], 1, false);
+        const invalid = await run(programs[0].replace("12kg", "12lb"), 1);
+        const before = loading?.aborted;
+        registry.revoke("sensor");
+        results.push({ all, found, missing, invalid, loads, before, after: loading?.aborted, forms: doc.forms.length });
+      }
+      return results;
+    }, { base: url, programs, data: JSON.parse(JSON.stringify(manifest)) as typeof manifest });
+    expect(results).toHaveLength(2);
+    for (const result of results) expect(result).toEqual({
+      all: ["true", "kg", "12", "28", "3", "12", "12"], found: ["true"], missing: ["0"],
+      invalid: ["HOOK_DECLINED"], loads: 1, before: false, after: true, forms: 0
+    });
+  } finally { await browser.close(); }
+});
+
 test("a promessa recebe cancelamento por formulário nos dois motores", async () => {
   const types = "export const desk: { quote(n: number, stop: AbortSignal): Promise<number> };";
   const manifest = manifestFromJson(types, JSON.stringify({

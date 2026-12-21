@@ -1,0 +1,58 @@
+{
+  "format": "sitemath/compliance/v1",
+  "standard": "SM-IC-1",
+  "rcf": "65a4927",
+  "language": "0.1",
+  "association": "sitemath/association/v1",
+  "stability": "stable",
+  "siteMath": "0.0.20",
+  "library": "sensor",
+  "libraryVersion": "1.0.0",
+  "integrationVersion": "1.0.0",
+  "modes": [
+    "build",
+    "declarativa",
+    "direta",
+    "adaptada",
+    "encapsulada",
+    "global",
+    "híbrida"
+  ],
+  "profiles": [
+    "tipos",
+    "API",
+    "assíncrono",
+    "fluxos",
+    "linguagem",
+    "global"
+  ],
+  "symbols": [
+    "above",
+    "unit",
+    "sample",
+    "rows",
+    "readings",
+    "kilograms"
+  ],
+  "permissions": [
+    "worker"
+  ],
+  "artifacts": [
+    "sensor.d.ts",
+    "sensor.mjs",
+    "full.json",
+    "adapter.mjs",
+    "unit.mjs"
+  ],
+  "tests": [
+    "C05 · manifestFromJson · 6 símbolos extraídos",
+    "C11 · parse · 6 e 1 importações"
+  ],
+  "limitations": [
+    "Sensor simulado, sem acesso a equipamento físico. Calibração excluída."
+  ],
+  "deviations": [],
+  "warnings": [],
+  "deprecations": [],
+  "verdict": "revalidate"
+}

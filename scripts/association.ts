@@ -36,7 +36,8 @@ const ajv = new Ajv2020({ strict: true, ownProperties: true }).addSchema(schema,
 const validateAssociation = ajv.compile<Association>({ $ref: "association" });
 const validateHost = ajv.compile<HostPolicy>({ $ref: "association#/$defs/host" });
 
-function readJson<T>(json: string, validate: ValidateFunction<T>, code: string): T {
+/** Lê documentos locais validados pelo schema de build, sem aceitar chaves duplicadas. */
+export function readJson<T>(json: string, validate: ValidateFunction<T>, code: string): T {
   if (typeof json !== "string") throw Error(code + "_JSON");
   let data: unknown;
   try { data = JSON.parse(json); } catch { throw Error(code + "_JSON"); }
