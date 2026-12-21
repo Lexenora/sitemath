@@ -1,0 +1,5 @@
+Release v0.0.20
+
+- 33d7f3d chore: prepara release v0.0.20
+- 26e839f Conferir requisitos com a política do anfitrião e encerrar cargas recusadas
+- 4d3a07a Registrar validação e publicação de entradas opcionais na v0.0.19
