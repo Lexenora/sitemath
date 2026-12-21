@@ -10,6 +10,7 @@ import { membersFromTypes, signaturesFromTypes } from "./extension-manifest";
 type Association = Pick<Approval, "name" | "version" | "members" | "operators"> & {
   format: "sitemath/association/v1";
   typesSha256: string;
+  pinContract?: true;
   expose?: string[];
 };
 
@@ -57,6 +58,8 @@ export function manifestFromJson(declarations: string, json: string): Omit<Appro
     result.members = extracted.members;
   }
   if (operators) result.operators = operators;
+  if (association.pinContract === true)
+    result.contractSha256 = createHash("sha256").update(json, "utf8").digest("hex");
   // Reutiliza a validação semântica. Nenhum registro nem carregador entra no JSON gerado.
   createRegistry([{ ...result, load() { throw Error("BUILD_ONLY"); } }]);
   return result;

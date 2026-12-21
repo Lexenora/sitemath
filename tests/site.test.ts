@@ -628,6 +628,52 @@ test("os dois motores consomem a seleção gerada pelo build e verificam a vers�
   } finally { await browser.close(); }
 });
 
+test("o contrato exato separa adaptadores da mesma versão nos dois motores", async () => {
+  const types = "export declare function fee(): number;";
+  const data = { format: "sitemath/association/v1", name: "rates", version: "1.0.0", pinContract: true,
+    typesSha256: createHash("sha256").update(types).digest("hex"), expose: ["fee"] };
+  const manifest = manifestFromJson(types, JSON.stringify(data));
+  const other = manifestFromJson(types, JSON.stringify(data, null, 2));
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async ({ entry, approval, stale }) => {
+      type Api = typeof import("../src/sitemath");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const header = 'import required { fee } from "rates";';
+        const doc = document.implementation.createHTMLDocument();
+        const script = doc.createElement("script");
+        script.type = "text/x-sitemath";
+        script.textContent = header + "on.init(() => { notify.info(1); notify.info(fee()); });";
+        doc.body.append(script);
+        const log: string[] = [];
+        const report = (e: Event) => log.push((e as CustomEvent).detail.code);
+        script.addEventListener("sitemath:error", report);
+        for (const id of [undefined, stale, approval.contractSha256]) {
+          const registry = api.createRegistry([{ ...approval, load() {
+            return { version: "1.0.0", contractSha256: id, functions: { fee: () => 19 } };
+          } }]);
+          log.push(api.inspectImports(header, registry)[0].contractSha256 ?? "missing");
+          const [block] = api.mount(doc, { registry, onNotify: n => log.push(n.message) });
+          block.form?.addEventListener("sitemath:error", report);
+          await new Promise<void>(done => setTimeout(done, 0));
+          log.push(registry.status("rates"), String(doc.forms.length));
+          block.dispose();
+        }
+        results.push(log);
+      }
+      return results;
+    }, { entry: url + "/sitemath.wasm.mjs", approval: JSON.parse(JSON.stringify(manifest)) as typeof manifest,
+      stale: other.contractSha256 });
+    expect(logs).toHaveLength(2);
+    const rejected = [manifest.contractSha256, "DEPENDENCY_INCOMPATIBLE", "incompatible", "0"];
+    for (const log of logs) expect(log).toEqual([...rejected, ...rejected, manifest.contractSha256, "1", "19", "available", "1"]);
+  } finally { await browser.close(); }
+});
+
 test("o cabeçalho pode ser consultado antes, durante e depois da carga nos dois motores", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {

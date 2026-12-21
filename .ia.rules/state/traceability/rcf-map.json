@@ -696,6 +696,24 @@
     },
     {
       "artifacts": [
+        "schemas/association-v1.schema.json",
+        "scripts/association.ts",
+        "src/extensions.ts",
+        "tests/extensions.test.ts",
+        "tests/manifest.test.ts",
+        "tests/site.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "0367d47a640a4ef249ae1110",
+      "line": 139,
+      "rcf": "RCF.md",
+      "sentenceSha256": "c7bc09509569648cf6073c20f272af3b301e3407b1f0c71b19b6c8a75aaf11f1",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
         "src/sitemath.ts",
         "tests/sitemath.test.ts"
       ],

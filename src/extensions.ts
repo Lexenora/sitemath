@@ -34,7 +34,12 @@ export class ExtensionCursor {
   ) {}
 }
 /** Superfície fornecida pelo anfitrião após o carregamento da versão aprovada. */
-export interface Implementation { version: string; functions: Record<string, unknown> }
+export interface Implementation {
+  version: string;
+  /** Identificador gravado ao preparar o adaptador, obrigatório quando a aprovação o exige. */
+  contractSha256?: string;
+  functions: Record<string, unknown>;
+}
 /** Associa uma única chamada pública a um dado próprio do anfitrião. */
 export interface MemberBinding {
   owner: string;
@@ -55,6 +60,8 @@ export interface WorkerHook { spawn: () => Worker }
 export interface Approval {
   name: string;
   version: string;
+  /** SHA-256 do JSON de associação original quando o vínculo exige o contrato exato. */
+  contractSha256?: string;
   functions: Record<string, Signature | readonly Signature[]>;
   members?: Record<string, MemberBinding>;
   operators?: Record<string, InfixOperator>;
@@ -72,6 +79,7 @@ export interface Registry {
 
 type Entry = {
   version: string;
+  contractSha256?: string;
   signatures: Map<string, Signature[]>;
   members: Map<string, MemberBinding>;
   operators: Map<string, InfixOperator>;
@@ -199,6 +207,8 @@ export interface ImportInfo extends Readonly<Binding> {
   readonly status: Status;
   /** Versão aprovada para o símbolo, mesmo que a implementação ainda esteja carregando. */
   readonly version: string | null;
+  /** Identificador da associação somente para o símbolo aprovado com vínculo exato. */
+  readonly contractSha256?: string;
   /** Sobrecargas declaradas, sem funções executáveis nem acesso à implementação. */
   readonly signatures: readonly Readonly<Signature>[];
   /** Notação infixa vinculada ao símbolo, quando houver. */
@@ -215,6 +225,7 @@ export function describeImports(imports: Binding[], registry: Registry | null): 
     const operator = variants && entry?.operators.get(binding.symbol);
     return Object.freeze({
       ...binding, status, version: variants ? entry!.version : null,
+      ...(variants && entry?.contractSha256 ? { contractSha256: entry.contractSha256 } : {}),
       signatures: Object.freeze((variants || []).map(sig => Object.freeze({
         ...sig, args: Object.freeze([...sig.args])
       }))),
@@ -234,6 +245,11 @@ function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
     if (!validName(library) || entries.has(library) || typeof version !== "string" ||
         !/^\d+\.\d+\.\d+$/u.test(version) || typeof load !== "function" ||
         !functions || typeof functions !== "object" || Array.isArray(functions)) fail("INVALID_APPROVAL");
+    let contractSha256: string | undefined;
+    if ("contractSha256" in approval) {
+      contractSha256 = ownData(approval, "contractSha256", "INVALID_APPROVAL");
+      if (typeof contractSha256 !== "string" || !/^[a-f0-9]{64}$/u.test(contractSha256)) fail("INVALID_APPROVAL");
+    }
     const signatures = new Map<string, Signature[]>();
     for (const name of Object.keys(functions)) {
       const spec = ownData(functions, name, "INVALID_SIGNATURE");
@@ -267,7 +283,7 @@ function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
     }
     const operators = copyOperators(approval, signatures);
     for (const [name, op] of operators) if (op.workerTimeoutMs && members.has(name)) fail("INVALID_OPERATOR");
-    entries.set(library, { signatures, members, operators, version, status: "unverified",
+    entries.set(library, { signatures, members, operators, version, contractSha256, status: "unverified",
       load, controller: new AbortController(), calls: new Map(), waiters: new Set() });
   }
   return entries;
@@ -346,10 +362,15 @@ function discover(entry: Entry): void {
   entry.load = null;
   Promise.resolve().then(() => signal.aborted ? null : load(signal)).then(implementation => {
     if (signal.aborted) return;
-    const version = implementation && dataValue(implementation, "version");
-    const surface = implementation && dataValue(implementation, "functions");
+    if (!implementation || dataValue(implementation, "version") !== entry.version ||
+        (entry.contractSha256 && dataValue(implementation, "contractSha256") !== entry.contractSha256)) {
+      if (!signal.aborted) entry.status = "incompatible";
+      return;
+    }
+    if (signal.aborted) return;
+    const surface = dataValue(implementation, "functions");
     const calls = new Map<string, Function>();
-    if (version === entry.version && surface && typeof surface === "object") {
+    if (surface && typeof surface === "object") {
       for (const name of entry.signatures.keys()) {
         const fn = adapt(surface, name, entry);
         if (fn) calls.set(name, fn);

@@ -255,6 +255,58 @@ function mount(source: string, registry?: Registry, maxIterations?: number) {
   return { report, instance };
 }
 
+test("a identidade da associação exige dado próprio válido e fica restrita ao vínculo autorizado", () => {
+  const digest = "ab".repeat(32);
+  let reads = 0;
+  const base = approved(() => values());
+  const bad = [undefined, "", null, 1, digest.toUpperCase(), digest + "0", digest.slice(1), digest + "\n", "g".repeat(64)];
+  const registry = api.createRegistry([{ ...base, contractSha256: digest }]);
+  for (const value of bad)
+    assert.throws(() => registry.replace({ ...base, contractSha256: value } as Approval), { code: "INVALID_APPROVAL" });
+  for (const item of [Object.assign(Object.create({ contractSha256: digest }), base),
+    Object.defineProperty({ ...base }, "contractSha256", { get() { reads++; return digest; } })])
+    assert.throws(() => api.createRegistry([item]), { code: "INVALID_APPROVAL" });
+  const [visible, hidden] = api.inspectImports(required.replace("double as twice", "double as twice, secret"), registry);
+  assert.equal(visible.contractSha256, digest);
+  assert.ok(Object.isFrozen(visible));
+  assert.equal(Object.hasOwn(hidden, "contractSha256"), false);
+  registry.revoke("rates");
+  assert.equal(Object.hasOwn(api.inspectImports(required, registry)[0], "contractSha256"), false);
+  assert.equal(reads, 0);
+});
+
+test("um contrato divergente bloqueia a superfície antes de efeitos e permite substituição na mesma versão", async () => {
+  const digest = "a".repeat(64);
+  let reads = 0;
+  const wrong = { ...values(), contractSha256: "b".repeat(64) };
+  for (const impl of [values(), Object.assign(Object.create({ contractSha256: digest }), values()),
+    Object.defineProperty(values(), "contractSha256", { get() { reads++; return digest; } }),
+    new Proxy(wrong, { getOwnPropertyDescriptor(target, name) {
+      if (name === "functions") reads++;
+      return Reflect.getOwnPropertyDescriptor(target, name);
+    } })]) {
+    let loads = 0;
+    const entry = { ...approved(() => { loads++; return impl; }), contractSha256: digest };
+    const registry = api.createRegistry([entry]);
+    entry.contractSha256 = wrong.contractSha256;
+    const first = mount(required + init("notify.info(1);" + call), registry);
+    const second = mount(optional + init(guard), registry);
+    await tick();
+    assert.equal(loads, 1);
+    assert.equal(registry.status("rates"), "incompatible");
+    assert.deepEqual(first.report, { attached: 0, messages: [], errors: ["DEPENDENCY_INCOMPATIBLE"] });
+    assert.deepEqual(second.report.messages, ["0"]);
+    assert.deepEqual(second.report.errors, []);
+    registry.replace({ ...approved(() => ({ ...values(), contractSha256: digest })), contractSha256: digest });
+    const current = mount(required + init(call), registry);
+    await tick();
+    assert.deepEqual(current.report.messages, ["8"]);
+    assert.equal(registry.status("rates"), "available");
+    for (const instance of [first.instance, second.instance, current.instance]) instance.dispose();
+  }
+  assert.equal(reads, 0);
+});
+
 test("substituição valida antes de invalidar e mantém os demais vínculos e formulários", async () => {
   let original = 0;
   let other = 0;

@@ -67,6 +67,25 @@ test("o schema fecha a exposição e rejeita redefinições, versões, caminhos 
   ]) assert.throws(() => manifestFromJson(declarations, malformed), /DUPLICATE_ASSOCIATION_KEY/);
 });
 
+test("pinContract identifica o JSON exato, incluindo o vínculo com os tipos", () => {
+  const data = { ...association, pinContract: true };
+  const json = JSON.stringify(data);
+  const digest = createHash("sha256").update(json, "utf8").digest("hex");
+  const compiled = manifestFromJson(declarations, json);
+  assert.equal(compiled.contractSha256, digest);
+  assert.deepEqual(manifestFromJson(declarations, json), compiled);
+  assert.equal(manifestFromJson(declarations, JSON.stringify(association)).contractSha256, undefined);
+  const changedTypes = declarations + "// revisão";
+  const typesSha256 = createHash("sha256").update(changedTypes).digest("hex");
+  assert.notEqual(manifestFromJson(changedTypes, JSON.stringify({ ...data, typesSha256 })).contractSha256, digest);
+  assert.throws(() => manifestFromJson(changedTypes, json), /DECLARATION_MISMATCH/);
+  for (const other of [json + "\n", JSON.stringify({ ...data, operators: undefined })])
+    assert.notEqual(manifestFromJson(declarations, other).contractSha256, digest);
+  for (const patch of [{ pinContract: false }, { pinContract: "true" }, { pinContract: 1 }, { contractSha256: digest }])
+    assert.throws(() => manifestFromJson(declarations, JSON.stringify({ ...data, ...patch })), /INVALID_ASSOCIATION/);
+  assert.throws(() => manifestFromJson(declarations, '{"pinContract":false,' + json.slice(1)), /DUPLICATE_ASSOCIATION_KEY/);
+});
+
 test("o schema do Worker preserva as assinaturas assíncronas do .d.ts e recusa código no JSON", () => {
   const types = "export declare function gap(x: number, y: number): Promise<number>;";
   const compile = (options: object) => manifestFromJson(types, JSON.stringify({
