@@ -1,0 +1,5 @@
+Release v0.0.5
+
+- c9dee6a chore: prepara release v0.0.5
+- 7c77fbc Cobrir índices herdados, lacunas e sobrecargas congeladas no registro
+- 7bab0f2 Validar dados próprios de aprovações sem executar getters do anfitrião
