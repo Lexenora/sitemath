@@ -1,0 +1,11 @@
+Release v0.0.22
+
+- 368f14d chore: prepara release v0.0.22
+- d8067b1 Concluir a matriz de regressões e registrar a execução visual e as medições da demo
+- 421d9a9 Sincronizar o §22 com os testes, o portal e a demo cancelável
+- 41bf3ea Cancelar a demo e reutilizar o ambiente isolado com descarte por programa
+- 72fb323 Medir carga e recuperação da demo com orçamento de rede e afinidade verificada
+- ca4141e Concluir a revisão dos motores e registrar o gargalo da demo
+- 455b450 Vincular o RCF §19 aos seis compromissos de integração e paridade dos motores
+- 3731462 Concluir tecnicamente a norma e a suíte após validar os 183 arquivos da v0.0.21
+- a607204 Registrar a publicação da v0.0.21 e confrontar os onze critérios dos motores
