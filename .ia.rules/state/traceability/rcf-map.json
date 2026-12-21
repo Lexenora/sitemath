@@ -631,6 +631,7 @@
         "src/extensions.ts",
         "src/sitemath.ts",
         "tests/extensions.test.ts",
+        "tests/manifest.test.ts",
         "tests/site.test.ts",
         "tests/sitemath.test.ts"
       ],
