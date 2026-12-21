@@ -1,0 +1,4 @@
+Release v0.0.12
+
+- ba1c340 chore: prepara release v0.0.12
+- ef24148 Inspecionar importações e metadados sem carregar bibliotecas nem ler o corpo
