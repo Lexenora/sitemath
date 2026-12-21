@@ -1,0 +1,4 @@
+Release v0.0.9
+
+- 82b82af chore: prepara release v0.0.9
+- 2cfa6ce Vincular membros estáticos aprovados sem expor construtores ou protótipos
