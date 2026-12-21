@@ -1,0 +1,12 @@
+Release v0.0.21
+
+- 9257efe chore: prepara release v0.0.21
+- 13368c4 Vincular a prova de conformidade à integração de referência e ao pacote candidato
+- 507c41d Sincronizar a rastreabilidade das três sentenças do RCF §21
+- a471bcb Verificar declarações de integração e executar a referência nos motores JS e WASM
+- 9e1c0af Registrar a revisão da norma e a transição para a prova de conformidade
+- 3183c0c Definir a norma de integração v1, os modelos e a declaração de conformidade do §21
+- 35317b4 Permitir o destino da norma de integração sem abrir a navegação a arquivos internos
+- 14d6132 Registrar estabilidade dos 35 critérios de extensões e iniciar a FT-014
+- 65a4927 Sincronizar a rastreabilidade do RCF §20 nos três idiomas
+- f5284db Registrar evidências de publicação e validação da política na v0.0.20
