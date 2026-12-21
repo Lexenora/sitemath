@@ -61,13 +61,18 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
           diagnostics.push({ errors, messages, calls, forms: sandbox.forms.length });
           block.dispose();
         }
-        const registry = api.createRegistry([{
-          name: "rates", version: "1.0.0",
-          functions: { fee: { args: ["number"], returns: "number" } },
-          async load() { loads++; return { version: "1.0.0", functions: { fee: (n: number) => n * 2 } }; }
-        }]);
+        const types = Object.freeze(["number"] as const);
+        const variants = Object.freeze([
+          { args: types, returns: "number" }, { args: Object.freeze(["string"] as const), returns: "string" }
+        ] as const);
+        const registry = api.createRegistry(Object.freeze([{
+          name: "rates", version: "1.0.0", functions: { fee: variants },
+          async load() { loads++; return { version: "1.0.0", functions: {
+            fee: (n: number | string) => typeof n === "number" ? n * 2 : n + n
+          } }; }
+        }]));
         for (const code of [
-          'import required { fee as cost } from "rates"; on.init(() => { notify.info(cost(3)); });',
+          'import required { fee as cost } from "rates"; on.init(() => { notify.info(cost(3)); notify.info(cost("x")); });',
           'import optional { fee } from "rates"; on.init(() => { if (dependency.available("rates")) { notify.info(fee(4)); } }); on.submit(() => { notify.info(100); });',
           'import optional { fee } from "absent"; on.init(() => { if (dependency.available("absent")) { notify.info(fee(4)); } else { notify.info(0); } });',
           'import required { fee } from "absent"; on.init(() => { notify.info(1000); });'
@@ -98,7 +103,7 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
       }
       return logs;
     }, { entry: url + "/sitemath.wasm.mjs", corpus });
-    expect(results[0]).toEqual({ reads: 0, rejected: "INVALID_SIGNATURE", before: 0, loads: 1, attached: 3, notices: ["0", "6", "8"],
+    expect(results[0]).toEqual({ reads: 0, rejected: "INVALID_SIGNATURE", before: 0, loads: 1, attached: 3, notices: ["0", "6", "8", "xx"],
       parsed: corpus.map(row => row.error),
       diagnostics: corpus.map(row => row.error
         ? { errors: [row.error], messages: [], calls: [], forms: 0 }

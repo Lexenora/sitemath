@@ -1,5 +1,13 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013 e FT-017 · aprovação de listas e preparo da v0.0.5
+
+[CI de 7bab0f2](https://github.com/Lexenora/sitemath/actions/runs/50739643494) aprovada. O job 16844ca3-ec22-4440-9036-6c88e1302e85 terminou por inferência local. Uma leitura, validarAprovacoes com dez testes aprovados e nenhum commit. O Git determinístico de 21/12 às 06h04 UTC e a inspeção local indicaram somente tests/approval.test.ts modificado em dev sincronizada. Retorno original SHA-256 CB50A6C5E8DB7D0B8E5EED6A5ACB37F9334BA349063D40551C2E656658D4EF4C. Resultado único, avaliação Q8S 3/10 confirmada por recibo. Sem erro de infraestrutura.
+
+O retorno usou nulos no lugar de lacunas e getters nas chaves double e args. Não congelou as listas. No controle em memória, interceptei createRegistry antes da chamada real para ler getters de índice, lançar erro simples em lacunas e recusar listas congeladas. Os dez testes recebidos passaram sem atingir as mutações. Mantive casos de entrada inválida, removi a colisão de nomes no caso intermediário, restabeleci o cabeçalho e acrescentei controles válidos seguidos de getters, lacunas e índices herdados em aprovações, sobrecargas e argumentos. O mesmo controle em memória agora produz dez falhas, com sete testes intactos. No pacote real passaram os 17 casos. Em Chrome, sobrecargas congeladas retornaram valores numéricos e textuais nos dois motores.
+
+npm run check:all em Node 24 aprovado com 4 documentais, 84 do produto e 10 em navegador, lint, tipos, seis alvos, builds, pacote, doctor e rastreabilidade. npm run release:asset -- 0.0.5 gerou nove arquivos, SHA-512 uAEZIfCGt8qbCsqQlmhfCf0k7b58hTx6Zq7bMwMwISae4rZUnzwVBch4khOYMWESPG1DK9QAhTxCbT3W2a4ntQ==. Conferir CI da revisão e distribuição pública antes do aceite.
+
 ## FT-018 e FT-019 · v0.0.4 publicada
 
 [CI de e33e18c](https://github.com/Lexenora/sitemath/actions/runs/50737799611) aprovada. O relatório reproduziu a saída dessa execução em uma prévia isolada. YAML, tipos, dez testes de navegador, ZIP de nove documentos e ensaios de release e publish aprovados. A [execução de release](https://github.com/Lexenora/sitemath/actions/runs/50738073006) seguiu b46008a, 15b0149 e 852c015. O npm informou latest antes do fim do processamento. O fluxo aguardou o tarball e o download público confirmou os 38.400 bytes da montagem. [Tag e release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.4) em 852c015, três anexos com tamanhos e hashes do [manifesto](../../../../dist/releases/v0.0.4/release.json). ZIP documental com SHA-256 dd0337e1480235af590596d4dfae7d305a79953bfd2e183f19f3f4e729675ddb.
