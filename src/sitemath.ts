@@ -1,8 +1,8 @@
 // SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
-import { bind, createRegistry, ExtensionCursor, infixIndex, isInfixToken, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
+import { bind, createRegistry, describeImports, ExtensionCursor, type ImportInfo, infixIndex, isInfixToken, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
 export { createRegistry };
-export type { Approval, Binding, Implementation, InfixOperator, MemberBinding, Registry, Signature, Status } from "./extensions.js";
+export type { Approval, Binding, Implementation, ImportInfo, InfixOperator, MemberBinding, Registry, Signature, Status } from "./extensions.js";
 import { runProgram, type Instruction } from "./engine";
 import { add, subtract, divide, multiply, mod, sum, min, max } from "@jeancarloem/formulakit/math/basic";
 import { resolveDslData } from "@jeancarloem/dslens/browser/components/resolve-data";
@@ -188,7 +188,9 @@ export function createEventStream<T extends number | string | boolean>(
   }, { highWaterMark: capacity });
 }
 
-function tokenize(source: string, candidates: boolean): Token[] {
+const importKeyword = "import";
+
+function tokenize(source: string, candidates: boolean, headerOnly: boolean): Token[] {
   const tokens: Token[] = [];
   let index = 0;
   let line = 1;
@@ -203,6 +205,12 @@ function tokenize(source: string, candidates: boolean): Token[] {
     const value = source[index] ?? "";
     if (/\s/u.test(value)) { step(); continue; }
     if (value === "/" && source[index + 1] === "/") { while (index < source.length && step() !== "\n") { /* comentário */ } continue; }
+    // Após os comentários e espaços entre declarações, não ler o primeiro token do corpo.
+    if (headerOnly) {
+      const last = tokens.at(-1);
+      if ((!last || (last.type === "operator" && last.value === ";")) &&
+          (!source.startsWith(importKeyword, index) || /[A-Za-z0-9_]/u.test(source[index + importKeyword.length] ?? ""))) break;
+    }
     const startLine = line;
     const startColumn = column;
     if (value === '"' || value === "'") {
@@ -246,7 +254,7 @@ function tokenize(source: string, candidates: boolean): Token[] {
 }
 
 const reservedBindings = new Set([
-  "field", "on", "import", "if", "else", "return", "for", "let", "const", "true", "false", "null",
+  "field", "on", importKeyword, "if", "else", "return", "for", "let", "const", "true", "false", "null",
   "event", "error", "fields", "locals", "notify", "price", "sum", "limit", "min", "max", "dependency", "select", "submitting"
 ]);
 
@@ -344,9 +352,9 @@ class Parser {
   private infixCount = 0;
   private operators?: ReturnType<typeof infixIndex>;
 
-  constructor(source: string, private registry: Registry | null, private page?: Document) {
+  constructor(source: string, private registry: Registry | null, private page?: Document, headerOnly = false) {
     if (registry && !isRegistry(registry)) this.registry = null;
-    this.tokens = tokenize(source, !!this.registry);
+    this.tokens = tokenize(source, !!this.registry, headerOnly);
   }
   private current(): Token { return this.tokens[this.index] as Token; }
   private currentValue(): string { return String(this.current().value); }
@@ -355,9 +363,9 @@ class Parser {
   private identifier(): string { const token = this.current(); if (token.type !== "identifier") throw new SiteMathError("EXPECTED_IDENTIFIER", "Identificador esperado.", token); if (["__proto__", "prototype", "constructor"].includes(String(token.value))) throw new SiteMathError("INVALID_IDENTIFIER", "Identificador reservado.", token);
     this.index += 1; return String(token.value); }
 
-  parse(): SiteMathProgram {
+  private readImports(): Binding[] {
     const imports: Binding[] = [];
-    while (this.current().type === "identifier" && this.match("import")) {
+    while (this.current().type === "identifier" && this.match(importKeyword)) {
       const position = this.current();
       const mode = this.identifier();
       if (mode !== "required" && mode !== "optional") throw new SiteMathError("IMPORT_MODE", "Declare required ou optional.", position);
@@ -378,6 +386,18 @@ class Parser {
       this.expect(";");
       for (const symbol of symbols) imports.push({ ...symbol, required: mode === "required", library: String(source.value) });
     }
+    return imports;
+  }
+
+  inspect(): readonly ImportInfo[] {
+    const imports = this.readImports();
+    verifyBindings(imports, [], []);
+    if (this.registry) infixIndex(imports, this.registry);
+    return describeImports(imports, this.registry);
+  }
+
+  parse(): SiteMathProgram {
+    const imports = this.readImports();
     if (this.registry) {
       this.operators = infixIndex(imports, this.registry, this.page);
       for (const token of this.tokens) {
@@ -739,6 +759,10 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: number, s
   return result instanceof Promise ? result.then(validate, finish) : validate(result);
 }
 
+/** Lê somente as importações iniciais. Não valida o corpo nem carrega implementações. */
+export function inspectImports(source: string, registry: Registry | null = null): readonly ImportInfo[] {
+  return new Parser(String(source ?? ""), registry, undefined, true).inspect();
+}
 /** Converte código SiteMath em uma árvore sintática validada. */
 export function parse(source: string, registry: Registry | null): SiteMathProgram;
 export function parse(source: string): SiteMathProgram;
@@ -805,7 +829,9 @@ export function detectMarkdown(source: string, registry: Registry | null): Detec
 export function detectMarkdown(source: string): DetectionReport;
 export function detectMarkdown(source: string, registry: Registry | null = null): DetectionReport { return detect(source, "markdown", registry); }
 /** Cria um adaptador Node de detecção compatível com gerenciadores de conteúdo. */
-export function createNodeAdapter(): NodeAdapter { return Object.freeze({ languageId: LANGUAGE_ID, detectMarkdown, detectHtml }); }
+export function createNodeAdapter(): NodeAdapter & { inspectImports: typeof inspectImports } {
+  return Object.freeze({ languageId: LANGUAGE_ID, detectMarkdown, detectHtml, inspectImports });
+}
 /** Normaliza uma exceção para o contrato de diagnóstico público. */
 export function diagnostic(error: unknown): SiteMathDiagnostic { const value = (error ?? {}) as Partial<SiteMathError>; return { code: value.code ?? "RUNTIME_ERROR", message: value.message ?? "Erro de runtime.", line: value.line ?? 0, column: value.column ?? 0 }; }
 /** Opções do anfitrião já carregadas, sem leitura de arquivo nem de globais pelo script. */

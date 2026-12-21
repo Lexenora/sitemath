@@ -575,6 +575,24 @@
     },
     {
       "artifacts": [
+        "guides/technical.md",
+        "src/extensions.ts",
+        "src/sitemath.ts",
+        "tests/extensions.test.ts",
+        "tests/site.test.ts",
+        "tests/sitemath.test.ts"
+      ],
+      "commit": "",
+      "ft": "FT-013",
+      "id": "3729a9b6e82c8c30ec63c6a5",
+      "line": 131,
+      "rcf": "RCF.md",
+      "sentenceSha256": "e84e930f302217a5437354814983963a0333ddd01417ce1f6f93b9b421765653",
+      "state": "pending",
+      "syncCommit": ""
+    },
+    {
+      "artifacts": [
         "src/extensions.ts",
         "src/sitemath.ts",
         "tests/extensions.test.ts",

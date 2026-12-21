@@ -88,6 +88,23 @@ Para uma função que devolve `Promise<number>`, declare a assinatura `{ args: [
 
 O registro lê os dados próprios de cada aprovação, função e assinatura no momento da criação. Use listas densas de argumentos e sobrecargas, sem getters, campos herdados ou posições vazias. Uma declaração inválida gera `INVALID_APPROVAL` ou `INVALID_SIGNATURE` antes da carga. Alterar as listas originais depois do registro não muda o contrato aprovado. Forneça objetos de dados confiáveis. Um `Proxy` pode executar código até em operações de reflexão e fica fora dessa garantia.
 
+### Inspeção antes da execução
+
+Use `SiteMath.inspectImports(source, registry)` para preparar as dependências de um bloco antes de analisar todo o programa. O adaptador de Node oferece a mesma operação em `SiteMath.createNodeAdapter().inspectImports`. Sem o registro, a consulta identifica os símbolos mesmo quando a página ainda aguarda os recursos do anfitrião.
+
+```js
+const header = 'import optional { fee as cost } from "rates";';
+const [item] = SiteMath.inspectImports(header + " on.init(", registry);
+console.log(item.library, item.symbol, item.alias, item.required);
+console.log(item.line, item.column, item.status, item.version);
+```
+
+O exemplo usa o registro da seção anterior. A consulta termina no primeiro trecho fora das importações iniciais. Ela valida os nomes, as fontes lógicas e os conflitos do cabeçalho. Um corpo incompleto pode ser inspecionado. Use `parse` para validar o programa inteiro antes de aceitá-lo.
+
+A lista imutável contém uma entrada por símbolo, na ordem declarada. `status` indica a situação da biblioteca no instante da leitura. Sem registro, o estado é `unverified`. Uma biblioteca ausente do registro fornecido aparece como `absent`. Somente símbolos aprovados e não revogados recebem a versão, as assinaturas e, quando existir, o operador. Nos demais casos, `version` e `operator` são nulos e `signatures` fica vazia. A presença de uma assinatura não garante disponibilidade. Consulte a guarda do programa para usar integrações opcionais.
+
+A leitura não chama `load`, não concede acesso e não aguarda promessas. Uma nova consulta reflete a mudança de estado ou versão sem alterar a cópia anterior. A implementação e seus objetos internos permanecem privados.
+
 ### Operadores infixos
 
 O anfitrião pode dar uma notação binária a uma função escalar importada. Neste exemplo, `@` compara duas leituras de um sensor. O programa usa a mesma assinatura, aprovação e guarda de uma chamada a `excede(8, 5)`.

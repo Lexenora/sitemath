@@ -31,6 +31,70 @@ const infix = (name = "rates"): Approval => ({
 const infixImport = 'import required { gap as delta } from "rates";';
 const infixSource = infixImport + "\n" + init("notify.info(8 @ 5);");
 
+test("a inspeção lê só o cabeçalho, mesmo se o corpo não puder ser tokenizado", () => {
+  const header = '// import required { fake } from "fake";\r\n' + required + '\n// ;\nimport optional { gap as diff, other } from "more";';
+  const declarations = api.parse(header).imports!;
+  assert.deepEqual(declarations.map(b => [b.library, b.symbol, b.alias, b.required, b.line, b.column]), [
+    ["rates", "double", "twice", true, 2, 19], ["more", "gap", "diff", false, 4, 19], ["more", "other", "other", false, 4, 32]
+  ]);
+  const node = api.createNodeAdapter();
+  for (const body of ['"aberta', 'on.init(() => { @? });', 'imported;', "import_abc", "import0", "§", "1.2.3"]) {
+    assert.throws(() => api.parse(header + body));
+    const info = api.inspectImports(header + body);
+    assert.deepEqual(info, declarations.map(b => ({ ...b, status: "unverified", version: null, signatures: [], operator: null })));
+    assert.deepEqual(node.inspectImports(header + body), info);
+    assert.deepEqual(api.inspectImports(body + required), []);
+  }
+  assert.deepEqual(api.inspectImports(init("notify.info(1);") + required), []);
+});
+
+test("declarações inválidas ou em conflito são recusadas antes da descoberta", () => {
+  for (const [header, code] of [
+    ['import maybe { x } from "x";', "IMPORT_MODE"],
+    ['import required { x } from "https://other";', "IMPORT_SOURCE"],
+    ['import optional { x as constructor } from "x";', "INVALID_IDENTIFIER"],
+    ['import required { x } from "x"', "EXPECTED_TOKEN"],
+    [required + required, "BINDING_CONFLICT"],
+    ['import required { x as price } from "x";', "BINDING_CONFLICT"]
+  ]) {
+    assert.throws(() => api.inspectImports(header), { code });
+    assert.throws(() => api.parse(header), { code });
+  }
+  const registry = api.createRegistry([infix(), infix("tax")]);
+  assert.throws(() => api.inspectImports(infixImport + 'import required { gap } from "tax";', registry),
+    { code: "OPERATOR_CONFLICT" });
+  assert.equal(registry.status("tax"), "unverified");
+});
+
+test("o inventário é imutável, seletivo e não carrega nem autoriza implementações", () => {
+  const source = infixImport + 'import optional { hidden } from "rates"; import required { x } from "missing";';
+  const approval = infix();
+  let loads = 0;
+  approval.load = () => { loads++; throw Error(); };
+  const registry = api.createRegistry([approval]);
+  const info = api.inspectImports(source, registry);
+  const [selected, hidden, absent] = info;
+  assert.equal(selected.version, "1.0.0");
+  assert.deepEqual(selected.operator, approval.operators!.gap);
+  assert.deepEqual(selected.signatures[0].args, ["number", "number"]);
+  assert.deepEqual([hidden.version, hidden.signatures, hidden.operator, absent.status], [null, [], null, "absent"]);
+  assert.deepEqual(Object.keys(selected).sort(),
+    ["alias", "column", "library", "line", "operator", "required", "signatures", "status", "symbol", "version"]);
+  for (const value of [info, selected, selected.operator, selected.signatures, selected.signatures[0], selected.signatures[0].args])
+    assert.ok(Object.isFrozen(value));
+  assert.equal(Reflect.set(selected.operator!, "token", "#"), false);
+  assert.equal(Reflect.set(selected.signatures[0].args, "0", "boolean"), false);
+  assert.doesNotThrow(() => api.parse(infixSource, registry));
+  registry.replace({ ...approval, version: "2.0.0" });
+  assert.equal(api.inspectImports(source, registry)[0].version, "2.0.0");
+  registry.revoke("rates");
+  const revoked = api.inspectImports(source, registry)[0];
+  assert.deepEqual([revoked.status, revoked.version, revoked.signatures, revoked.operator], ["revoked", null, [], null]);
+  assert.equal(selected.version, "1.0.0");
+  assert.equal(selected.status, "unverified");
+  assert.equal(loads, 0);
+});
+
 test("as assinaturas sem registro continuam válidas como callbacks de map", () => {
   const core = init("notify.info(1);");
   const sources = [core, core];

@@ -128,7 +128,7 @@ Cada entrada DEBE mantener las firmas y el sincronismo de `parse`, `configure`, 
 
 ## 20. Extensiones opcionales
 
-El analizador de SiteMath DEBE reconocer antes de las instrucciones `import required { x as y } from "lib";` e `import optional { x } from "lib";`. Aceptar listas selectivas y tipos admitidos. Esta excepción al §8 declara vínculos lógicos. Nunca resolver paquetes, rutas ni URL. Extraer declaraciones y metadatos incrustados sin ejecutar código, otorgar permisos ni exigir implementaciones aún en carga. Vincular previamente cada sintaxis y símbolo al manifiesto aprobado. [PENDENTE-CODIGO]
+El analizador de SiteMath DEBE reconocer antes de las instrucciones `import required { x as y } from "lib";` e `import optional { x } from "lib";`. Aceptar listas selectivas y tipos admitidos. Esta excepción al §8 declara vínculos lógicos. Nunca resolver paquetes, rutas ni URL. Extraer declaraciones y metadatos incrustados sin ejecutar código, otorgar permisos ni exigir implementaciones aún en carga. Vincular previamente cada sintaxis y símbolo al manifiesto aprobado. `inspectImports` lee solo el encabezado y devuelve una copia inmutable de las declaraciones y los metadatos autorizados sin validar el cuerpo. [PENDENTE-CODIGO]
 
 El anfitrión DEBE proporcionar solo integraciones aprobadas previamente. Resolver al primer uso necesario o ante señal fiable de finalización. Distinguir sin verificar, en carga, disponible, ausente, incompatible y fallida. Antes de cualquier efecto del script, validar todas las requeridas y detenerse ante fallos con identidad, posición, causa y recurso faltante. La carga en curso no prueba ausencia. Sin instalación, sondeo periódico ni alternativa silenciosa. [PENDENTE-CODIGO]
 

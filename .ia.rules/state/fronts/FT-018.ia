@@ -4,4 +4,4 @@ dependencia=FT-016, FT-017 para a suíte visual e autorização humana posterior
 plano=1/2 Gerar site, histórico e demo isolada com versões reais. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 7–11 e 13 em navegador, mesma suíte e diagnóstico.
 resultado=0f48cdd e 0616363. Site, demo, execução local da suíte e portal em prévia. Navegador em 375 e 1280, dois formulários e recuperação.
-pendencias=Site, demo, portal, histórico de nove versões e painel da CI verificados em cefb748. Servidor local executou a suíte integral pelo botão. Emulação documentada. Faltam hardware físico limitado, integração final e aceite.
+pendencias=Site, demo, portal, histórico de dez versões e painel da CI verificados em b1ac525. Servidor local executou a suíte integral pelo botão. Emulação documentada. Faltam hardware físico limitado, integração final e aceite.

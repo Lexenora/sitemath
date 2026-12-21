@@ -128,7 +128,7 @@ Each entry MUST preserve signatures and timing of `parse`, `configure`, `detectH
 
 ## 20. Optional extensions
 
-The SiteMath parser MUST recognize `import required { x as y } from "lib";` and `import optional { x } from "lib";` before statements. Accept selective lists and supported types. This exception to §8 declares logical bindings. Never resolve packages, paths or URLs. Extract declarations and embedded metadata without executing code, granting permissions or requiring implementations still loading. Bind each syntax and symbol to its approved manifest in advance. [PENDENTE-CODIGO]
+The SiteMath parser MUST recognize `import required { x as y } from "lib";` and `import optional { x } from "lib";` before statements. Accept selective lists and supported types. This exception to §8 declares logical bindings. Never resolve packages, paths or URLs. Extract declarations and embedded metadata without executing code, granting permissions or requiring implementations still loading. Bind each syntax and symbol to its approved manifest in advance. `inspectImports` reads only the header and returns an immutable copy of declarations and authorized metadata without validating the body. [PENDENTE-CODIGO]
 
 The host MUST supply only preapproved integrations. Resolve on first need or a reliable completion signal. Distinguish unchecked, loading, available, missing, incompatible and failed states. Before any script effect, validate all required bindings and stop on failure with identity, location, cause and missing resource. Loading does not imply absence. No installation, polling or silent fallback. [PENDENTE-CODIGO]
 

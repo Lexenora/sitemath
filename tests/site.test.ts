@@ -413,6 +413,59 @@ test("um registro não transfere aprovações entre documentos nem versões de u
   } finally { await browser.close(); }
 });
 
+test("o cabeçalho pode ser consultado antes, durante e depois da carga nos dois motores", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const doc = document.implementation.createHTMLDocument();
+        const messages: string[] = [];
+        const loads: string[] = [];
+        let release!: () => void;
+        const gate = new Promise<void>(resolve => { release = resolve; });
+        const registry = api.createRegistry([{
+          name: "rates", version: "1.0.0",
+          functions: { fee: { args: [], returns: "number" } },
+          async load() {
+            loads.push("rates");
+            await gate;
+            return { version: "1.0.0", functions: { fee: () => 17 } };
+          }
+        }]);
+        const header = 'import required { fee as tax } from "rates";';
+        const inspect = () => api.inspectImports(header + "on.init(???", registry)[0];
+        const initial = inspect();
+        const before = loads.length;
+        const script = doc.createElement("script");
+        script.type = "text/x-sitemath";
+        script.textContent = header + "on.init(() => { notify.info(tax()); });";
+        doc.body.append(script);
+        const [block] = api.mount(doc, { registry, onNotify: n => messages.push(n.message) });
+        await new Promise<void>(done => setTimeout(done, 0));
+        const pending = inspect();
+        const effects = messages.length;
+        release();
+        await new Promise<void>(done => setTimeout(done, 0));
+        const current = inspect();
+        block.dispose();
+        results.push({ states: [initial.status, pending.status, current.status], before, effects, loads, messages,
+          alias: pending.alias, frozen: Object.isFrozen(pending.signatures[0].args), forms: doc.forms.length });
+      }
+      return results;
+    }, url + "/sitemath.wasm.mjs");
+    expect(logs).toHaveLength(2);
+    for (const log of logs) expect(log).toEqual({
+      states: ["unverified", "loading", "available"], before: 0, effects: 0, loads: ["rates"],
+      messages: ["17"], alias: "tax", frozen: true, forms: 0
+    });
+  } finally { await browser.close(); }
+});
+
 test("operadores aprovados alternam com o núcleo nos dois motores sem escapar do bloco", async () => {
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {

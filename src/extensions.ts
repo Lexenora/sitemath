@@ -179,6 +179,36 @@ export function infixIndex(imports: Binding[], registry: Registry | null, page?:
   return index;
 }
 
+/** Uma declaração do cabeçalho e sua aprovação no instante da consulta. */
+export interface ImportInfo extends Readonly<Binding> {
+  /** Estado da biblioteca. Sem registro fornecido permanece não verificado. */
+  readonly status: Status;
+  /** Versão aprovada para o símbolo, mesmo que a implementação ainda esteja carregando. */
+  readonly version: string | null;
+  /** Sobrecargas declaradas, sem funções executáveis nem acesso à implementação. */
+  readonly signatures: readonly Readonly<Signature>[];
+  /** Notação infixa vinculada ao símbolo, quando houver. */
+  readonly operator: Readonly<InfixOperator> | null;
+}
+
+/** Copia só os metadados declarativos selecionados sem iniciar ou aguardar uma carga. */
+export function describeImports(imports: Binding[], registry: Registry | null): readonly ImportInfo[] {
+  const entries = registry ? contexts.get(registry) : undefined;
+  return Object.freeze(imports.map(binding => {
+    const entry = entries?.get(binding.library);
+    const status = entry?.status ?? (entries ? "absent" : "unverified");
+    const variants = status !== "revoked" && entry?.signatures.get(binding.symbol);
+    const operator = variants && entry?.operators.get(binding.symbol);
+    return Object.freeze({
+      ...binding, status, version: variants ? entry!.version : null,
+      signatures: Object.freeze((variants || []).map(sig => Object.freeze({
+        ...sig, args: Object.freeze([...sig.args])
+      }))),
+      operator: operator ? Object.freeze({ ...operator }) : null
+    });
+  }));
+}
+
 /** Valida e copia o manifesto inteiro antes de tocar nos vínculos existentes. */
 function snapshot(approvals: readonly Approval[]): Map<string, Entry> {
   const entries = new Map<string, Entry>();
