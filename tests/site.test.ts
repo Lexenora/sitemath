@@ -331,6 +331,64 @@ test("fontes de eventos mantêm inscrições separadas e removem ouvintes nos do
   } finally { await browser.close(); }
 });
 
+test("scalarInputs preserva omissão, argumentos e aridade ao chamar extensões nos dois motores", async () => {
+  const types = [
+    "type Amount = number | null;",
+    "export function quote(n: Amount, label?: string, round?: boolean): Promise<string>;",
+    "export const desk: { rows(size?: number | undefined): Iterable<number> };"
+  ].join("\n");
+  const data = manifestFromJson(types, JSON.stringify({
+    format: "sitemath/association/v1", name: "rates", version: "1.0.0", scalarInputs: true,
+    typesSha256: createHash("sha256").update(types).digest("hex"), expose: ["quote"],
+    members: { rows: { owner: "desk", member: "rows", kind: "method" } }
+  }));
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async ({ entry, data }) => {
+      type Api = typeof import("../src/sitemath");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const calls: unknown[][] = [], messages: string[] = [], errors: string[] = [];
+        const desk = { base: 7, rows(...args: number[]) {
+          calls.push(args);
+          return [this.base + (args[0] ?? 1)];
+        } };
+        const registry = api.createRegistry([{ ...data, load: () => ({ version: "1.0.0", functions: {
+          desk, quote: async (...args: unknown[]) => { calls.push(args); return args.join("/"); }
+        } }) }]);
+        const doc = document.implementation.createHTMLDocument();
+        const header = 'import required { quote as q, rows } from "rates";';
+        const arities = api.inspectImports(header, registry).map(item => item.signatures.map(s => s.args.length));
+        for (const body of [
+          'notify.info(q(0)); notify.info(q(3, "")); notify.info(q(5, "a", false));',
+          'q();', 'q("7");', 'q(2, true);', 'q(2, "x", false, 1);', 'for (const x of rows(false)) { notify.info(x); }',
+          'for (const x of rows()) { notify.info(x); } for (const y of rows(0)) { notify.info(y); }'
+        ]) {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = header + " on.init(() => { " + body + " });";
+          doc.body.append(script);
+          const [instance] = api.mount(doc, { registry, onNotify: n => messages.push(n.message) });
+          instance.form.addEventListener("sitemath:error", e => errors.push((e as CustomEvent).detail.code));
+          await new Promise<void>(done => setTimeout(done, 0));
+          instance.dispose();
+          script.remove();
+        }
+        results.push({ arities, calls, messages, errors });
+      }
+      return results;
+    }, { entry: url + "/sitemath.wasm.mjs", data });
+    expect(logs).toHaveLength(2);
+    for (const log of logs) expect(log).toEqual({
+      arities: [[1, 2, 3], [0, 1]], calls: [[0], [3, ""], [5, "a", false], [], [0]],
+      messages: ["0", "3/", "5/a/false", "8", "7"], errors: Array(5).fill("INVALID_EXTENSION_ARGUMENTS")
+    });
+  } finally { await browser.close(); }
+});
+
 test("inscrição extraída do .d.ts respeita término, falha, tipo e descarte nos dois motores", async () => {
   const types = "type Done = () => void; export declare function rows(next: (n: number) => void, close: Done, fail: Done, signal: AbortSignal): Promise<void>;";
   const data = manifestFromJson(types, JSON.stringify({

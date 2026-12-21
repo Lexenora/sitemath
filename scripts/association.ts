@@ -11,6 +11,7 @@ type Association = Pick<Approval, "name" | "version" | "members" | "operators" |
   format: "sitemath/association/v1";
   typesSha256: string;
   pinContract?: true;
+  scalarInputs?: true;
   expose?: string[];
   events?: string[];
 };
@@ -52,11 +53,12 @@ export function manifestFromJson(declarations: string, json: string): Omit<Appro
   const { name, version, expose, events, members, operators } = association;
   const selected = [...expose ?? [], ...events ?? [], ...Object.keys(members ?? {})];
   if (new Set(selected).size !== selected.length) throw Error("AMBIGUOUS_EXPOSURE");
-  const functions = expose ? signaturesFromTypes(declarations, expose) : Object.create(null) as Approval["functions"];
+  const functions = expose ? signaturesFromTypes(declarations, expose, association.scalarInputs) :
+    Object.create(null) as Approval["functions"];
   if (events) Object.assign(functions, eventsFromTypes(declarations, events));
   const result: Omit<Approval, "load"> = { name, version, functions };
   if (members) {
-    const extracted = membersFromTypes(declarations, members);
+    const extracted = membersFromTypes(declarations, members, association.scalarInputs);
     Object.assign(functions, extracted.functions);
     result.members = extracted.members;
   }

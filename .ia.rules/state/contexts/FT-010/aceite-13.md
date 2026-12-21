@@ -44,7 +44,7 @@ As referências abreviadas apontam para [runtime](../../../../tests/runtime.test
 
 ## Medições acumuladas
 
-Em Node 24 comparei cada arquivo tgz com o SHA-256 do seu release.json e extraí os três arquivos em memória com tar. Cada célula indica bytes originais e bytes com gzip padrão do Node. As saídas da v0.0.17 são idênticas às da implementação de extração de eventos. Para repetir a medição, rode o comando abaixo na raiz depois do build.
+Em Node 24 comparei cada arquivo tgz com o SHA-256 do seu release.json e extraí os três arquivos em memória com tar. Cada célula indica bytes originais e bytes com gzip padrão do Node. As saídas da v0.0.17 e da v0.0.18 são idênticas às da implementação de entradas escalares opcionais. Para repetir a medição, rode o comando abaixo na raiz depois do build desta revisão.
 
 | Versão | JS | Fachada WASM | WASM |
 | --- | --- | --- | --- |
@@ -64,13 +64,14 @@ Em Node 24 comparei cada arquivo tgz com o SHA-256 do seu release.json e extraí
 | 0.0.15 | 47458/17229 | 66002/20063 | 339/264 |
 | 0.0.16 | 47745/17330 | 66408/20177 | 339/264 |
 | 0.0.17 | 51095/18483 | 70961/21468 | 339/264 |
+| 0.0.18 | 51095/18483 | 70961/21468 | 339/264 |
 
 ```powershell
-node -e 'const fs=require("node:fs"),{execFileSync}=require("node:child_process"),{gzipSync}=require("node:zlib"),{createHash}=require("node:crypto");for(let i=2;i<=17;i++){const v="0.0."+i,root="dist/releases/v"+v+"/",name="sitemath-"+v+".tgz",path=root+name,manifest=JSON.parse(fs.readFileSync(root+"release.json","utf8"));if(createHash("sha256").update(fs.readFileSync(path)).digest("hex")!==manifest.assets.find(a=>a.name===name).sha256)throw Error(path);const sizes=["sitemath.js","sitemath.wasm.mjs","sitemath.wasm"].map(f=>{const b=execFileSync("tar",["-xOf",path,"package/dist/"+f]);if(i===17&&!b.equals(fs.readFileSync("dist/"+f)))throw Error(f);return b.length+"/"+gzipSync(b).length});console.log([v,...sizes].join(" | "))}'
+node -e 'const fs=require("node:fs"),{execFileSync}=require("node:child_process"),{gzipSync}=require("node:zlib"),{createHash}=require("node:crypto");for(let i=2;i<=18;i++){const v="0.0."+i,root="dist/releases/v"+v+"/",name="sitemath-"+v+".tgz",path=root+name,manifest=JSON.parse(fs.readFileSync(root+"release.json","utf8"));if(createHash("sha256").update(fs.readFileSync(path)).digest("hex")!==manifest.assets.find(a=>a.name===name).sha256)throw Error(path);const sizes=["sitemath.js","sitemath.wasm.mjs","sitemath.wasm"].map(f=>{const b=execFileSync("tar",["-xOf",path,"package/dist/"+f]);if(i===18&&!b.equals(fs.readFileSync("dist/"+f)))throw Error(f);return b.length+"/"+gzipSync(b).length});console.log([v,...sizes].join(" | "))}'
 ```
 
 A v0.0.2 já continha o registro. Desde então o JS aumentou 4.495 bytes gzip (32,1%) e a fachada 5.103 (31,2%). Os incrementos que introduziram o Worker e os literais, v0.0.14 e v0.0.17, somaram 2.114 bytes gzip no JS e 2.428 na fachada. As demais variações incluem o registro e as APIs de integração. A linha de base anterior às sete frentes, f3c0b51, tinha apenas JS com cerca de 5,05 kB gzip. A mudança desde essa base abrange também os motores e a adoção das dependências. As medições delimitam o custo, sem estabelecer por si só a proporcionalidade. O RCF não fixa um orçamento numérico para o bundle.
 
 ## Conferências restantes
 
-Antes da FT-014, reconciliar versões suportadas e vínculos, metadados complementares, perfis de tipos extraídos de declarações TypeScript, inclusive opcionais e anuláveis onde aplicável. Conferir o ciclo de vida e avaliar a proporcionalidade das medições. Distinguir capacidades opcionais de requisitos obrigatórios e manter as limitações explícitas.
+Os testes de scalarInputs em manifest e site cobrem a extração de parâmetros opcionais e anuláveis. Somente escalares atravessam a fronteira, com omissão final preservada. Antes da FT-014, reconciliar versões suportadas, vínculos e metadados complementares. Conferir o ciclo de vida e avaliar a proporcionalidade das medições. Distinguir capacidades opcionais de requisitos obrigatórios e manter as limitações explícitas.

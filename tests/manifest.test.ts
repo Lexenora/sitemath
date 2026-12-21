@@ -40,6 +40,71 @@ const sourceEvent = [
   "export declare function rate(): number;"
 ].join("\n");
 
+function scalarManifest(source: string, patch: Record<string, unknown> = {}) {
+  return manifestFromJson(source, JSON.stringify({
+    format: association.format, name: "rates", version: "1.0.0", scalarInputs: true, expose: ["f"],
+    typesSha256: createHash("sha256").update(source).digest("hex"), ...patch
+  }));
+}
+
+test("scalarInputs extrai aridades exatas, preserva obrigatoriedade e não cria null ou undefined", () => {
+  const source = "type Amount = number | null; type Value = Amount | undefined; type Unit = (undefined | string); " +
+    "export declare function f(a: Value, label?: Unit, round?: boolean | null | undefined): Promise<number>;";
+  const result = scalarManifest(source);
+  assert.deepEqual(result.functions.f, [
+    { args: ["number"], returns: "number", async: true },
+    { args: ["number", "string"], returns: "number", async: true },
+    { args: ["number", "string", "boolean"], returns: "number", async: true }
+  ]);
+  assert.throws(() => scalarManifest(source, { scalarInputs: undefined }), /UNSUPPORTED_/);
+  assert.throws(() => scalarManifest(source, { scalarInputs: "true" }), /INVALID_ASSOCIATION/);
+  assert.deepEqual(scalarManifest("export const f: (a: number | undefined) => string;").functions.f,
+    { args: ["number"], returns: "string" });
+  assert.deepEqual(scalarManifest("export function f(n?: number): Iterable<boolean>;").functions.f, [
+    { args: [], returns: "boolean", iteration: "sync" }, { args: ["number"], returns: "boolean", iteration: "sync" }
+  ]);
+  assert.deepEqual(scalarManifest("export function f(n: number | null, s: AbortSignal): Promise<string>;").functions.f,
+    { args: ["number"], returns: "string", async: true, signal: "last" });
+});
+
+test("scalarInputs admite somente um escalar por entrada e mantém estritos sinais, eventos e resultados", () => {
+  for (const source of [
+    "export function f(a?: number, b: boolean): number;", "export function f(a?: AbortSignal): Promise<number>;",
+    "export function f(a?: number, b: AbortSignal): Promise<number>;",
+    "export function f(a: number | null): string | null;", "export function f(): Promise<number | undefined>;",
+    "export function f(a: string | boolean): number;", "export function f(a: null | undefined): number;",
+    "export function f(a?: unknown): number;", "export function f(a?: any): number;",
+    "export function f(a: number | {}): number;", "export function f(...a: string[]): number;",
+    "type A = A | null; export function f(a: A): number;",
+    "export function f(a: AbortSignal | null): Promise<number>;"
+  ]) assert.throws(() => scalarManifest(source), /UNSUPPORTED_/, source);
+  assert.throws(() => eventManifest(sourceEvent.replace("end: End", "end?: End"), {
+    expose: ["rate"], scalarInputs: true
+  }), /UNSUPPORTED_PARAMETER/);
+  assert.throws(() => scalarManifest("export function f(): boolean; export function f(a?: number): boolean;"),
+    { code: "AMBIGUOUS_SIGNATURE" });
+  assert.throws(() => scalarManifest("export function f(n: number, m?: number): number;", {
+    operators: { f: association.operators.gap }
+  }), /INVALID_OPERATOR/);
+});
+
+test("scalarInputs limita a expansão a 64 aridades por declaração e conserva membros estáticos", () => {
+  const make = (count: number) => "export function f(" +
+    Array.from({ length: count }, (_, i) => "p" + i + "?: number").join(",") + "): string;";
+  const allowed = scalarManifest(make(63)).functions.f;
+  if (!Array.isArray(allowed)) throw Error("EXPECTED_OVERLOADS");
+  assert.equal(allowed.length, 64);
+  assert.equal(allowed[0].args.length, 0);
+  assert.equal(allowed[63].args.length, 63);
+  assert.throws(() => scalarManifest(make(64)), /OPTIONAL_ARITY_LIMIT/);
+  const method = { owner: "Rates", member: "quote", kind: "staticMethod" };
+  const source = "export declare class Rates { static quote(scale?: number | null): boolean }";
+  const result = scalarManifest(source, { expose: undefined, members: { priceOf: method } });
+  assert.deepEqual(result.functions.priceOf, [
+    { args: [], returns: "boolean" }, { args: ["number"], returns: "boolean" }
+  ]);
+});
+
 test("events extrai apenas o item da assinatura selecionada, inclusive por alias e lista local", () => {
   const selected = eventManifest(sourceEvent);
   assert.deepEqual(Object.keys(selected.functions), ["rows"]);

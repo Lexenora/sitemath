@@ -427,9 +427,33 @@ No build do adaptador, grave o identificador do contrato para o qual ele foi pre
 
 `inspectImports` mostra o identificador apenas para símbolos aprovados com essa opção. Se o identificador faltar, divergir, for herdado ou depender de um acessor, o registro marca a integração como `incompatible` antes de examinar as funções. Uma importação requerida falha com `DEPENDENCY_INCOMPATIBLE` antes de efeitos. Uma opcional pode seguir o caminho protegido de indisponibilidade. Use `registry.replace` com uma aprovação revisada para novas montagens. Omitir `pinContract` preserva a verificação anterior de versão e superfície.
 
+### Entradas opcionais e anuláveis
+
+O modo padrão exige parâmetros escalares obrigatórios. Use `"scalarInputs": true` na associação JSON para selecionar as chamadas que o programa pode fazer a funções e métodos com entradas opcionais ou anuláveis. O extrator continua lendo os tipos do `.d.ts`.
+
+```ts
+type Amount = number | null;
+export declare function quote(n: Amount, label?: string, round?: boolean): Promise<string>;
+```
+
+Com `"expose": ["quote"]`, o build gera três assinaturas. O primeiro argumento continua obrigatório. A ausência só é permitida à direita e os argumentos omitidos não são preenchidos. Por exemplo, o adaptador recebe três argumentos na última chamada, inclusive o valor falso.
+
+```ts
+import required { quote as q } from "rates";
+on.init(() => {
+  notify.info(q(0));
+  notify.info(q(3, ""));
+  notify.info(q(5, "a", false));
+});
+```
+
+O registro rejeita `q()` e `q(5, true)` antes de invocar a implementação. A DSL envia somente escalares. Uma entrada `n: number | undefined` requer um número, enquanto `n?: number` permite omissão. O modo aceita aliases locais com um único escalar e alternativas nulas ou indefinidas. Tipos como `number | string`, retornos anuláveis, sinais opcionais e inscrições com parâmetros opcionais continuam fora do perfil. Adapte o resultado no anfitrião se a biblioteca puder devolver um valor nulo.
+
+O limite de 64 aridades por declaração admite no máximo 63 parâmetros opcionais consecutivos. Uma colisão com outra assinatura é recusada. Operadores e literais conservam as restrições de aridade dos seus perfis. Na API de build, o terceiro argumento `true` de `signaturesFromTypes` ou `membersFromTypes` seleciona a mesma regra.
+
 ### Extração das assinaturas
 
-No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>`, `AsyncIterable<T>` e `ReadableStream<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.
+No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>`, `AsyncIterable<T>` e `ReadableStream<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos e objetos ficam fora desse perfil. Para parâmetros opcionais, use o modo de entradas descrito acima.
 
 Uma constante pode declarar uma função ou um conjunto de assinaturas de chamada. O extrator segue aliases locais também no retorno, inclusive para promessas e iteráveis. Com estas declarações, selecione apenas `rate` e forneça a implementação pelo registro do anfitrião.
 

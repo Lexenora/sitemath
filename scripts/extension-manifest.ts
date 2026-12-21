@@ -5,23 +5,26 @@ import { parse } from "@babel/parser";
 import { copyMembers, type Approval, type MemberBinding, type ScalarType, type Signature } from "../src/extensions";
 
 /** Extrai funções escalares de texto .d.ts sem resolver módulos ou executar a biblioteca. */
-export function signaturesFromTypes(text: string, selection: readonly string[]): Approval["functions"] {
-  return extract(text, selection);
+export function signaturesFromTypes(text: string, selection: readonly string[], scalarInputs = false): Approval["functions"] {
+  return extract(text, selection, { scalarInputs });
 }
 
 /** Relaciona nomes da DSL apenas aos membros selecionados de constantes e classes exportadas. */
-export function membersFromTypes(text: string, selection: Record<string, MemberBinding>) {
+export function membersFromTypes(text: string, selection: Record<string, MemberBinding>, scalarInputs = false) {
   const links = copyMembers(selection);
   const owners = [...new Set([...links.values()].map(link => link.owner))];
-  return { functions: extract(text, owners, links), members: Object.fromEntries(links) };
+  return { functions: extract(text, owners, { links, scalarInputs }), members: Object.fromEntries(links) };
 }
 
 /** Seleciona inscrições cujo adaptador do anfitrião produz um fluxo escalar. */
 export function eventsFromTypes(text: string, selection: readonly string[]): Approval["functions"] {
-  return extract(text, selection, undefined, true);
+  return extract(text, selection, { events: true });
 }
 
-function extract(text: string, selection: readonly string[], links?: Map<string, MemberBinding>, events = false): Approval["functions"] {
+function extract(text: string, selection: readonly string[], options: {
+  links?: Map<string, MemberBinding>; events?: boolean; scalarInputs?: boolean;
+}): Approval["functions"] {
+  const { links, events, scalarInputs } = options;
   if (!selection.length || new Set(selection).size !== selection.length) throw Error("INVALID_SELECTION");
   const statements = parse(text, { sourceType: "module", plugins: [["typescript", { dts: true }]] }).program.body;
   type Declaration = NonNullable<Extract<typeof statements[number], { type: "ExportNamedDeclaration" }>["declaration"]>;
@@ -78,6 +81,26 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
     if (type.type === "TSBooleanKeyword") return "boolean";
     throw Error("UNSUPPORTED_TYPE");
   }
+  // A projeção só restringe entradas. O contrato de saída continua exato.
+  function scalarInput(type: TypeNode): ScalarType {
+    if (scalarInputs !== true || type.type !== "TSUnionType") return scalar(type);
+    const pending: TypeNode[] = [type];
+    const expanded = new Set<TypeNode>();
+    let item: ScalarType | undefined;
+    while (pending.length) {
+      const current = resolveType(pending.pop()!);
+      if (current.type === "TSUnionType") {
+        if (expanded.has(current)) throw Error("UNSUPPORTED_TYPE");
+        expanded.add(current);
+        for (const child of current.types) pending.push(child);
+      } else if (current.type !== "TSNullKeyword" && current.type !== "TSUndefinedKeyword") {
+        if (item) throw Error("UNSUPPORTED_TYPE");
+        item = scalar(current);
+      }
+    }
+    if (!item) throw Error("UNSUPPORTED_TYPE");
+    return item;
+  }
   type Callable = Extract<ClassNode["body"]["body"][number], { type: "TSDeclareMethod" }>
     | Extract<Declaration, { type: "TSDeclareFunction" }> | Extract<TypeNode, { type: "TSFunctionType" }>
     | Extract<Extract<TypeNode, { type: "TSTypeLiteral" }>["members"][number], { type: "TSCallSignatureDeclaration" | "TSMethodSignature" }>;
@@ -104,10 +127,15 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
     const annotation = declaration ? fn.returnType : fn.typeAnnotation;
     if (fn.typeParameters || annotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
     const parameters = declaration ? fn.params : fn.parameters;
+    let optional = 0;
     const inputs = parameters.map((parameter, index) => {
-      if (parameter.type !== "Identifier" || parameter.optional || parameter.name === "this" ||
+      if (parameter.type !== "Identifier" || parameter.name === "this" ||
           parameter.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_PARAMETER");
-      return resolveType(parameter.typeAnnotation.typeAnnotation, index === parameters.length - 1);
+      if (parameter.optional) {
+        if (scalarInputs !== true) throw Error("UNSUPPORTED_PARAMETER");
+        if (++optional >= 64) throw Error("OPTIONAL_ARITY_LIMIT");
+      } else if (optional) throw Error("UNSUPPORTED_PARAMETER");
+      return resolveType(parameter.typeAnnotation.typeAnnotation, !optional && index === parameters.length - 1);
     });
     const result = resolveType(annotation.typeAnnotation);
     if (events) {
@@ -120,7 +148,7 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
     for (const type of inputs) {
       if (type.type === "TSTypeReference" && type.typeName.type === "Identifier" &&
           type.typeName.name === "AbortSignal" && !type.typeParameters) signal = true;
-      else args.push(scalar(type));
+      else args.push(scalarInput(type));
     }
     const variants = functions.get(name) ?? [];
     if (signal && !(result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
@@ -136,6 +164,12 @@ function extract(text: string, selection: readonly string[], links?: Map<string,
         default: throw Error("UNSUPPORTED_TYPE");
       }
     } else variants.push({ args, returns: scalar(result) });
+    if (optional) {
+      const complete = variants.pop()!;
+      for (let count = args.length - optional; count < args.length; count++)
+        variants.push({ ...complete, args: args.slice(0, count) });
+      variants.push(complete);
+    }
     functions.set(name, variants);
   }
   const selected = new Set(names.values());
