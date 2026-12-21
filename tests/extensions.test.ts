@@ -153,6 +153,59 @@ test("opcional de submit não atrasa init e aguarda carga apenas no evento corre
   assert.deepEqual(block.report.messages, ["1", "8"]);
 });
 
+test("condições literais conservam validação estática sem carregar o ramo inalcançável", async () => {
+  const registry = api.createRegistry([approved(() => new Promise(() => {}))]);
+  const block = mount(optional + init('if (false) { ' + guard + ' } if (true || dependency.available("rates")) { notify.info(1); }'), registry);
+  await tick();
+  assert.equal(registry.status("rates"), "unverified");
+  assert.deepEqual(block.report, { attached: 1, messages: ["1"], errors: [] });
+  assert.throws(() => api.parse(optional + init("if (false) { " + call + " }")), { code: "OPTIONAL_UNGUARDED" });
+});
+
+const promised = (fn: unknown): Approval => ({
+  ...approved(() => values(fn)),
+  functions: signaturesFromTypes("type Unit = number; export function double(x: Unit): Promise<Unit>;", ["double"])
+});
+
+test("a assinatura de promessa valida tipo, rejeição e sincronismo sem confiar em then arbitrário", async () => {
+  let reads = 0;
+  for (const [fn, code] of [
+    [() => 5, "INVALID_EXTENSION_RESULT"],
+    [async () => Infinity, "INVALID_EXTENSION_RESULT"],
+    [async () => "5", "INVALID_EXTENSION_RESULT"],
+    [async () => { throw Error("interno"); }, "EXTENSION_FAILED"],
+    [() => ({ get then() { reads++; return 1; } }), "INVALID_EXTENSION_RESULT"]
+  ] as const) {
+    const { report } = mount(optional + init(guard), api.createRegistry([promised(fn)]));
+    await tick();
+    assert.deepEqual(report, { attached: 1, messages: [], errors: [code] });
+  }
+  assert.equal(reads, 0);
+  const sync = mount(required + init(call), api.createRegistry([approved(() => values(async () => 2))]));
+  await tick();
+  assert.deepEqual(sync.report.errors, ["INVALID_EXTENSION_RESULT"]);
+  for (const prefix of ['import type { Promise } from "untrusted";', "type Promise<T> = T;"]) {
+    assert.throws(() => signaturesFromTypes(prefix + "export function f(): Promise<number>;", ["f"]), /UNSUPPORTED_TYPE/);
+  }
+});
+
+test("descarte e revogação interrompem o consumo de promessas mesmo sem cooperação da função", async () => {
+  for (const revoke of [true, false]) {
+    let finish!: (value: number) => void;
+    const registry = api.createRegistry([promised(() => new Promise(resolve => { finish = resolve; }))]);
+    const block = mount(required + init(call + "notify.info(9);"), registry);
+    await tick();
+    if (revoke) registry.revoke("rates");
+    else block.instance.dispose();
+    await tick();
+    assert.deepEqual(block.report.errors, revoke ? ["DEPENDENCY_REVOKED"] : []);
+    finish(8);
+    await tick();
+    assert.deepEqual(block.report.messages, []);
+    assert.equal(block.report.errors.length, revoke ? 1 : 0);
+  }
+});
+
 test("descartar um bloco não revoga a carga compartilhada nem permite efeitos tardios", async () => {
   let finish!: (result: Implementation) => void;
   const registry = api.createRegistry([approved(() => new Promise(resolve => { finish = resolve; }))]);

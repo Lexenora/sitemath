@@ -12,8 +12,11 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
   type TypeNode = Extract<Declaration, { type: "TSTypeAliasDeclaration" }>["typeAnnotation"];
   const aliases = new Map<string, TypeNode>();
   const functions = new Map<string, Signature[]>();
+  let localPromise = false;
   for (const statement of statements) {
     const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (decl?.type === "ImportDeclaration" && decl.specifiers.some(s => s.local.name === "Promise") ||
+        decl && "id" in decl && decl.id?.type === "Identifier" && decl.id.name === "Promise") localPromise = true;
     if (decl?.type === "TSTypeAliasDeclaration" && !decl.typeParameters) {
       if (aliases.has(decl.id.name)) throw Error("AMBIGUOUS_ALIAS");
       aliases.set(decl.id.name, decl.typeAnnotation);
@@ -44,7 +47,11 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
       return scalar(parameter.typeAnnotation.typeAnnotation);
     });
     const variants = functions.get(fn.id.name) ?? [];
-    variants.push({ args, returns: scalar(fn.returnType.typeAnnotation) });
+    const result = fn.returnType.typeAnnotation;
+    if (!localPromise && result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
+        result.typeName.name === "Promise" && result.typeParameters?.params.length === 1) {
+      variants.push({ args, returns: scalar(result.typeParameters.params[0]), async: true });
+    } else variants.push({ args, returns: scalar(result) });
     functions.set(fn.id.name, variants);
   }
   const manifest: Approval["functions"] = Object.create(null);

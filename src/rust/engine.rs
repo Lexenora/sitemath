@@ -14,18 +14,17 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
 unsafe extern "C" {
     fn opcode(pc: u32) -> u32;
     fn target(pc: u32) -> u32;
-    fn test(pc: u32) -> bool;
-    fn effect(pc: u32);
+    fn step(pc: u32, budget: u32) -> u32;
 }
 
 /// Versão do protocolo entre o módulo e a fachada.
 #[unsafe(no_mangle)]
-pub extern "C" fn abi() -> u32 { 1 }
+pub extern "C" fn abi() -> u32 { 2 }
 
-/// 0 indica término normal, 1 indica limite e 2 indica programa incompatível.
+/// 0 indica término, 1 limite, 2 programa incompatível e 3 espera assíncrona.
 #[unsafe(no_mangle)]
-pub extern "C" fn execute(length: u32, mut budget: u32) -> u32 {
-    let mut pc = 0;
+pub extern "C" fn execute(length: u32, mut budget: u32, mut pc: u32) -> u32 {
+    if pc > length { return 2; }
     while pc < length {
         let current = pc;
         pc += 1;
@@ -33,8 +32,12 @@ pub extern "C" fn execute(length: u32, mut budget: u32) -> u32 {
         // não recebem endereços nem acesso à memória ou a outros programas.
         unsafe {
             match opcode(current) {
-                0 => effect(current),
-                1 => if !test(current) { pc = target(current); },
+                op @ (0 | 1) => match step(current, budget) {
+                    0 if op == 1 => pc = target(current),
+                    1 => (),
+                    2 => return 3,
+                    _ => return 2,
+                },
                 2 => pc = target(current),
                 3 => {
                     if budget == 0 { return 1; }

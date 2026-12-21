@@ -4,23 +4,31 @@
 import type { Instruction } from "../engine.js";
 
 declare const __SITEMATH_WASM_HASH__: string;
-let active: Instruction[] = [];
+type Frame = {
+  code: Instruction[];
+  ready?: boolean;
+  wait?: { pc: number; budget: number; pending: Promise<boolean | void> };
+};
+let active: Frame;
 const host = {
-  opcode: (pc: number) => active[pc].op,
+  opcode: (pc: number) => active.code[pc].op,
   target(pc: number) {
-    const i = active[pc];
+    const i = active.code[pc];
     if (i.op !== 1 && i.op !== 2) throw Error("WASM_TARGET");
     return i.target;
   },
-  test(pc: number) {
-    const i = active[pc];
-    if (i.op !== 1) throw Error("WASM_TEST");
-    return i.test();
-  },
-  effect(pc: number) {
-    const i = active[pc];
-    if (i.op !== 0) throw Error("WASM_EFFECT");
-    i.effect();
+  step(pc: number, budget: number) {
+    if (active.ready !== undefined) {
+      const value = active.ready;
+      active.ready = undefined;
+      return Number(value);
+    }
+    const i = active.code[pc];
+    if (i.op !== 0 && i.op !== 1) throw Error("WASM_STEP");
+    const value = i.op === 0 ? i.effect() : i.test();
+    if (!(value instanceof Promise)) return Number(value !== false);
+    active.wait = { pc, budget, pending: value };
+    return 2;
   }
 };
 
@@ -35,7 +43,7 @@ async function initialize() {
     throw Error("WASM_INTEGRITY");
   const { instance } = await WebAssembly.instantiate(bytes, { sitemath: host });
   const { abi, execute } = instance.exports;
-  if (typeof abi !== "function" || abi() !== 1 || typeof execute !== "function") throw Error("WASM_ABI");
+  if (typeof abi !== "function" || abi() !== 2 || typeof execute !== "function") throw Error("WASM_ABI");
   return execute;
 }
 
@@ -44,11 +52,16 @@ const execute = await initialize().catch((cause: unknown) => {
 });
 
 /** Restaura o escopo anterior mesmo em caso de falha ou reentrada. */
-export function runProgram(code: Instruction[], budget: number): boolean {
+export function runProgram(code: Instruction[], budget: number, pc = 0, ready?: boolean): boolean | Promise<boolean> {
   const previous = active;
+  const frame: Frame = { code, ready };
   try {
-    active = code;
-    const result = execute(code.length, budget);
+    active = frame;
+    const result = execute(code.length, budget, pc);
+    if (result === 3 && frame.wait) {
+      const wait = frame.wait;
+      return wait.pending.then(value => runProgram(code, wait.budget, wait.pc, value !== false));
+    }
     if (result !== 0 && result !== 1) throw Error("WASM_PROGRAM");
     return result === 0;
   } finally { active = previous; }

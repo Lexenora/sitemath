@@ -99,6 +99,55 @@ test("imports nos dois motores aguardam aprovações, preservam o ramo opcional 
   } finally { await browser.close(); }
 });
 
+test("as duas máquinas retomam promessas sem repetir expressões ou reiniciar o limite", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const logs = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const results = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const doc = document.implementation.createHTMLDocument();
+        const transcript: string[] = [];
+        const calls: number[] = [];
+        let release!: (value: number) => void;
+        const registry = api.createRegistry([{
+          name: "rates", version: "1.0.0",
+          functions: { times: { args: ["number"], returns: "number", async: true } },
+          load: () => ({ version: "1.0.0", functions: { times(n: number) {
+            calls.push(n);
+            if (n === 10) return new Promise<number>(resolve => { release = resolve; });
+            return Promise.resolve(2 * n);
+          } } })
+        }]);
+        for (const body of [
+          'notify.info(times(1) + times(10)); if (times(2) == 5) { notify.info(99); } else { notify.info(42); }',
+          'for (let i: number = 0; i < 3; i++) { notify.info(times(i + 3)); }'
+        ]) {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = 'import required { times } from "rates"; on.init(() => { ' + body + ' }); on.init(() => { notify.info(77); });';
+          doc.body.append(script);
+        }
+        const instances = api.mount(doc, { registry, maxIterations: 2, onNotify: n => transcript.push(n.message) });
+        for (const block of instances) block.form.addEventListener("sitemath:error", e => transcript.push((e as CustomEvent).detail.code));
+        await new Promise<void>(done => setTimeout(done, 0));
+        const before = transcript.slice();
+        release(20);
+        await new Promise<void>(done => setTimeout(done, 0));
+        results.push({ before, transcript, calls: calls.sort((a, b) => a - b) });
+        instances.forEach(instance => instance.dispose());
+      }
+      return results;
+    }, url + "/sitemath.wasm.mjs");
+    expect(logs[0]).toEqual({ before: ["6", "8", "ITERATION_LIMIT"],
+      transcript: ["6", "8", "ITERATION_LIMIT", "22", "42", "77"], calls: [1, 2, 3, 4, 10] });
+    expect(logs[1]).toEqual(logs[0]);
+  } finally { await browser.close(); }
+});
+
 let server: PreviewServer;
 let url: string;
 test.beforeAll(async () => {

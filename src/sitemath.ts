@@ -201,6 +201,7 @@ const optionalUses = new WeakMap<SiteMathEvent, string[]>();
 /** Propaga uma guarda positiva apenas ao ramo em que ela é verdadeira. */
 function verifyBindings(imports: Binding[], fields: SiteMathField[], events: SiteMathEvent[]) {
   const used = new Set<string>();
+  let reachable = true;
   const aliases = new Map<string, Binding>();
   const protectedId = (id: string) => id === "dependency" || aliases.has(id);
   for (const b of imports) {
@@ -218,7 +219,7 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
         const [name, symbol] = node.args as LiteralExpression[];
         const selected = imports.filter(b => b.library === name.value && (!symbol || b.symbol === symbol.value));
         if (!selected.length) throw new SiteMathError("UNDECLARED_DEPENDENCY", "Dependência não declarada.");
-        for (const b of selected) if (!b.required) used.add(b.alias);
+        for (const b of selected) if (reachable && !b.required) used.add(b.alias);
         return selected.map(b => b.alias);
       }
       const b = target.kind === "identifier" && aliases.get(target.name);
@@ -232,7 +233,11 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
     else if (node.kind === "unary") expression(node.value, guards);
     else if (node.kind === "binary") {
       const left = expression(node.left, guards);
+      const parent = reachable;
+      if (node.left.kind === "literal" && (node.operator === "&&" && !node.left.value ||
+          node.operator === "||" && node.left.value)) reachable = false;
       const right = expression(node.right, node.operator === "&&" ? new Set([...guards, ...left]) : guards);
+      reachable = parent;
       if (node.operator === "&&") return [...left, ...right];
     }
     return [];
@@ -243,8 +248,12 @@ function verifyBindings(imports: Binding[], fields: SiteMathField[], events: Sit
       if (s.kind === "assign") { expression(s.left, guards); expression(s.right, guards); }
       if (s.kind === "if") {
         const positive = expression(s.test, guards);
+        const parent = reachable;
+        reachable = parent && (s.test.kind !== "literal" || Boolean(s.test.value));
         block(s.consequent, new Set([...guards, ...positive]));
+        reachable = parent && (s.test.kind !== "literal" || !s.test.value);
         block(s.alternate, guards);
+        reachable = parent;
       }
       if (s.kind === "for" || s.kind === "forOf") {
         if (protectedId(s.id)) throw new SiteMathError("BINDING_CONFLICT", "Contador em conflito.");
@@ -429,9 +438,11 @@ interface RuntimeScope { [extensions]?: Awaited<ReturnType<typeof bind>>; locals
 interface Reference { target: Record<string, unknown>; key: string; }
 
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null; }
-function getReference(node: Expression, scope: RuntimeScope): Reference {
+type Evaluation<T> = Generator<Promise<unknown>, T, unknown>;
+
+function* getReference(node: Expression, scope: RuntimeScope): Evaluation<Reference> {
   if (node.kind === "identifier") return { target: Object.hasOwn(scope.fields, node.name) ? scope.fields : scope, key: node.name };
-  if (node.kind === "member") { const object = evaluate(node.object, scope); if (!isRecord(object) || !Object.hasOwn(object, node.property)) throw new SiteMathError("INVALID_REFERENCE", "Referencia invalida."); return { target: object, key: node.property }; }
+  if (node.kind === "member") { const object = yield* evaluate(node.object, scope); if (!isRecord(object) || !Object.hasOwn(object, node.property)) throw new SiteMathError("INVALID_REFERENCE", "Referencia invalida."); return { target: object, key: node.property }; }
   throw new SiteMathError("INVALID_REFERENCE", "Referencia invalida.");
 }
 
@@ -473,16 +484,22 @@ function bounded(input: unknown, count: number): unknown[] {
 }
 
 /** Avalia somente referências próprias e chamadas da superfície pública da DSL. */
-function evaluate(node: Expression, scope: RuntimeScope): unknown {
+function* evaluateArgs(args: Expression[], scope: RuntimeScope): Evaluation<unknown[]> {
+  const values = [];
+  for (const argument of args) values.push(yield* evaluate(argument, scope));
+  return values;
+}
+
+function* evaluate(node: Expression, scope: RuntimeScope): Evaluation<unknown> {
   if (node.kind === "literal") return node.value;
   if (node.kind === "identifier") { if (Object.hasOwn(scope.fields, node.name)) return scope.fields[node.name]; if (!Object.hasOwn(scope, node.name)) throw new SiteMathError("UNKNOWN_IDENTIFIER", `Identificador desconhecido: ${node.name}`); return scope[node.name]; }
-  if (node.kind === "member") { const reference = getReference(node, scope); return reference.target[reference.key]; }
-  if (node.kind === "unary") { const value = evaluate(node.value, scope); return node.operator === "!" ? !value : -Number(value); }
+  if (node.kind === "member") { const reference = yield* getReference(node, scope); return reference.target[reference.key]; }
+  if (node.kind === "unary") { const value = yield* evaluate(node.value, scope); return node.operator === "!" ? !value : -Number(value); }
   if (node.kind === "binary") {
-    const a = evaluate(node.left, scope);
-    if (node.operator === "&&") return a && evaluate(node.right, scope);
-    if (node.operator === "||") return a || evaluate(node.right, scope);
-    const b = evaluate(node.right, scope);
+    const a = yield* evaluate(node.left, scope);
+    if (node.operator === "&&") return a && (yield* evaluate(node.right, scope));
+    if (node.operator === "||") return a || (yield* evaluate(node.right, scope));
+    const b = yield* evaluate(node.right, scope);
     switch (node.operator) {
       case "==": return a === b;
       case "!=": return a !== b;
@@ -497,30 +514,39 @@ function evaluate(node: Expression, scope: RuntimeScope): unknown {
   if (node.kind === "call") {
     const linked = scope[extensions];
     if (linked && node.callee.kind === "identifier" && linked.has(node.callee.name)) {
-      return linked.call(node.callee.name, node.args.map(arg => evaluate(arg, scope)));
+      const result = linked.call(node.callee.name, yield* evaluateArgs(node.args, scope));
+      return result instanceof Promise ? yield result : result;
     }
     if (linked && node.callee.kind === "member" && node.callee.object.kind === "identifier" &&
         node.callee.object.name === "dependency" && node.callee.property === "available") {
       const [name, symbol] = node.args as LiteralExpression[];
       return linked.query(name.value as string, symbol?.value as string | undefined);
     }
-    const reference = getReference(node.callee, scope); const callable = reference.target[reference.key];
+    const reference = yield* getReference(node.callee, scope); const callable = reference.target[reference.key];
     const approved = (reference.target === scope && ["price", "sum", "min", "max", "limit", "select"].includes(reference.key))
       || (reference.target === scope.notify && ["info", "debug", "success", "error"].includes(reference.key))
       || (reference.target === scope.event && reference.key === "preventDefault" && scope.submitting === true);
     if (!approved || typeof callable !== "function") throw new SiteMathError("INVALID_CALL", "Chamada invalida.");
-    return (callable as (...args: unknown[]) => unknown)(...node.args.map((argument) => evaluate(argument, scope)));
+    return (callable as (...args: unknown[]) => unknown)(...(yield* evaluateArgs(node.args, scope)));
   }
   throw new SiteMathError("INVALID_EXPRESSION", "Expressao nao avaliavel.");
 }
 
 /** Traduz o programa validado uma vez por ação. Os motores não analisam texto. */
-function execute(statements: Statement[], scope: RuntimeScope, budget: number, signal: AbortSignal): void {
+function execute(statements: Statement[], scope: RuntimeScope, budget: number, signal: AbortSignal): void | Promise<void> {
   const code: Instruction[] = [];
   const iterators = new Set<Iterator<unknown>>();
-  const effect = (fn: () => void) => code.push({ op: 0, effect() { signal.throwIfAborted(); fn(); } });
-  const branch = (test: () => boolean) => {
-    const instruction = { op: 1 as const, test() { signal.throwIfAborted(); return test(); }, target: 0 };
+  // Uma continuação por instrução. Somente uma promessa autorizada interrompe o caminho síncrono.
+  function advance<T>(task: Evaluation<T>, value?: unknown): T | Promise<T> {
+    signal.throwIfAborted();
+    scope[extensions]?.check();
+    const state = task.next(value);
+    if (state.done) return state.value;
+    return state.value.then(result => advance(task, result));
+  }
+  const effect = (fn: () => Evaluation<void>) => code.push({ op: 0, effect: () => advance(fn()) });
+  const branch = (test: () => Evaluation<boolean>) => {
+    const instruction = { op: 1 as const, test: () => advance(test()), target: 0 };
     code.push(instruction);
     return instruction;
   };
@@ -532,16 +558,16 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: number, s
     for (const statement of block) {
       switch (statement.kind) {
         case "return": code.push({ op: 4 }); break;
-        case "expression": effect(() => { evaluate(statement.expression, scope); }); break;
-        case "assign": effect(() => {
-          const { target, key } = getReference(statement.left, scope);
+        case "expression": effect(function* () { yield* evaluate(statement.expression, scope); }); break;
+        case "assign": effect(function* () {
+          const { target, key } = yield* getReference(statement.left, scope);
           if (!(target === scope.fields && Object.hasOwn(target, key)) && !(target === scope && scope.locals.has(key)))
             throw new SiteMathError("INVALID_ASSIGNMENT", "Atribuicao nao permitida.");
-          const value = evaluate(statement.right, scope);
+          const value = yield* evaluate(statement.right, scope);
           target[key] = statement.operator === "=" ? value : arithmetic(statement.operator[0], Number(target[key]), Number(value));
         }); break;
         case "if": {
-          const alternate = branch(() => Boolean(evaluate(statement.test, scope)));
+          const alternate = branch(function* () { return Boolean(yield* evaluate(statement.test, scope)); });
           emitBlock(statement.consequent);
           const end = { op: 2 as const, target: 0 };
           code.push(end);
@@ -552,18 +578,18 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: number, s
         }
         case "for": {
           const { id } = statement;
-          effect(() => {
+          effect(function* () {
             if (statement.updateId !== id) throw new SiteMathError("INVALID_FOR_UPDATE", "Contador divergente.");
             local(id);
-            scope[id] = evaluate(statement.init, scope);
+            scope[id] = yield* evaluate(statement.init, scope);
           });
           const top = code.length;
-          const done = branch(() => Boolean(evaluate(statement.test, scope)));
+          const done = branch(function* () { return Boolean(yield* evaluate(statement.test, scope)); });
           code.push({ op: 3 });
           emitBlock(statement.body);
-          effect(() => {
+          effect(function* () {
             const current = Number(scope[id]);
-            const delta = statement.updateValue === null ? 1 : Number(evaluate(statement.updateValue, scope));
+            const delta = statement.updateValue === null ? 1 : Number(yield* evaluate(statement.updateValue, scope));
             scope[id] = arithmetic(statement.update[0], current, delta);
           });
           code.push({ op: 2, target: top });
@@ -572,15 +598,15 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: number, s
         }
         case "forOf": {
           let iterator: Iterator<unknown>;
-          effect(() => {
-            const values = evaluate(statement.iterable, scope) as Iterable<unknown>;
+          effect(function* () {
+            const values = (yield* evaluate(statement.iterable, scope)) as Iterable<unknown>;
             if (!values || typeof values[Symbol.iterator] !== "function") throw new SiteMathError("INVALID_ITERABLE", "Colecao invalida.");
             local(statement.id);
             iterator = values[Symbol.iterator]();
             iterators.add(iterator);
           });
           const top = code.length;
-          const done = branch(() => {
+          const done = branch(function* () {
             const item = iterator.next();
             if (item.done) { iterators.delete(iterator); return false; }
             scope[statement.id] = item.value;
@@ -596,11 +622,17 @@ function execute(statements: Statement[], scope: RuntimeScope, budget: number, s
     }
   }
   emitBlock(statements);
-  try {
-    if (!runProgram(code, budget)) throw new SiteMathError("ITERATION_LIMIT", "Limite de iterações excedido.");
-  } finally {
+  function close() {
     for (const iterator of [...iterators].reverse()) iterator.return?.();
   }
+  function validate(ok: boolean) {
+    if (!ok) throw new SiteMathError("ITERATION_LIMIT", "Limite de iterações excedido.");
+  }
+  let result: boolean | Promise<boolean>;
+  try { result = runProgram(code, budget); }
+  catch (error) { close(); throw error; }
+  if (result instanceof Promise) return result.then(validate).finally(close);
+  try { validate(result); } finally { close(); }
 }
 
 /** Converte código SiteMath em uma árvore sintática validada. */
@@ -777,10 +809,16 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
           price: (value: unknown): unknown => { if (!config.price) throw new SiteMathError("PRICE_RESOLVER_MISSING", "Resolvedor price ausente."); return config.price(value); },
           limit: (values: unknown, limit: unknown): unknown[] => bounded(values, Math.min(Number(limit), config.maxIterations))
         };
-        for (const action of actions) execute(action.body, { ...scope, locals: new Set() }, config.maxIterations, signal);
-        if (signal.aborted) return;
-        syncControls(ast.fields, fields, controls);
-        if (name !== "error") errorRegion.textContent = "";
+        const resume = (start: number): void | Promise<void> => {
+          for (let i = start; i < actions.length; i++) {
+            const wait = execute(actions[i].body, { ...scope, locals: new Set() }, config.maxIterations, signal);
+            if (wait) return wait.then(() => resume(i + 1));
+          }
+          if (signal.aborted) return;
+          syncControls(ast.fields, fields, controls);
+          if (name !== "error") errorRegion.textContent = "";
+        };
+        return resume(0);
       };
       const pending = linked?.prepare(actions.flatMap(action => optionalUses.get(action) ?? []));
       return pending ? pending.then(dispatch) : dispatch();

@@ -17,10 +17,10 @@ export interface Binding {
 /** Tipos primitivos que podem cruzar a fronteira de uma função pura. */
 export type ScalarType = "string" | "boolean" | "number";
 /** Contrato de chamada com aridade exata, sem acesso a objetos da linguagem. */
-export interface Signature { args: readonly ScalarType[]; returns: ScalarType }
+export interface Signature { args: readonly ScalarType[]; returns: ScalarType; async?: boolean }
 /** Superfície fornecida pelo anfitrião após o carregamento da versão aprovada. */
 export interface Implementation { version: string; functions: Record<string, unknown> }
-/** Aprovação explícita de um conjunto de funções síncronas do anfitrião. */
+/** Aprovação explícita de funções escalares do anfitrião. */
 export interface Approval {
   name: string;
   version: string;
@@ -74,11 +74,12 @@ export function createRegistry(approvals: readonly Approval[]): Registry {
       const copies: Signature[] = [];
       for (const variant of variants) {
         if (!Array.isArray(variant?.args) || !Array.from(variant.args).every(t => types.has(t)) ||
-            !types.has(variant.returns)) fail("INVALID_SIGNATURE");
+            !types.has(variant.returns) || (variant.async !== undefined && typeof variant.async !== "boolean"))
+          fail("INVALID_SIGNATURE");
         const key = variant.args.join(",");
         if (unique.has(key)) fail("AMBIGUOUS_SIGNATURE");
         unique.add(key);
-        copies.push({ args: [...variant.args], returns: variant.returns });
+        copies.push({ args: [...variant.args], returns: variant.returns, async: variant.async === true });
       }
       signatures.set(name, copies);
     }
@@ -173,6 +174,7 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
   await prepare([]);
   if (signal.aborted) throw Error("DISPOSED");
   check();
+  const required = new Set(declarations.filter(b => b.required).map(b => entries!.get(b.library)!));
   return {
     check, prepare,
     has(alias: string) { return declarations.some(b => b.alias === alias); },
@@ -191,6 +193,33 @@ export async function bind(imports: readonly Binding[], registry: Registry | nul
       const fn = entry.calls.get(binding.symbol)!;
       let result: unknown;
       try { result = fn(...args); } catch { fail("EXTENSION_FAILED", binding); }
+      if (spec.async) {
+        const owners = new Set([...required, entry]);
+        return new Promise<unknown>((resolve, reject) => {
+          let done = false;
+          const finish = (value: unknown, failed = false) => {
+            if (done) return;
+            done = true;
+            signal.removeEventListener("abort", cancel);
+            for (const owner of owners) owner.controller.signal.removeEventListener("abort", cancel);
+            try {
+              signal.throwIfAborted();
+              check();
+              if (!available(binding)) fail("DEPENDENCY_REVOKED", binding);
+              if (failed) fail("EXTENSION_FAILED", binding);
+              if (!matches(value, spec.returns)) fail("INVALID_EXTENSION_RESULT", binding);
+              resolve(value);
+            } catch (error) { reject(error); }
+          };
+          const cancel = () => finish(undefined, true);
+          // Reconhece Promise inclusive de outro contexto, sem chamar then de objetos arbitrários.
+          try { Promise.prototype.then.call(result, (value: unknown) => finish(value), cancel); }
+          catch { finish(undefined); return; }
+          if (signal.aborted || [...owners].some(owner => owner.controller.signal.aborted)) { cancel(); return; }
+          signal.addEventListener("abort", cancel, { once: true });
+          for (const owner of owners) owner.controller.signal.addEventListener("abort", cancel, { once: true });
+        });
+      }
       if (result instanceof Promise) { void result.catch(() => {}); fail("INVALID_EXTENSION_RESULT", binding); }
       if (!available(binding) || !matches(result, spec.returns)) fail("INVALID_EXTENSION_RESULT", binding);
       return result;

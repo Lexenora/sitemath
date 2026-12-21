@@ -676,7 +676,11 @@
     {
       "artifacts": [
         "guides/technical.md",
+        "scripts/extension-manifest.ts",
+        "src/engine.ts",
         "src/extensions.ts",
+        "src/rust/engine.mts",
+        "src/rust/engine.rs",
         "src/sitemath.ts",
         "tests/extensions.test.ts",
         "tests/site.test.ts",

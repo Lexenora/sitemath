@@ -1,5 +1,13 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-011, FT-013 e FT-017 · retomada assíncrona
+
+[CI de 54dbf84](https://github.com/Lexenora/sitemath/actions/runs/50708408993) aprovada. O motor TS e a ABI interna 2 de Rust/WASM retomam expressões sem repetir chamadas ou reiniciar o orçamento. Aprovação com async explícito, validação da promessa e do escalar, recusa de then arbitrário, descarte e revogação. Consultas opcionais em ramos literais inalcançáveis não carregam o recurso. As condições dinâmicas mantêm a preparação por evento. O extrator reconhece retorno Promise escalar direto. O anfitrião é responsável por interromper operações externas próprias.
+
+npm run check:all local em Node 24.24.0, 4 testes documentais, 49 de produto, 8 de navegador. O controle concorrente verificou os cinco argumentos sem duplicação, o limite no segundo bloco e a retomada no primeiro com 22, 42 e 77. Lint, tipos, builds, seis ambientes e pacote de nove arquivos aprovados. JS 36,47 kB, gzip 13,55. Fachada ES 50,90 kB, gzip 15,82. Sem aceite global da FT.
+
+Próxima unidade de FT-013. O extrator deve reconhecer listas de exportação locais em arquivos de tipos, sem conceder acesso a nomes privados, exportações só de tipos ou módulos de terceiros. Em vez de delegar a invenção de novos controles, a unidade recebe verificador pronto. Node 24 com --test .tmp/local-exports.test.cjs recompila com o compilador do projeto, exercita os 12 testes de manifesto e dois controles novos, sem rede. Base de 13 aprovações e uma falha NOT_EXPORTED:rate. SHA-256 do verificador a392f75310c0902c9d813eb31c021e2a1c513b8e74cb9dd857dbd37851af5ab4. Alvo exclusivo scripts/extension-manifest.ts, SHA-256 local 273dc4d0fc5b358e863f21bddcbfd97353d0681af12eef5d9a851b5fa56d97cf. Risco 5/10 por ferramenta de build isolada e reversível sem execução do conteúdo das declarações. Leitura de um arquivo e cerca de 7 mil tokens totais previstos. A memória de escrita recomenda delimitar leitura e confirmar o diff. Integrar controles permanentes e guia somente após revisão, CI e validação pelo supervisor. Compactação manual nativa indisponível.
+
 ## FT-013 e FT-017 · guardas entre bibliotecas
 
 [CI cc3faf2](https://github.com/Lexenora/sitemath/actions/runs/50707055977) aprovada. Dry-runs release 0.0.2 e publish válidos, montagem local interrompida por MANIFESTO_FONTE_AUSENTE. Portal com dois estados e três referências, ZIP documental gerado duas vezes com SHA-256 52aaf310471f157967dc0dfc0f5eb59a9cb4d3b2f7c325a9df20a8cf74fbbb1b. Prévia local .tmp/sitemath-preview-cc3faf2.zip com SHA-256 3d9452f065bbf64c857088733e6deed7769eadc72dc6c606afcfc0a9556c083d.
