@@ -1,0 +1,5 @@
+Release v0.0.16
+
+- 615a0d0 chore: prepara release v0.0.16
+- 1530352 Cancelar promessas de extensões por chamada sem interromper outros formulários
+- c9958d8 Registrar a entrega do vínculo de contrato e a validação pública da v0.0.15
