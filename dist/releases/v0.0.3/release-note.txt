@@ -1,0 +1,7 @@
+Release v0.0.3
+
+- 6c293bf chore: prepara release v0.0.3
+- 31a93ec Verificar negação e interseção de guardas nos dois motores
+- b856190 ajuste: sincroniza governanca v0.1.25
+- 9b42ef7 Restringir chamadas opcionais aos caminhos que comprovam disponibilidade
+- eb02b52 Confirmar os bytes públicos após o processamento do npm e registrar a v0.0.2
