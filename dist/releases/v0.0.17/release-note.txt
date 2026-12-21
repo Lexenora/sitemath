@@ -1,0 +1,5 @@
+Release v0.0.17
+
+- c0aabd0 chore: prepara release v0.0.17
+- 8343587 Preparar literais de extensão em fases isoladas antes dos efeitos do programa
+- 7aca7f9 Isolar tentativas de Pages e verificar a indexação do artefato da revisão
