@@ -1,6 +1,6 @@
 # FT-013 e FT-017 · evidências por critério do §20
 
-A coluna de origem aponta para os 35 critérios consecutivos do [pedido preservado](../../requests/FT-012/request.md#L399). Base inicial em 28ebf83. As provas adicionais acompanham os incrementos registrados em execucao.md. As observações delimitam o que cada prova sustenta. O aceite integral continua aberto.
+A coluna de origem aponta para os 35 critérios consecutivos do [pedido preservado](../../requests/FT-012/request.md#L399). Base inicial em 28ebf83. As provas adicionais acompanham os incrementos registrados em execucao.md. As observações delimitam o que cada prova sustenta. O aceite técnico da FT-013 abrange os perfis definidos no §20. A validação humana e o aceite das demais frentes permanecem separados.
 
 As referências abreviadas apontam para [runtime](../../../../tests/runtime.test.ts), [site](../../../../tests/site.test.ts), [extensions](../../../../tests/extensions.test.ts), [approval](../../../../tests/approval.test.ts), [manifest](../../../../tests/manifest.test.ts) e [infix-matrix](../../../../tests/infix-matrix.ts). As massas de [importação](../../../../tests/fixtures/imports.json) e [isolamento](../../../../tests/fixtures/registry-realm.cjs) são compartilhadas. Os resultados e as medições estão no [registro de execução](execucao.md).
 
@@ -40,7 +40,7 @@ As referências abreviadas apontam para [runtime](../../../../tests/runtime.test
 | [430](../../requests/FT-012/request.md#L430) | Descarte | site · eventos, promessa por formulário, hook e literal | Sinal por chamada, ouvintes, encerramento de Worker e revogação. Adaptadores externos precisam cooperar. |
 | [431](../../requests/FT-012/request.md#L431) | Ferramentas de build | runtime · dois bundles reais | Comparação em memória com dist, sem importações externas, Ajv ou Babel nos motores. |
 | [432](../../requests/FT-012/request.md#L432) | Extensão customizada | site · literais, operadores e membros | Implementações de teste fornecidas pelo anfitrião sem adicionar código específico no núcleo. |
-| [433](../../requests/FT-012/request.md#L433) | Reutilização | src/extensions.ts, src/worker-hook.ts, scripts/association.ts | Mesmo parser, registro e canais de diagnóstico. O Worker existente processa as novas fases. Revisar o conjunto antes da norma. |
+| [433](../../requests/FT-012/request.md#L433) | Reutilização | src/extensions.ts, src/worker-hook.ts, scripts/association.ts | Mesmo parser, registro e canais de diagnóstico. O Worker existente processa as novas fases. Conjunto revisado na v0.0.20. |
 
 ## Medições acumuladas
 
@@ -73,10 +73,27 @@ node -e 'const fs=require("node:fs"),{execFileSync}=require("node:child_process"
 
 A v0.0.2 já continha o registro. Desde então o JS aumentou 4.495 bytes gzip (32,1%) e a fachada 5.103 (31,2%). Os incrementos que introduziram o Worker e os literais, v0.0.14 e v0.0.17, somaram 2.114 bytes gzip no JS e 2.428 na fachada. As demais variações incluem o registro e as APIs de integração. A linha de base anterior às sete frentes, f3c0b51, tinha apenas JS com cerca de 5,05 kB gzip. A mudança desde essa base abrange também os motores e a adoção das dependências. As medições delimitam o custo, sem estabelecer por si só a proporcionalidade. O RCF não fixa um orçamento numérico para o bundle.
 
-## Conferências restantes
+## Conferência final da FT-013
 
 Os testes de scalarInputs em manifest e site cobrem a extração de parâmetros opcionais e anuláveis. Somente escalares atravessam a fronteira, com omissão final preservada. A linha 139 do RCF e os testes de requirements distinguem gramática 0.1, versão da integração, referência dos tipos e versões internas. A política do anfitrião fixa o digest da associação e confere conjuntos exatos de capacidades e dependências. A ferramenta rejeita autoconcessão e divergências antes de gerar a aprovação. O anfitrião verifica instalação, conduta e isolamento do adaptador. As declarações não certificam o comportamento real.
 
 O carregador mantém uma operação compartilhada enquanto a aprovação é válida. O teste de carga rejeitada verifica fim do sinal em cinco casos, preservação do diagnóstico sem nova carga e recuperação por troca. A matriz de contrato exato comprova, nos dois motores, a recusa de assinaturas ausentes ou antigas antes de anexar o formulário, inclusive após troca de versão interna. A carga válida mantém seu sinal até revogação. As provas de cancelamento de promessa, fluxo, eventos e Worker continuam independentes.
 
-A verificação de política acrescenta somente ferramentas de build. O encerramento de cargas rejeitadas acrescentou 15 bytes gzip ao JS e 10 à fachada. Em conjunto, os incrementos de Worker e literais correspondem a 11,4% do JS e 11,3% da fachada atuais em gzip, incluindo validação e integração. O custo é mensurável. Os perfis externos ficam fora do núcleo e o teste dos módulos reais impede inclusão de ferramentas. A avaliação de dimensão é técnica e relativa aos artefatos publicados, sem inventar um limite. Antes da FT-014, conferir a entrega pública, estabilização e rastreabilidade do §20. A medição em hardware físico limitado segue separada na FT-018.
+A verificação de política acrescenta somente ferramentas de build. O encerramento de cargas rejeitadas acrescentou 15 bytes gzip ao JS e 10 à fachada. Em conjunto, os incrementos de Worker e literais correspondem a 11,4% do JS e 11,3% da fachada atuais em gzip, incluindo validação e integração. O custo é mensurável. Os perfis externos ficam fora do núcleo e o teste dos módulos reais impede inclusão de ferramentas. A avaliação de dimensão é técnica e relativa aos artefatos publicados, sem inventar um limite. O incremento dos hooks mantém o código específico de cada biblioteca fora do núcleo e compartilha o mesmo protocolo entre os perfis. Com base nas medições e no inventário de módulos, considero o custo proporcional às funções de isolamento e validação adicionadas. A medição em hardware físico limitado segue separada na FT-018.
+
+## Vínculos da revisão estável
+
+A publicação da v0.0.20 foi conferida em f5284db. Novamente passaram 177 testes em check:all e, à parte, duas provas de precedência com a matriz exaustiva de 395.136 combinações. Os 35 critérios acima foram confrontados com o código e os testes. As verificações comuns de ferramenta, tamanho e arquitetura são compartilhadas. Os comportamentos observáveis no navegador foram exercitados nas duas entradas. O alcance externo termina no adaptador aprovado. Persistência, operações externas e isolamento do código do anfitrião exigem sua cooperação.
+
+| Linha do RCF | Commit material | Evidência complementar |
+| --- | --- | --- |
+| 131 | ef24148 | Cabeçalho e inspeção imutável sem carga |
+| 133 | 26e839f | Carga rejeitada sem efeito e diagnóstico reutilizado |
+| 135 | 9b42ef7 | Prova de guarda com corpus de 31a93ec |
+| 137 | 26e839f | Compartilhamento, término de carga e troca de 033b34e |
+| 139 | 26e839f | Associações, tipos, eventos de 1194874 e entradas de 668a4c4 |
+| 141 | 8343587 | Domínio de tokens e precedência de 1dc439e |
+| 143 | 8343587 | Fases de literal e operador isolado de 69944bb |
+| 145 | 1530352 | Promessa cancelável, eventos, leitores e iteradores |
+
+O commit 65a4927 sincronizou os oito parágrafos nos três idiomas. O mapa registra o hash completo de cada mudança material e o da sincronização. As demais entradas e os textos sem marcadores foram comparados à base f5284db. A atualização da norma da FT-014 só passa a depender de contratos efetivamente verificados.

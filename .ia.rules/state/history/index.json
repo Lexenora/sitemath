@@ -23,6 +23,13 @@
       "state": "pendente-validacao"
     },
     {
+      "id": "FT-013",
+      "name": "Extensibilidade controlada",
+      "path": ".ia.rules/state/history/FT-013.ia",
+      "sha256": "c436ee9df204ef18d2b51ed18c2801246555b47232b9ab21bdc5ba31fdecca5a",
+      "state": "pendente-validacao"
+    },
+    {
       "id": "FT-016",
       "name": "Contrato de qualidade e publicação",
       "path": ".ia.rules/state/history/FT-016.ia",
