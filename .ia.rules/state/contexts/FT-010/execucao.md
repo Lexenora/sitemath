@@ -1,5 +1,13 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-011, FT-013, FT-017 e FT-019 · após 29850e7
+
+[CI Linux](https://github.com/Lexenora/sitemath/actions/runs/50729102981) aprovada. O WASM do rustc 1.91.1 tem SHA-256 020161faa1e9ab509869de9c488c8ba7ac226ec154cbd2bfb4924b6674e02daf nos builds Linux e Windows. A [sonda OIDC inicial](https://github.com/Lexenora/sitemath/actions/runs/50729102941/attempts/1) recebeu HTTP 404 do npm. Após a configuração do mantenedor, a [segunda tentativa](https://github.com/Lexenora/sitemath/actions/runs/50729102941/attempts/2) obteve OIDC_EXCHANGE_OK para Lexenora/sitemath, release.yml e @jeancarloem/sitemath. Ambos os jobs de publicação ficaram de fora por ausência de gatilho. Sem login local.
+
+§20, filtragem de declarações. Constantes de função, aliases de protocolos, tipos entre parênteses e sobrecargas locais com assinaturas de chamada. Uma classe genérica exportada por padrão com nome Promise contornava a verificação de nomes locais. Falha reproduzida e corrigida também para os iteráveis. Rejeitados ciclos, propriedades, construtores e parâmetros não suportados. O guia técnico contém o exemplo. npm run check:all em Node 24 aprovado com 4 testes documentais, 62 testes de produto, 9 de Chrome, seis alvos, builds, lint, tipos, pacote, doctor e rastreabilidade.
+
+O primeiro incremento do ciclo corresponde ao runtime de dois motores do §19. Mesma linguagem SiteMath com DSLens nos seletores e FormulaKit nos cálculos cobertos. Paridade no Chrome por tests/site.test.ts, duas entradas isoladas, falhas de carga, eventos, diagnósticos, cache, valores, limites, importações e cancelamento. Os perfis de extensão permanecem parciais. A entrega de 0.0.2 depende da cadeia oficial. As FTs 014 e 015 aguardam a estabilização do §20.
+
 ## FT-019 · ensaio da distribuição após ac652e3
 
 Em Node 24.24.0, npm run check:all passou com 4 testes documentais, 58 do produto e 9 de navegador, lint, tipos, builds, seis alvos e validação do pacote. A execução direta do JS de montagem sem o ambiente do npm falhou com NPM_CLI_REQUIRED. Pelo script npm run release:asset -- 0.0.2, dois empacotamentos coincidiram. Nove arquivos, SHA-512 em base64 ZcbYMpWoIZkc1Vt/Zh23xOJtmteWlE78K+TdmC9HxMNpTb+HofnBk3IkIYujDPmFzGMnBaHOz/iPICKwtekpsA==. O verificador rejeitou a projeção de versão divergente. Simulações de release e publish aprovadas.

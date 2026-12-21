@@ -627,6 +627,7 @@
     },
     {
       "artifacts": [
+        "guides/technical.md",
         "package-lock.json",
         "scripts/extension-manifest.ts",
         "src/extensions.ts",

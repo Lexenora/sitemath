@@ -93,4 +93,15 @@ A função só pode aparecer como fonte direta do laço. O SiteMath pede um item
 
 No build deste repositório, use `signaturesFromTypes` de `scripts/extension-manifest.ts` com o texto de um arquivo `.d.ts` e a lista de funções públicas permitidas. O resultado preenche `functions` na aprovação. Ele aceita declarações exportadas diretamente e listas de funções locais, resolve aliases escalares locais e preserva sobrecargas distinguíveis. Por exemplo, com `declare function calculate(n: number): number; export { calculate as rate };`, selecione `rate`. O nome local `calculate` continua privado. Listas exclusivas de tipos, exportação padrão e reexportações de módulos externos não concedem acesso. Nomes públicos com origens conflitantes geram `AMBIGUOUS_EXPORT`. O analisador Babel fica nas ferramentas. O extrator reconhece retornos diretos `Promise<T>`, `Iterable<T>` e `AsyncIterable<T>` com item escalar compatível quando os nomes desses tipos não foram redefinidos localmente. Outros genéricos, tipos externos, objetos e parâmetros opcionais ficam fora desse perfil.
 
+Uma constante pode declarar uma função ou um conjunto de assinaturas de chamada. O extrator segue aliases locais também no retorno, inclusive para promessas e iteráveis. Com estas declarações, selecione apenas `rate` e forneça a implementação pelo registro do anfitrião.
+
+```ts
+type Amount = number;
+type Pending = Promise<Amount>;
+type Calculate = (amount: Amount) => Pending;
+export declare const rate: Calculate;
+```
+
+O resultado descreve um argumento numérico e um retorno numérico assíncrono. Nenhuma chamada ocorre durante a extração. Variáveis mutáveis, construtores e tipos que misturam chamadas e propriedades ficam fora desse perfil. Um alias não habilita tipos importados nem contorna a verificação dos nomes dos protocolos.
+
 Consulte os comentários de API gerados de `src/sitemath.ts`, o [guia de uso](usage.md) e o [RCF](../RCF.md).

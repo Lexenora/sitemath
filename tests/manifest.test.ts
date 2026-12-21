@@ -5,6 +5,46 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { signaturesFromTypes } = require(process.cwd() + "/.tmp/tools/scripts/extension-manifest.js");
 
+test("constantes de função expõem somente a seleção e seguem aliases de itens e retornos", () => {
+  for (const [wrapper, iteration] of [["Iterable", "sync"], ["AsyncIterable", "async"]]) {
+    const result = signaturesFromTypes(`
+      type Row = string;
+      type Stream = ${wrapper}<Row>;
+      type Read = ((key: (number)) => Stream);
+      export declare const rows: Read, internal: { secret: string };
+      export declare function list(): Stream;
+    `, ["list", "rows"]);
+    assert.deepEqual({ ...result }, {
+      list: { args: [], returns: "string", iteration },
+      rows: { args: ["number"], returns: "string", iteration }
+    });
+  }
+});
+
+test("constantes recusam ciclos, propriedades, construtores, genéricos, parâmetros inseguros e módulos externos", () => {
+  for (const [source, message] of [
+    ["type A = (A); export declare const f: A;", "UNSUPPORTED_TYPE"],
+    ["export declare const f: { (): number; secret: string };", "UNSUPPORTED_SIGNATURE"],
+    ["export declare const f: { new(): number };", "UNSUPPORTED_SIGNATURE"],
+    ["export declare const f: <T>(x: T) => T;", "UNSUPPORTED_SIGNATURE"],
+    ["export declare const f: (this: string) => boolean;", "UNSUPPORTED_PARAMETER"],
+    ["export declare const f: (x?: number) => boolean;", "UNSUPPORTED_PARAMETER"],
+    ["export declare const f: (x: Promise<string>) => number;", "UNSUPPORTED_TYPE"],
+    ["export declare let f: () => boolean;", "NOT_EXPORTED:f"],
+    ['import type { Fn } from "untrusted"; export declare const f: Fn;', "UNSUPPORTED_TYPE"]
+  ]) assert.throws(() => signaturesFromTypes(source, ["f"]), { message });
+});
+
+test("um alias de retorno não contorna o bloqueio de protocolos com significado local", () => {
+  for (const name of ["Promise", "Iterable", "AsyncIterable"]) {
+    for (const prefix of [`type ${name}<T> = T;`, `import type { ${name} } from "other";`,
+      `export default class ${name}<T> {}`]) {
+      const source = prefix + `type Result = ${name}<string>; export declare const f: () => Result;`;
+      assert.throws(() => signaturesFromTypes(source, ["f"]), { message: "UNSUPPORTED_TYPE" });
+    }
+  }
+});
+
 test("signaturesFromTypes: INVALID_SELECTION para seleção vazia ou duplicada", () => {
   assert.throws(() => signaturesFromTypes("", []), { message: "INVALID_SELECTION" });
   assert.throws(() => signaturesFromTypes("", ["foo", "foo"]), { message: "INVALID_SELECTION" });

@@ -154,6 +154,25 @@ test("o build segue aliases transitivos e sobrecargas sem expor a biblioteca int
   assert.throws(() => api.createRegistry([{ ...approved(() => values()), functions: ambiguous }]), { code: "AMBIGUOUS_SIGNATURE" });
 });
 
+test("constantes com sobrecargas e retornos transitivos alimentam o registro sem executar o módulo", async () => {
+  const functions = signaturesFromTypes(`
+    type Amount = number;
+    type Pending = Promise<Amount>;
+    type Later = Pending;
+    type Action = { (x: Amount): Later; (x: string): string };
+    declare const local: Action, ignored: unknown;
+    export { local as double };
+  `, ["double"]);
+  assert.deepEqual({ ...functions }, { double: [
+    { args: ["number"], returns: "number", async: true }, { args: ["string"], returns: "string" }
+  ] });
+  const registry = api.createRegistry([{ ...approved(() => values((x: number | string) =>
+    typeof x === "number" ? Promise.resolve(x * 2) : x + x)), functions }]);
+  const block = mount(required + init(call + 'notify.info(twice("x"));'), registry);
+  await tick();
+  assert.deepEqual(block.report, { attached: 1, messages: ["8", "xx"], errors: [] });
+});
+
 test("declarações lógicas com alias são metadados, com posição e sem resolução", () => {
   assert.deepEqual(api.parse(required + init(call)).imports, [
     { library: "rates", symbol: "double", alias: "twice", line: 1, column: 19, required: true }

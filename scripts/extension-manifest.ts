@@ -20,10 +20,14 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
   }
   const localTypes = new Set<string>();
   for (const statement of statements) {
-    const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    const decl = statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration"
+      ? statement.declaration : statement;
     if (statement.type === "ExportNamedDeclaration" && !statement.source) {
       // Babel também marca "export declare function" como type. O filtro vale só para listas.
       if (decl?.type === "TSDeclareFunction" && decl.id) expose(decl.id.name, decl.id.name);
+      if (decl?.type === "VariableDeclaration" && decl.kind === "const") {
+        for (const { id } of decl.declarations) if (id.type === "Identifier") expose(id.name, id.name);
+      }
       for (const spec of statement.specifiers) {
         if (statement.exportKind === "type" || spec.type !== "ExportSpecifier" || spec.exportKind === "type") continue;
         expose(spec.exported.type === "Identifier" ? spec.exported.name : spec.exported.value, spec.local.name);
@@ -36,32 +40,38 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
       aliases.set(decl.id.name, decl.typeAnnotation);
     }
   }
-  function scalar(type: TypeNode): ScalarType {
+  function resolveType(type: TypeNode): TypeNode {
     const seen = new Set<string>();
-    while (type.type === "TSTypeReference" && type.typeName.type === "Identifier" && !type.typeParameters) {
+    while (true) {
+      if (type.type === "TSParenthesizedType") { type = type.typeAnnotation; continue; }
+      if (type.type !== "TSTypeReference" || type.typeName.type !== "Identifier" || type.typeParameters) return type;
       const name = type.typeName.name;
       const next = aliases.get(name);
       if (!next || seen.has(name)) throw Error("UNSUPPORTED_TYPE");
       seen.add(name);
       type = next;
     }
+  }
+  function scalar(input: TypeNode): ScalarType {
+    const type = resolveType(input);
     if (type.type === "TSNumberKeyword") return "number";
     if (type.type === "TSStringKeyword") return "string";
     if (type.type === "TSBooleanKeyword") return "boolean";
     throw Error("UNSUPPORTED_TYPE");
   }
-  const selected = new Set(names.values());
-  for (const statement of statements) {
-    const fn = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
-    if (fn?.type !== "TSDeclareFunction" || !fn.id || !selected.has(fn.id.name)) continue;
-    if (fn.typeParameters || fn.returnType?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
-    const args = fn.params.map(parameter => {
+  type Callable = Extract<Declaration, { type: "TSDeclareFunction" }> | Extract<TypeNode, { type: "TSFunctionType" }>
+    | Extract<Extract<TypeNode, { type: "TSTypeLiteral" }>["members"][number], { type: "TSCallSignatureDeclaration" }>;
+  function addSignature(name: string, fn: Callable) {
+    const annotation = fn.type === "TSDeclareFunction" ? fn.returnType : fn.typeAnnotation;
+    if (fn.typeParameters || annotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
+    const parameters = fn.type === "TSDeclareFunction" ? fn.params : fn.parameters;
+    const args = parameters.map(parameter => {
       if (parameter.type !== "Identifier" || parameter.optional || parameter.name === "this" ||
           parameter.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_PARAMETER");
       return scalar(parameter.typeAnnotation.typeAnnotation);
     });
-    const variants = functions.get(fn.id.name) ?? [];
-    const result = fn.returnType.typeAnnotation;
+    const variants = functions.get(name) ?? [];
+    const result = resolveType(annotation.typeAnnotation);
     if (result.type === "TSTypeReference" && result.typeName.type === "Identifier" &&
         !localTypes.has(result.typeName.name) && result.typeParameters?.params.length === 1) {
       const returns = scalar(result.typeParameters.params[0]);
@@ -72,7 +82,25 @@ export function signaturesFromTypes(text: string, selection: readonly string[]):
         default: throw Error("UNSUPPORTED_TYPE");
       }
     } else variants.push({ args, returns: scalar(result) });
-    functions.set(fn.id.name, variants);
+    functions.set(name, variants);
+  }
+  const selected = new Set(names.values());
+  for (const statement of statements) {
+    const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (decl?.type === "TSDeclareFunction" && decl.id && selected.has(decl.id.name)) addSignature(decl.id.name, decl);
+    if (decl?.type !== "VariableDeclaration" || decl.kind !== "const") continue;
+    for (const { id, init } of decl.declarations) {
+      if (id.type !== "Identifier" || !selected.has(id.name)) continue;
+      if (init || id.typeAnnotation?.type !== "TSTypeAnnotation") throw Error("UNSUPPORTED_SIGNATURE");
+      const type = resolveType(id.typeAnnotation.typeAnnotation);
+      if (type.type === "TSFunctionType") addSignature(id.name, type);
+      else if (type.type === "TSTypeLiteral" && type.members.length) {
+        for (const member of type.members) {
+          if (member.type !== "TSCallSignatureDeclaration") throw Error("UNSUPPORTED_SIGNATURE");
+          addSignature(id.name, member);
+        }
+      } else throw Error("UNSUPPORTED_SIGNATURE");
+    }
   }
   const manifest: Approval["functions"] = Object.create(null);
   for (const name of selection) {
