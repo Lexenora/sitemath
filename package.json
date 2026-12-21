@@ -49,7 +49,7 @@
     "site:preview": "npm run site:build && node .tmp/tools/scripts/preview.js",
     "test:site": "playwright test tests/site.test.ts --workers=1 --output=.tmp/playwright --reporter=line",
     "check:all": "npm run check && npm run validate:package && npm run agent:doctor && npm run agent:rcf:trace && node .tmp/tools/scripts/site.js && npm run test:site",
-    "test": "npm run build && node --test .tmp/tools/tests/sitemath.test.js .tmp/tools/tests/runtime.test.js .tmp/tools/tests/detection.test.js",
+    "test": "npm run build && node --test .tmp/tools/tests/sitemath.test.js .tmp/tools/tests/runtime.test.js .tmp/tools/tests/detection.test.js .tmp/tools/tests/extensions.test.js",
     "test:targets": "npm run build && node .tmp/tools/scripts/test-targets.js",
     "test:targets:web": "npm run build && node .tmp/tools/scripts/test-targets.js --web",
     "test:targets:jekyll": "npm run build && node .tmp/tools/scripts/test-targets.js --jekyll",

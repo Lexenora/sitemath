@@ -32,6 +32,7 @@ for (const hash of ["", sha256]) {
     { cwd: root, stdio: "inherit", env: { ...process.env, SITEMATH_WASM_SHA256: hash } });
 }
 runNode(join(root, "node_modules", "typescript", "bin", "tsc"), ["--project", "tsconfig.library.json"]);
+copyFileSync(join(root, ".tmp/types/extensions.d.ts"), join(dist, "extensions.d.ts"));
 
 for (const name of ["sitemath.d.ts", "sitemath.d.mts"]) copyFileSync(join(root, ".tmp/types/sitemath.d.ts"), join(dist, name));
 const engines = { typescript: "sitemath.js", wasm: { facade: "sitemath.wasm.mjs", module: "sitemath.wasm", target, rust, sha256 } };

@@ -1,5 +1,8 @@
 // SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF.md
+import { bind, createRegistry, isRegistry, validName, type Binding, type Registry } from "./extensions.js";
+export { createRegistry };
+export type { Approval, Binding, Implementation, Registry, Signature, Status } from "./extensions.js";
 import { runProgram, type Instruction } from "./engine";
 import { add, subtract, divide, multiply, mod, sum, min, max } from "@jeancarloem/formulakit/math/basic";
 import { resolveDslData } from "@jeancarloem/dslens/browser/components/resolve-data";
@@ -30,6 +33,8 @@ export type LiteralValue = string | number | boolean | null | LiteralValue[] | {
 
 /** Configuração da execução de uma instância SiteMath. */
 export interface SiteMathConfig {
+  /** Registro fornecido pelo anfitrião apenas para imports explícitos. */
+  registry?: Registry | null;
   /** Orçamento máximo compartilhado por ação de evento. O padrão é 500. */
   maxIterations?: number;
   /** Recebe cada notificação emitida pelo script. */
@@ -83,6 +88,8 @@ export interface SiteMathField {
 
 /** Programa parseado da linguagem SiteMath. */
 export interface SiteMathProgram {
+  /** Metadados de integrações, ausentes em programas legados. */
+  imports?: Binding[];
   languageId: typeof LANGUAGE_ID;
   fields: SiteMathField[];
   events: SiteMathEvent[];
@@ -125,7 +132,7 @@ export class SiteMathError extends Error {
   }
 }
 
-const DEFAULT_CONFIG: Required<SiteMathConfig> = Object.freeze({ maxIterations: 500, onNotify: null, price: null });
+const DEFAULT_CONFIG: Required<SiteMathConfig> = Object.freeze({ maxIterations: 500, onNotify: null, price: null, registry: null });
 
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
@@ -184,6 +191,70 @@ function tokenize(source: string): Token[] {
   return tokens;
 }
 
+const reservedBindings = new Set([
+  "field", "on", "import", "if", "else", "return", "for", "let", "const", "true", "false", "null",
+  "event", "error", "fields", "locals", "notify", "price", "sum", "limit", "min", "max", "dependency", "select", "submitting"
+]);
+
+/** Propaga uma guarda positiva apenas ao ramo em que ela é verdadeira. */
+function verifyBindings(imports: Binding[], fields: SiteMathField[], events: SiteMathEvent[]) {
+  const aliases = new Map<string, Binding>();
+  const protectedId = (id: string) => id === "dependency" || aliases.has(id);
+  for (const b of imports) {
+    if (reservedBindings.has(b.alias) || aliases.has(b.alias) || fields.some(f => f.id === b.alias || f.id === "dependency"))
+      throw new SiteMathError("BINDING_CONFLICT", "Conflito de declaração: " + b.alias, b);
+    aliases.set(b.alias, b);
+  }
+  function expression(node: Expression, guards: Set<string>): string[] {
+    if (node.kind === "call") {
+      const target = node.callee;
+      if (target.kind === "member" && target.object.kind === "identifier" && target.object.name === "dependency") {
+        if (target.property !== "available" || ![1, 2].includes(node.args.length) ||
+            node.args.some(arg => arg.kind !== "literal" || typeof arg.value !== "string"))
+          throw new SiteMathError("INVALID_DEPENDENCY_QUERY", "Consulta de disponibilidade inválida.");
+        const [name, symbol] = node.args as LiteralExpression[];
+        const selected = imports.filter(b => b.library === name.value && (!symbol || b.symbol === symbol.value));
+        if (!selected.length) throw new SiteMathError("UNDECLARED_DEPENDENCY", "Dependência não declarada.");
+        return selected.map(b => b.alias);
+      }
+      const b = target.kind === "identifier" && aliases.get(target.name);
+      if (b && !b.required && !guards.has(b.alias))
+        throw new SiteMathError("OPTIONAL_UNGUARDED", "Verifique a disponibilidade de " + b.alias, b);
+      if (!b) expression(target, guards);
+      for (const arg of node.args) expression(arg, guards);
+    } else if (node.kind === "identifier" && protectedId(node.name)) {
+      throw new SiteMathError("INVALID_BINDING_USE", "Use o símbolo apenas em chamadas.");
+    } else if (node.kind === "member") expression(node.object, guards);
+    else if (node.kind === "unary") expression(node.value, guards);
+    else if (node.kind === "binary") {
+      const left = expression(node.left, guards);
+      const right = expression(node.right, node.operator === "&&" ? new Set([...guards, ...left]) : guards);
+      if (node.operator === "&&") return [...left, ...right];
+    }
+    return [];
+  }
+  function block(body: Statement[], guards: Set<string>) {
+    for (const s of body) {
+      if (s.kind === "expression") expression(s.expression, guards);
+      if (s.kind === "assign") { expression(s.left, guards); expression(s.right, guards); }
+      if (s.kind === "if") {
+        const positive = expression(s.test, guards);
+        block(s.consequent, new Set([...guards, ...positive]));
+        block(s.alternate, guards);
+      }
+      if (s.kind === "for" || s.kind === "forOf") {
+        if (protectedId(s.id)) throw new SiteMathError("BINDING_CONFLICT", "Contador em conflito.");
+        if (s.kind === "for") {
+          expression(s.init, guards); expression(s.test, guards);
+          if (s.updateValue) expression(s.updateValue, guards);
+        } else expression(s.iterable, guards);
+        block(s.body, guards);
+      }
+    }
+  }
+  for (const event of events) block(event.body, new Set());
+}
+
 class Parser {
   private readonly tokens: Token[];
   private index = 0;
@@ -191,12 +262,34 @@ class Parser {
   constructor(source: string) { this.tokens = tokenize(source); }
   private current(): Token { return this.tokens[this.index] as Token; }
   private currentValue(): string { return String(this.current().value); }
-  private match(value: string): boolean { if (this.currentValue() === value) { this.index += 1; return true; } return false; }
+  private match(value: string): boolean { if (this.current().type !== "string" && this.currentValue() === value) { this.index += 1; return true; } return false; }
   private expect(value: string, code = "EXPECTED_TOKEN"): Token { const token = this.current(); if (!this.match(value)) throw new SiteMathError(code, `Esperado: ${value}`, token); return token; }
   private identifier(): string { const token = this.current(); if (token.type !== "identifier") throw new SiteMathError("EXPECTED_IDENTIFIER", "Identificador esperado.", token); if (["__proto__", "prototype", "constructor"].includes(String(token.value))) throw new SiteMathError("INVALID_IDENTIFIER", "Identificador reservado.", token);
     this.index += 1; return String(token.value); }
 
   parse(): SiteMathProgram {
+    const imports: Binding[] = [];
+    while (this.current().type === "identifier" && this.match("import")) {
+      const position = this.current();
+      const mode = this.identifier();
+      if (mode !== "required" && mode !== "optional") throw new SiteMathError("IMPORT_MODE", "Declare required ou optional.", position);
+      this.expect("{");
+      const symbols = [];
+      do {
+        const { line, column } = this.current();
+        const symbol = this.identifier();
+        const alias = this.match("as") ? this.identifier() : symbol;
+        symbols.push({ symbol, alias, line, column });
+      } while (this.match(","));
+      this.expect("}");
+      this.expect("from");
+      const source = this.current();
+      if (source.type !== "string" || !validName(String(source.value)))
+        throw new SiteMathError("IMPORT_SOURCE", "Use um identificador lógico de biblioteca.", source);
+      this.index++;
+      this.expect(";");
+      for (const symbol of symbols) imports.push({ ...symbol, required: mode === "required", library: String(source.value) });
+    }
     const fields: SiteMathField[] = [];
     const events: SiteMathEvent[] = [];
     while (this.current().type !== "eof") {
@@ -208,6 +301,10 @@ class Parser {
       }
       else if (keyword === "on") events.push(this.event());
       else throw new SiteMathError("INVALID_DECLARATION", `Declaracao invalida: ${keyword}`, this.current());
+    }
+    if (imports.length) {
+      verifyBindings(imports, fields, events);
+      return { languageId: LANGUAGE_ID, fields, events, imports };
     }
     return { languageId: LANGUAGE_ID, fields, events };
   }
@@ -251,7 +348,7 @@ class Parser {
 
   private block(): Statement[] { this.expect("{"); const statements: Statement[] = []; while (!this.match("}")) statements.push(this.statement()); return statements; }
   private statement(): Statement {
-    const value = this.currentValue();
+    const value = this.current().type === "identifier" ? this.currentValue() : undefined;
     if (value === "if") {
       this.index += 1; this.expect("("); const test = this.expression(); this.expect(")"); const consequent = this.block(); const alternate = this.match("else") ? this.block() : [];
       return { kind: "if", test, consequent, alternate };
@@ -305,8 +402,8 @@ class Parser {
     const token = this.current();
     let node: Expression;
     const value = this.currentValue();
-    if (value === "!" || value === "-") { this.index += 1; node = { kind: "unary", operator: value, value: this.primary() }; }
-    else if (value === "(") { this.index += 1; node = this.expression(); this.expect(")"); }
+    if (token.type === "operator" && (value === "!" || value === "-")) { this.index += 1; node = { kind: "unary", operator: value, value: this.primary() }; }
+    else if (token.type === "operator" && value === "(") { this.index += 1; node = this.expression(); this.expect(")"); }
     else if (value === "[" || value === "{" || token.type === "string" || token.type === "number" || ["true", "false", "null"].includes(value)) node = { kind: "literal", value: this.literal() };
     else if (token.type === "identifier") { this.index += 1; node = { kind: "identifier", name: String(token.value) }; }
     else throw new SiteMathError("INVALID_EXPRESSION", "Expressao invalida.", token);
@@ -319,7 +416,8 @@ class Parser {
   }
 }
 
-interface RuntimeScope { locals: Set<string>; fields: Record<string, unknown>; [key: string]: unknown; }
+const extensions = Symbol("extensions");
+interface RuntimeScope { [extensions]?: Awaited<ReturnType<typeof bind>>; locals: Set<string>; fields: Record<string, unknown>; [key: string]: unknown; }
 interface Reference { target: Record<string, unknown>; key: string; }
 
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null; }
@@ -389,6 +487,15 @@ function evaluate(node: Expression, scope: RuntimeScope): unknown {
     return arithmetic(node.operator, Number(a), Number(b));
   }
   if (node.kind === "call") {
+    const linked = scope[extensions];
+    if (linked && node.callee.kind === "identifier" && linked.has(node.callee.name)) {
+      return linked.call(node.callee.name, node.args.map(arg => evaluate(arg, scope)));
+    }
+    if (linked && node.callee.kind === "member" && node.callee.object.kind === "identifier" &&
+        node.callee.object.name === "dependency" && node.callee.property === "available") {
+      const [name, symbol] = node.args as LiteralExpression[];
+      return linked.query(name.value as string, symbol?.value as string | undefined);
+    }
     const reference = getReference(node.callee, scope); const callable = reference.target[reference.key];
     const approved = (reference.target === scope && ["price", "sum", "min", "max", "limit", "select"].includes(reference.key))
       || (reference.target === scope.notify && ["info", "debug", "success", "error"].includes(reference.key))
@@ -572,6 +679,8 @@ export function configure(config: SiteMathConfig = {}, sources: ConfigurationSou
       limit = Number(resolveDslData(file, ".sitemath.runtime.defaultMaxIterations"));
     }
   }
+  if (options.registry !== null && options.registry !== undefined && !isRegistry(options.registry))
+    throw new SiteMathError("INVALID_REGISTRY", "Registro externo inválido.");
   if (limit === undefined) limit = DEFAULT_CONFIG.maxIterations;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_ITERATIONS) throw new SiteMathError("INVALID_ITERATION_LIMIT", "Orçamento de iterações inválido.");
   for (const name of ["price", "onNotify"] as const) {
@@ -600,8 +709,11 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
   let ast: SiteMathProgram;
   try { ast = parse(script.textContent ?? ""); } catch (error) { emit(script, "sitemath:error", diagnostic(error)); return { error: diagnostic(error) } as unknown as MountedSiteMath; }
   const form = document.createElement("form"); form.className = "sitemath"; form.noValidate = true;
-  if (document.head?.contains(script) && document.body) document.body.append(form);
-  else script.insertAdjacentElement("afterend", form);
+  const attach = () => {
+    if (document.head?.contains(script) && document.body) document.body.append(form);
+    else script.insertAdjacentElement("afterend", form);
+  };
+  if (!ast.imports) attach();
   const errorRegion = document.createElement("div"); errorRegion.className = "sitemath-error"; errorRegion.setAttribute("role", "alert"); errorRegion.setAttribute("aria-live", "assertive"); form.append(errorRegion);
   const fields: Record<string, unknown> = Object.create(null); const controls: Record<string, Control> = Object.create(null);
   for (const field of ast.fields) renderField(document, form, field, fields, controls);
@@ -612,15 +724,26 @@ function mountBlock(script: HTMLScriptElement, document: Document, config: Reado
     handlers.set(handler.name, group);
   }
   const notify = Object.fromEntries((["info", "success", "error", "debug"] as const).map((level) => [level, (message: unknown): void => { const payload: SiteMathNotification = { level, message: String(message) }; emit(form, "sitemath:notify", payload); config.onNotify?.(payload); }]));
-  let queue: Promise<void> = Promise.resolve();
+  let linked: Awaited<ReturnType<typeof bind>> | undefined;
+  let blocked = false;
+  let queue: Promise<void> = ast.imports ? bind(ast.imports, config.registry).then(result => {
+    result.check();
+    linked = result;
+    attach();
+  }).catch((error: unknown) => {
+    blocked = true;
+    emit(script, "sitemath:error", diagnostic(error));
+  }) : Promise.resolve();
   const run = (name: EventName, event?: unknown): void => {
     queue = queue.then(() => {
+      if (blocked) return;
+      linked?.check();
       const changed = name === "change" && isRecord(event) ? event.field : undefined;
       const actions = handlers.get(name)?.filter(handler =>
         typeof changed !== "string" || !handler.dependencies.length || handler.dependencies.includes(changed));
       if (!actions?.length) return;
       const scope: RuntimeScope = {
-        locals: new Set(), fields, event: event ?? {}, error: name === "error" ? event : undefined, submitting: name === "submit", notify,
+        [extensions]: linked, locals: new Set(), fields, event: event ?? {}, error: name === "error" ? event : undefined, submitting: name === "submit", notify,
         select: (...args: unknown[]) => {
           const [data, path] = args;
           if (args.length !== 2 || typeof path !== "string" || !isRecord(data)) throw new SiteMathError("INVALID_SELECTOR", "Informe dados estruturados e um caminho textual.");

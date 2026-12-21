@@ -4,6 +4,54 @@ import { test, expect, chromium } from "@playwright/test";
 import { preview, type PreviewServer } from "vite";
 import { resolve } from "node:path";
 
+test("imports nos dois motores aguardam aprovações, preservam o ramo opcional e isolam erros", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + "/docs/");
+    await page.addScriptTag({ url: url + "/sitemath.js" });
+    const results = await page.evaluate(async entry => {
+      type Api = typeof import("../src/sitemath");
+      const logs = [];
+      for (const api of [(window as unknown as { SiteMath: Api }).SiteMath, await import(entry) as Api]) {
+        const doc = document.implementation.createHTMLDocument();
+        let loads = 0;
+        const notices: string[] = [];
+        const failures: string[] = [];
+        const registry = api.createRegistry([{
+          name: "rates", version: "1.0.0",
+          functions: { fee: { args: ["number"], returns: "number" } },
+          async load() { loads++; return { version: "1.0.0", functions: { fee: (n: number) => n * 2 } }; }
+        }]);
+        for (const code of [
+          'import required { fee as cost } from "rates"; on.init(() => { notify.info(cost(3)); });',
+          'import optional { fee } from "rates"; on.init(() => { if (dependency.available("rates")) { notify.info(fee(4)); } });',
+          'import optional { fee } from "absent"; on.init(() => { if (dependency.available("absent")) { notify.info(fee(4)); } else { notify.info(0); } });',
+          'import required { fee } from "absent"; on.init(() => { notify.info(1000); });'
+        ]) {
+          const script = doc.createElement("script");
+          script.type = "text/x-sitemath";
+          script.textContent = code;
+          script.addEventListener("sitemath:error", e => failures.push((e as CustomEvent).detail.code));
+          doc.body.append(script);
+        }
+        const instances = api.mount(doc, { registry, onNotify: n => notices.push(n.message) });
+        const before = doc.forms.length;
+        await new Promise<void>(done => setTimeout(done, 0));
+        registry.revoke("rates");
+        instances[0].form.addEventListener("sitemath:error", e => failures.push((e as CustomEvent).detail.code));
+        instances[0].run("init");
+        await new Promise<void>(done => setTimeout(done, 0));
+        logs.push({ before, loads, attached: doc.forms.length, notices: notices.sort(), failures });
+      }
+      return logs;
+    }, url + "/sitemath.wasm.mjs");
+    expect(results[0]).toEqual({ before: 0, loads: 1, attached: 3, notices: ["0", "6", "8"],
+      failures: ["DEPENDENCY_ABSENT", "DEPENDENCY_REVOKED"] });
+    expect(results[1]).toEqual(results[0]);
+  } finally { await browser.close(); }
+});
+
 let server: PreviewServer;
 let url: string;
 test.beforeAll(async () => {
