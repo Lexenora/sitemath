@@ -2,7 +2,7 @@
 
 [Português (Brasil)](../RCF.md) · [English (US)](RCF.en-US.md) · **Español**
 
-[README](README.es.md)
+[README](README.es.md) · [Norma de integración de bibliotecas](../DSL-INTEGRATION-COMPLIANCE.md) · Revisar la norma ante cada cambio de extensibilidad, integración o contrato asociado.
 
 ## 1. Alcance y precedencia
 

@@ -2,7 +2,7 @@
 
 [Português (Brasil)](../RCF.md) · **English (US)** · [Español](RCF.es.md)
 
-[README](README.en-US.md)
+[README](README.en-US.md) · [Library integration standard](../DSL-INTEGRATION-COMPLIANCE.md) · Review the standard whenever extensibility, integration or a related contract changes.
 
 ## 1. Scope and precedence
 

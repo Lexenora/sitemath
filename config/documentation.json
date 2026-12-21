@@ -2,6 +2,7 @@
   "repositoryUrl": "https://github.com/Lexenora/sitemath",
   "documents": [
     "README.md",
+    "DSL-INTEGRATION-COMPLIANCE.md",
     "i18n",
     "guides"
   ],

@@ -1,0 +1,9 @@
+{
+  "format": "sitemath/association/v1",
+  "name": "sensor",
+  "version": "1.0.0",
+  "typesSha256": "5f49ed403f21928860822a6b1b2032b78e0a69fdc3166ab26a8eef91859f6fa0",
+  "expose": [
+    "above"
+  ]
+}

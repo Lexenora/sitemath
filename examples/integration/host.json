@@ -1,0 +1,8 @@
+{
+  "format": "sitemath/host/v1",
+  "contractSha256": "e0d8a792eee2bf0b1e3c7a02c3ae68eb4f2eda3caa8f5907ec45efddc37d4070",
+  "dependencies": {},
+  "allow": [
+    "worker"
+  ]
+}

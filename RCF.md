@@ -2,7 +2,7 @@
 
 **Português (Brasil)** · [English (US)](i18n/RCF.en-US.md) · [Español](i18n/RCF.es.md)
 
-[README](README.md)
+[README](README.md) · [Norma de integração de bibliotecas](DSL-INTEGRATION-COMPLIANCE.md) · Revisar a norma a cada alteração de extensibilidade, integração ou contrato associado.
 
 ## 1. Escopo e precedência
 

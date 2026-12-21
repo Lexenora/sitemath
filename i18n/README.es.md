@@ -47,6 +47,8 @@ SiteMath.configure({
 
 ## Integración en la compilación
 
+La [norma de integración de bibliotecas](../DSL-INTEGRATION-COMPLIANCE.md) rige la exposición de API, adaptadores y extensiones externas. Consulte los perfiles, modelos y pruebas antes de integrar.
+
 Para la integración en la compilación, `require("@jeancarloem/sitemath").createNodeAdapter()` expone los detectores Markdown y HTML sin ejecutar el script encontrado. El paquete incluye `dist/sitemath.d.ts` para consumo tipado. El CMS proporciona `markdown` e `includeRuntime`.
 
 ```js

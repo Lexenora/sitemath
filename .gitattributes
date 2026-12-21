@@ -1,2 +1,4 @@
 # A montagem registra hashes sobre os bytes publicados, inclusive para as notas.
 /dist/releases/** -text
+# Digests do contrato de referência idênticos em todos os checkouts.
+/examples/integration/** text eol=lf

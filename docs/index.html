@@ -60,6 +60,7 @@ on.change([quantidade], () =&gt; { total = quantidade * 12; });
 });
 </code></pre>
 <span id="integracao"></span><h2 id="build-integration">Build integration</h2>
+<p>The <a href="https://github.com/Lexenora/sitemath/blob/main/DSL-INTEGRATION-COMPLIANCE.md">library integration standard</a> governs API exposure, adapters and external extensions. Review the profiles, templates and tests before integrating.</p>
 <p>For build integration, <code>require(&quot;@jeancarloem/sitemath&quot;).createNodeAdapter()</code> exposes Markdown and HTML detectors without executing the scripts they find. The package includes <code>dist/sitemath.d.ts</code> for typed use. The CMS supplies <code>markdown</code> and <code>includeRuntime</code>.</p>
 <pre><code class="language-js">const adapter = require(&quot;@jeancarloem/sitemath&quot;).createNodeAdapter();
 const result = adapter.detectMarkdown(markdown);

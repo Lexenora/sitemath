@@ -47,6 +47,8 @@ SiteMath.configure({
 
 ## Integração de build
 
+A [norma de integração de bibliotecas](DSL-INTEGRATION-COMPLIANCE.md) rege a exposição de APIs, adaptadores e extensões externas. Consulte os perfis, modelos e testes antes de integrar.
+
 Para integração de build, `require("@jeancarloem/sitemath").createNodeAdapter()` expõe os detectores Markdown e HTML sem executar o script encontrado. O pacote inclui `dist/sitemath.d.ts` para consumo tipado. O CMS fornece `markdown` e `includeRuntime`.
 
 ```js

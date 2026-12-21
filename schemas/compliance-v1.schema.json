@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SiteMath · Declaração de integração v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "standard",
+    "rcf",
+    "language",
+    "association",
+    "stability",
+    "siteMath",
+    "library",
+    "libraryVersion",
+    "integrationVersion",
+    "modes",
+    "profiles",
+    "symbols",
+    "permissions",
+    "artifacts",
+    "tests",
+    "limitations",
+    "deviations",
+    "warnings",
+    "deprecations",
+    "verdict"
+  ],
+  "properties": {
+    "format": {
+      "const": "sitemath/compliance/v1"
+    },
+    "standard": {
+      "const": "SM-IC-1"
+    },
+    "rcf": {
+      "const": "65a4927"
+    },
+    "language": {
+      "const": "0.1"
+    },
+    "association": {
+      "const": "sitemath/association/v1"
+    },
+    "stability": {
+      "const": "stable"
+    },
+    "siteMath": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "library": {
+      "type": "string",
+      "minLength": 1
+    },
+    "libraryVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "integrationVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "modes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "build",
+          "declarativa",
+          "direta",
+          "adaptada",
+          "encapsulada",
+          "global",
+          "híbrida"
+        ]
+      },
+      "minItems": 1
+    },
+    "profiles": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "tipos",
+          "API",
+          "assíncrono",
+          "fluxos",
+          "linguagem",
+          "global",
+          "completo"
+        ]
+      },
+      "minItems": 1
+    },
+    "symbols": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "dom",
+          "network",
+          "storage",
+          "worker"
+        ]
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "tests": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "limitations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "deviations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "deprecations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "verdict": {
+      "enum": [
+        "revalidate",
+        "migrate",
+        "conformant",
+        "rejected"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "profiles": {
+            "contains": {
+              "const": "completo"
+            },
+            "type": "array"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profiles": {
+            "minItems": 7,
+            "type": "array"
+          },
+          "deviations": {
+            "maxItems": 0,
+            "type": "array"
+          },
+          "limitations": {
+            "maxItems": 0,
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "conformant"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "deviations": {
+            "maxItems": 0,
+            "type": "array"
+          }
+        }
+      }
+    }
+  ]
+}
