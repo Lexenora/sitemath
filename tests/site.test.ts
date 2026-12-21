@@ -278,6 +278,35 @@ test("WASM ausente, corrompido ou de outra versão falha sem fallback nem formul
 
 test.afterAll(async () => { await server?.close(); });
 
+test("a interface local distingue saída parcial, falha, concorrência e conclusão da suíte", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage();
+    const replies = [
+      { status: 409, body: "" },
+      { status: 200, body: '{"output":"started"}\n' },
+      { status: 200, body: '{"output":"step failed"}\n{"status":1}\n' },
+      { status: 200, body: '{"status":-1}\n' },
+      { status: 200, body: '{"output":"complete"}\n{"status":0}\n' }
+    ];
+    await page.route("**/__suite", route => {
+      const request = route.request();
+      expect(request.method()).toBe("POST");
+      expect(request.headers()["x-sitemath-suite"]).toBe("run");
+      expect(request.postData()).toBeNull();
+      return route.fulfill({ contentType: "application/x-ndjson", ...replies.shift()! });
+    });
+    await page.goto(url);
+    const section = page.locator(".suite");
+    for (const state of ["Already running", "Connection lost", "Failed · exit 1", "Invalid runner response", "Passed"]) {
+      await section.getByRole("button").click();
+      await expect(section.getByRole("status")).toHaveText(state);
+    }
+    await expect(section.getByRole("log")).toHaveText("complete");
+    expect(replies.length).toBe(0);
+  } finally { await browser.close(); }
+});
+
 for (const width of [375, 1280]) {
   test("editor real e portal em " + width, async () => {
     const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });

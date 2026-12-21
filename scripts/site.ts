@@ -3,6 +3,7 @@
 import { copyFileSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { verifyReport } from "./suite-report";
 
 const root = resolve(__dirname, "../../..");
 const portal = require(resolve(root, ".ia.rules/scenarios/content-publication/scripts/documentation-portal.js"));
@@ -13,11 +14,14 @@ async function buildSite(): Promise<void> {
   const publicBuild = process.argv.includes("--published");
   const version = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")).version;
   const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  const report = publicBuild && process.env.GITHUB_ACTIONS === "true"
+    ? verifyReport(JSON.parse(process.env.SITEMATH_SUITE || "null"), revision, process.env.GITHUB_RUN_ID ?? "") : null;
   const history = publicBuild ? portal.buildPublishedPortal(root)
     : portal.generatePortal(root, [{ label: "Preview " + revision.slice(0, 7), ref: revision }]);
   const out = resolve(root, ".tmp/pages");
   await build({
     root: resolve(root, "site"), base: "./", configFile: false, publicDir: false,
+    define: { __SITEMATH_SUITE__: JSON.stringify(report) },
     esbuild: { jsx: "automatic", jsxImportSource: "preact" },
     build: { outDir: out, emptyOutDir: true, target: "es2022" },
     plugins: [{ name: "sitemath-version", transformIndexHtml: html =>

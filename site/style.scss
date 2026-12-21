@@ -45,6 +45,11 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere}
 .suite {padding:26px 0;border-bottom:1px solid #baced0}
 .suite button {background:$teal;color:white}
 .suite pre {max-height:24rem;overflow:auto}
+.checks {margin-top:20px;border-left:4px solid $teal;padding:8px 20px;background:#e8f3e9;overflow-wrap:anywhere}
+.checks h3 {font:600 24px/1.2 system-ui;margin:0 0 16px}
+.checks dl {display:flex;gap:12px 38px;flex-wrap:wrap}
+.checks dt {font-size:14px;color:#43605b}
+.checks dd {margin:0;font:600 21px/1.5 monospace}
 footer {font-size:14px}
 footer span {margin-right:auto}
 @media(max-width:760px) {

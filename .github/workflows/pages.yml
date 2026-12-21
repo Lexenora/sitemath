@@ -14,6 +14,8 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    outputs:
+      report: ${{ steps.suite.outputs.report }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +32,14 @@ jobs:
           bundler-cache: true
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps chromium
-      - run: npm run check:all
+      - name: Executar a suíte integral e vincular os resultados à revisão
+        id: suite
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p .tmp
+          npm run check:all 2>&1 | tee .tmp/sitemath-suite.log
+          node .tmp/tools/scripts/suite-report.js .tmp/sitemath-suite.log >> "$GITHUB_OUTPUT"
 
   publish-pages:
     needs: validate
@@ -60,6 +69,7 @@ jobs:
       - run: node .tmp/tools/scripts/site.js --published
         env:
           GH_TOKEN: ${{ github.token }}
+          SITEMATH_SUITE: ${{ needs.validate.outputs.report }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

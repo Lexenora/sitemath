@@ -777,11 +777,17 @@
     },
     {
       "artifacts": [
+        ".github/workflows/pages.yml",
         "demo/frame.html",
         "demo/frame.ts",
         "demo/editor.tsx",
         "demo/suite.tsx",
+        "guides/technical.md",
         "scripts/preview.ts",
+        "scripts/site.ts",
+        "scripts/suite-report.ts",
+        "site/style.scss",
+        "tests/runtime.test.ts",
         "tests/site.test.ts"
       ],
       "commit": "",

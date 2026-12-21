@@ -98,7 +98,7 @@ dependencia=FT-016, FT-017 para a suíte visual e autorização humana posterior
 plano=1/2 Gerar site, histórico e demo isolada com versões reais. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 7–11 e 13 em navegador, mesma suíte e diagnóstico.
 resultado=0f48cdd e 0616363. Site, demo, execução local da suíte e portal em prévia. Navegador em 375 e 1280, dois formulários e recuperação.
-pendencias=Site, demo, portal, histórico e URLs verificados em 87e5456. Completar execução visual da suíte no ambiente público, hardware físico limitado, integração final e aceite.
+pendencias=Site, demo, portal, histórico de duas versões e URLs verificados em 958237f. Servidor local executou a suíte integral pelo botão. Conferir painel da revisão no deploy público, hardware físico limitado, integração final e aceite.
 
 FT-019|nome=Integração de release e publish|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-20T19:20:09-03:00|autorizacao=humana|adendo=FT-010/adendo-01.md
 origem=github:Lexenora/sitemath#1 | .ia.rules/state/contexts/FT-010/plano.md | .ia.rules/state/requests/FT-010/request.md
@@ -106,4 +106,4 @@ dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização
 plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 8, 12 e 14. Conferir npm, tag, assets e Pages a cada incremento e todas as FTs antes da minor.
 resultado=53a2e6c, 0f48cdd e d39672e. Rotas oficiais conferidas pelo doctor, hooks, simulações, fluxo de CI e ZIP local.
-pendencias=Em 29850e7, troca OIDC comprovada. v0.0.2 publicada pelo perfil consumidor com tag 60dd50a, npm, anexos, convergência e Pages em 87e5456. Validar confirmação assíncrona no próximo patch, publicar demais recursos validados e, ao final, a versão menor.
+pendencias=Em 29850e7, troca OIDC comprovada. v0.0.2 publicada com tag 60dd50a e convergência em 87e5456. v0.0.3 confirmou processamento assíncrono, bytes públicos, anexos e Pages em 958237f. Publicar os demais recursos validados e, ao final, a versão menor.

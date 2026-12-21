@@ -20,6 +20,10 @@ O caminho devolve o texto `"7"`. A multiplicação converte o valor em número e
 
 O build requer Node 24 e Rust 1.91.1 com o alvo `wasm32-unknown-unknown`. Em uma instalação com rustup, execute `rustup target add wasm32-unknown-unknown` para a toolchain selecionada. Rode `npm run check:all`. O manifesto registra o compilador e o SHA-256 do módulo. A saída padrão `sitemath.js` expõe `SiteMath` e dispensa WebAssembly.
 
+O painel Verification do site publicado mostra os testes documentais, do produto e de navegador da revisão servida. O link abre as etapas e a saída da execução correspondente no GitHub Actions. O build interrompe a publicação se a revisão ou a execução divergir, se faltar uma etapa ou se os totais forem inconsistentes. Uma falha posterior da CI permanece visível no histórico de execuções e não altera a página já publicada.
+
+Para executar a suíte na máquina local, rode `npm run site:preview` e escolha **Run full suite**. O servidor local permite uma execução de `npm run check:all` por vez. O painel acompanha os marcos e o código de saída. O terminal conserva o log completo. Uma resposta interrompida indica perda de conexão e não comprova aprovação.
+
 Para executar a edição Rust, sirva `sitemath.wasm.mjs` e `sitemath.wasm` no mesmo diretório em HTTPS ou localhost. Use o módulo no navegador.
 
 ```js

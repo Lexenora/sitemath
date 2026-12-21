@@ -7,8 +7,35 @@ import { readFileSync } from "node:fs";
 import { resolveDslData } from "@jeancarloem/dslens/browser";
 import { deliver, verifyDownload, type RegistryRecord } from "../scripts/npm-delivery";
 import { publicPackage } from "../scripts/release";
+import { summarize, verifyReport } from "../scripts/suite-report";
 
 const api = require(resolve("dist/sitemath.js")) as typeof import("../src/sitemath");
+
+test("o relatório da suíte exige todas as etapas e omite texto arbitrário dos logs", () => {
+  const revision = "a".repeat(40);
+  const step = (name: string) => "> @jeancarloem/sitemath@0.0.3 " + name;
+  const counts = (n: number) => ["tests " + n, "pass " + n, "fail 0", "cancelled 0", "skipped 0", "todo 0"]
+    .map(row => "ℹ " + row).join("\n");
+  const log = [step("check:all"), step("check"), step("lint"), step("typecheck"), step("docs:check"),
+    counts(2), step("test"), "private build detail", counts(11), step("test:targets"), step("validate:package"),
+    step("agent:doctor"), step("agent:rcf:trace"), step("test:site"), "  3 passed (5s)"].join("\n");
+  const parse = (text: string) => summarize(text, revision, "123", "2");
+  const result = { revision, run: "123", attempt: "2", documents: 2, product: 11, browser: 3 };
+  assert.deepEqual(parse(log.replaceAll("\n", "\r\n")), result);
+  assert.deepEqual(parse(log.replaceAll("ℹ", "#")), result);
+  assert.deepEqual(verifyReport({ ...result, log: "secret" }, revision, "123"), result);
+  for (const [original, change] of [
+    ["fail 0", "fail 1"], ["skipped 0", "skipped 1"], ["pass 11", "pass 10"], ["pass 11", "pass 0"],
+    ["cancelled 0", "cancelled 1"], ["todo 0", "todo 1"],
+    ["3 passed", "3 failed"], ["3 passed", "1 flaky\n3 passed"], ["3 passed", "0 passed"],
+    [step("agent:doctor"), ""], [step("test"), step("test") + "\n" + step("test")]
+  ]) assert.throws(() => parse(log.replace(original, change)), /SUITE_/);
+  for (const bad of [{ revision: "b".repeat(40) }, { run: "124" }, { attempt: "../2" }, { browser: 1.5 },
+    { product: -1 }, { documents: NaN }]) {
+    assert.throws(() => verifyReport({ ...result, ...bad }, revision, "123"), /SUITE_REPORT/);
+  }
+  assert.throws(() => verifyReport(null, revision, "123"), /MISSING/);
+});
 
 test("a entrega usa o perfil consumidor e exclui anexos e scripts internos do pacote", () => {
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));

@@ -5,6 +5,8 @@ import { spawn } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve, extname } from "node:path";
 import { execFileSync } from "node:child_process";
+import { createInterface } from "node:readline";
+import { stripVTControlCharacters } from "node:util";
 
 const root = resolve(__dirname, "../../..");
 const directory = resolve(root, ".tmp/pages");
@@ -34,20 +36,22 @@ createServer((req, res) => {
     if (req.headers.origin !== "http://" + host || req.headers["x-sitemath-suite"] !== "run" ||
         req.headers["transfer-encoding"] || req.headers["content-length"] !== "0") return deny(403);
     if (running) return deny(409);
+    let revision: string;
+    try {
+      const git = (args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 10000 }).trim();
+      revision = git(["rev-parse", "HEAD"]) + (git(["status", "--porcelain"]) ? " + local changes" : "");
+    } catch { return deny(503); }
     running = true;
     res.writeHead(200, { "Content-Type":"application/x-ndjson", "Cache-Control":"no-store" });
-    const revision = execFileSync("git", ["rev-parse","HEAD"], { cwd:root, encoding:"utf8" }).trim();
     res.write(JSON.stringify({ output: "npm run check:all · " + revision }) + "\n");
     const child = spawn(process.execPath, [cli, "run", "check:all"], { cwd:root, shell:false, windowsHide:true, stdio:["ignore","pipe","pipe"] });
     // O terminal local retém o log completo. A interface recebe somente marcos e resultados.
     for (const stream of [child.stdout, child.stderr]) {
-      stream.setEncoding("utf8");
-      stream.on("data", (data: string) => {
-        process.stdout.write(data);
-        for (const line of data.split(/\r?\n/)) {
-          if (/^(?:> @jeancarloem\/sitemath@|[✔✖ℹ]|\s*\d+ (?:passed|failed)|\{"code":"SITEMATH_)/u.test(line))
-            res.write(JSON.stringify({output: line.slice(0,250)}) + "\n");
-        }
+      stream.pipe(process.stdout, { end: false });
+      createInterface({ input: stream, crlfDelay: Infinity }).on("line", raw => {
+        const line = stripVTControlCharacters(raw);
+        if (/^(?:> @jeancarloem\/sitemath@|[✔✖ℹ]|\s*\d+ (?:passed|failed)|\{"code":"SITEMATH_)/u.test(line))
+          res.write(JSON.stringify({output: line.slice(0,250)}) + "\n");
       });
     }
     child.on("error", () => res.write(JSON.stringify({output: "Runner startup failed"}) + "\n"));

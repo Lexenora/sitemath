@@ -1,5 +1,17 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-013, FT-017, FT-018 e FT-019 · v0.0.3 publicada
+
+[CI de 31a93ec](https://github.com/Lexenora/sitemath/actions/runs/50736519358) e ensaios aprovados. npm run release -- 0.0.3 gerou 6c293bf, bc11b29 e o gatilho 90fbd16. [Workflow](https://github.com/Lexenora/sitemath/actions/runs/50736802906) confirmado na primeira tentativa. latest do npm e download público de 38.400 bytes conferidos contra o pacote aprovado. Tag v0.0.3 no gatilho e [release](https://github.com/Lexenora/sitemath/releases/tag/v0.0.3) pública com todos os tamanhos e SHA-256 do [manifesto](../../../../dist/releases/v0.0.3/release.json). ZIP documental de 48.495 bytes com SHA-256 2e060ae58ab610e1ef2f824127bf0f8323695f34be632df900e2ae9d78d43b24.
+
+Convergência em 958237f e [Pages](https://github.com/Lexenora/sitemath/actions/runs/50737269158) aprovado. Playwright a 375 px confirmou a versão, download, demo isolada 36 → 48 e 42, os três idiomas, o RCF e duas opções no histórico. A seleção padrão abriu o estado 24163ba12c236b31917144ca148179c4f3802070c21de4f1daff1c5fbd1642a2, correspondente aos nove documentos da prévia.
+
+## FT-018 · relatório da suíte da revisão publicada
+
+Issue 1, critérios 5, 9–11 e 14, RCF §22. A página estática não possui executor de build. Exibir as contagens medidas pelo próprio check:all da CI, vinculadas à revisão, execução e tentativa, com links para saída e falhas. Preservar a execução local restrita. Exigir código de saída, sequência, contagens e identidade. Não expor logs arbitrários no HTML. O leitor extraiu 4, 65 e 9 da CI de 31a93ec. Testes de rejeição cobrem etapa ausente, repetida, falha, omissão, cancelamento, total inválido e revisão divergente.
+
+Na árvore de desenvolvimento sobre 958237f, Chrome abriu a prévia em 375 px. O botão Run full suite iniciou npm run check:all e terminou com código zero, 4 testes documentais, 66 do produto, 10 do navegador, seis alvos, tipos, lint, builds, pacote, doctor e rastreabilidade. Controles HTTP locais com origem ausente e corpo indevido devolveram 403 e a segunda execução concorrente devolveu 409. A interface distinguiu falha, interrupção, resposta inválida, concorrência e término em teste controlado. A revisão local passou também a indicar modificações não commitadas.
+
 ## FT-013, FT-017 e FT-019 · integração das guardas de 9b42ef7
 
 O job dc4d45ab-31e4-4404-b8f0-5dbe405abdc5 concluiu por inferência local, com uma leitura e validarGuardas aprovado. Resultado recebido uma vez. Às 05h27 UTC de 21/12 o Git determinístico indicou dev sincronizada e apenas tests/fixtures/imports.json modificado. A inspeção confirmou os sete programas anteriores intactos e três novos. Nenhum commit do Worker. O commit externo b856190 trouxe a governança v0.1.25, sem adesão às fases opcionais de montagem diferida. Índice conferido e [CI da base](https://github.com/Lexenora/sitemath/actions/runs/50733236416) aprovada.
