@@ -1,7 +1,7 @@
 /** Compila a biblioteca TypeScript e materializa somente o artefato publicado. */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(__dirname, "..", "..", "..");
@@ -13,7 +13,8 @@ function runNode(modulePath: string, args: string[]): void {
 }
 
 if (!existsSync(packagePath)) throw new Error("PACKAGE_MISSING:package.json");
-rmSync(dist, { recursive: true, force: true });
+// A distribuição também contém dist/releases, controlado pela montagem oficial.
+// Vite e as cópias abaixo substituem exclusivamente as saídas deste build.
 mkdirSync(dist, { recursive: true });
 const target = "wasm32-unknown-unknown";
 const tools = join(root, ".tmp", "rust-1.91.1");

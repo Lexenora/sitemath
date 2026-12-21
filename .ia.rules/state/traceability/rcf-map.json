@@ -812,6 +812,10 @@
       "artifacts": [
         ".github/workflows/release.yml",
         ".github/workflows/pages.yml",
+        "package.json",
+        "scripts/npm-delivery.ts",
+        "scripts/validate-package.ts",
+        "scripts/sitemath-build.ts",
         "scripts/publish.ts",
         "scripts/release.ts",
         ".ia.rules/hooks/release.js",

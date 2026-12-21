@@ -25,7 +25,13 @@
     }
   },
   "files": [
-    "dist"
+    "dist/extensions.d.ts",
+    "dist/sitemath.d.mts",
+    "dist/sitemath.d.ts",
+    "dist/sitemath.js",
+    "dist/sitemath.manifest.json",
+    "dist/sitemath.wasm",
+    "dist/sitemath.wasm.mjs"
   ],
   "publishConfig": {
     "access": "public",
@@ -39,7 +45,7 @@
     "check": "npm run lint && npm run docs:check && npm run test && npm run test:targets",
     "docs:check": "npm run compile:tools && node .tmp/tools/scripts/documentation.js && node --test .tmp/tools/tests/documentation.test.js",
     "docs:sync": "npm run compile:tools && node .tmp/tools/scripts/documentation.js --sync",
-    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true});require('fs').rmSync('.tmp',{recursive:true,force:true})\"",
+    "clean": "node -e \"const fs=require('fs');for(const f of require('./package.json').files)if(/^dist\\/[a-z.]+$/.test(f))fs.rmSync(f,{force:true});fs.rmSync('.tmp',{recursive:true,force:true})\"",
     "compile:tools": "tsc --project tsconfig.tools.json",
     "dev": "npm run compile:tools && node .tmp/tools/scripts/sitemath-serve.js",
     "detect": "npm run build && node .tmp/tools/scripts/sitemath-detect.js",
@@ -54,6 +60,7 @@
     "test:targets:web": "npm run build && node .tmp/tools/scripts/test-targets.js --web",
     "test:targets:jekyll": "npm run build && node .tmp/tools/scripts/test-targets.js --jekyll",
     "validate:package": "npm run build && node .tmp/tools/scripts/validate-package.js",
+    "release:asset": "npm run build && node .tmp/tools/scripts/validate-package.js --asset",
     "release:publish": "npm run release --",
     "agents:update": "npm run update:agents --",
     "agent:agents": "npm run update:agents --",
@@ -243,7 +250,15 @@
       "release": "24aed21cc487891b67bec9c3d870dd5611151c2735f1c2d42e929c9237b6d5ec",
       "release:trigger": "7f2e16a3a8b363258724b8523a6c5bb057e68728a6e5675a5581281faaa9e238"
     },
-    "repositoryProfile": "consumer"
+    "repositoryProfile": "consumer",
+    "release": {
+      "assets": [
+        {
+          "source": "out/sitemath-{version}.tgz",
+          "name": "sitemath-{version}.tgz"
+        }
+      ]
+    }
   },
   "browserslist": [
     "baseline widely available with downstream"

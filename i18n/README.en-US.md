@@ -75,7 +75,7 @@ Run `npm run check:all` to validate the product, package, six environments and s
 - `npm run agent:handoff`
 - `npm run agent:status`
 
-`npm run release -- 0.0.2 --dry-run` inspects the next version without publishing it. Publication requires consumer package support in the orchestrator and validation of §19.
+For example version 0.0.2, run `npm run release:asset -- 0.0.2` to build the local tarball, then `npm run release -- 0.0.2 --dry-run` to check the selection without publishing. The build preserves assets in `dist/releases` and excludes them from the package. Before publishing, validate §§19 and 23 and the workflow's OIDC binding to the actual repository.
 
 Development takes place on `dev`. The release command creates the sole standard trigger, `release`. The workflow validates and publishes the tarball to NPM before creating the GitHub Release. Automated releases use Trusted Publishing via OIDC without `NPM_TOKEN`. An authenticated maintainer publishes the initial package locally with `npm publish --access public`. The npm client may open a browser to complete public key authentication. The manifest specifies the public NPM registry and `public` access. Once the registry confirms publication, link the package to the repository and the `release.yml` workflow on NPM.
 

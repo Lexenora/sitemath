@@ -1,5 +1,11 @@
 # Execução autorizada das sete FTs · 20/12/2026
 
+## FT-019 · ensaio da distribuição após ac652e3
+
+Em Node 24.24.0, npm run check:all passou com 4 testes documentais, 58 do produto e 9 de navegador, lint, tipos, builds, seis alvos e validação do pacote. A execução direta do JS de montagem sem o ambiente do npm falhou com NPM_CLI_REQUIRED. Pelo script npm run release:asset -- 0.0.2, dois empacotamentos coincidiram. Nove arquivos, SHA-512 em base64 ZcbYMpWoIZkc1Vt/Zh23xOJtmteWlE78K+TdmC9HxMNpTb+HofnBk3IkIYujDPmFzGMnBaHOz/iPICKwtekpsA==. O verificador rejeitou a projeção de versão divergente. Simulações de release e publish aprovadas.
+
+O HTTP 401 local mede somente a sessão do operador. O workflow release.yml testa a troca OIDC pelo pacote no GitHub Actions, sem persistir credencial. O envio deste workflow sem gatilho de release testa somente o vínculo. A capacidade de publicação direta e a entrega pública dependem de confirmação posterior. Não incrementar a versão menor enquanto restarem demandas.
+
 ## FT-013 e FT-017 · encerramento de laços aninhados
 
 [CI de 341a5b9](https://github.com/Lexenora/sitemath/actions/runs/50721772755) aprovada. Em dev, 7307360 incorporou externamente a governança v0.1.24. O job d348347d-7c55-43f9-9aeb-4e559e1940ec terminou em WORKER_INCOMPLETE, etapa 5, após 467.223 ms. Última medição de 27 threads, 10.629.447.680 bytes de RAM e 3.668 MiB de GPU livres. Resultado único e Q8S 5/10 registrada com recibo. Estado Git determinístico em 21/12 às 04h17 UTC e árvore local coincidiram, apenas tests/fixtures/iteration.json alterado. Falha determinística de validarIteracao. Sem reinício.

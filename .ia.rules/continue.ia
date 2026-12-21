@@ -106,4 +106,4 @@ dependencia=FT-016, FT-017, FT-018 e aceite do recurso publicado e autorização
 plano=1/2 Compor hooks e validar pacote, ZIP, publicação e retomada. 2/2 validar e registrar evidências antes de integrar.
 aceite=Critérios 8, 12 e 14. Conferir npm, tag, assets e Pages a cada incremento e todas as FTs antes da minor.
 resultado=53a2e6c, 0f48cdd e d39672e. Rotas oficiais conferidas pelo doctor, hooks, simulações, fluxo de CI e ZIP local.
-pendencias=Axiotrel/agents.md#23 reproduzida em 55afba3. Pendente verificar OIDC e concluir publicação por recurso, URLs, anexos e versão final.
+pendencias=Perfil de consumidor adotado com v0.1.24 em 7307360. A CI de release deve conferir OIDC pelo próprio GitHub, sem login local. Pendente confirmar vínculo, publicação por recurso, URLs, anexos, convergência e versão final.

@@ -3,18 +3,69 @@ name: Release do pacote
 on:
   push:
     branches: [dev]
-    paths: [release]
+    paths: [release, .github/workflows/release.yml]
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: sitemath-release
   cancel-in-progress: false
 
 jobs:
+  identity:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Verificar o vínculo OIDC com o pacote sem publicar
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const { GITHUB_REPOSITORY, GITHUB_WORKFLOW_REF, ACTIONS_ID_TOKEN_REQUEST_URL, ACTIONS_ID_TOKEN_REQUEST_TOKEN } = process.env;
+          if (GITHUB_REPOSITORY !== "Lexenora/sitemath" ||
+              GITHUB_WORKFLOW_REF !== GITHUB_REPOSITORY + "/.github/workflows/release.yml@refs/heads/dev") throw Error("OIDC_ORIGIN");
+          const issuer = new URL(ACTIONS_ID_TOKEN_REQUEST_URL);
+          issuer.searchParams.set("audience", "npm:registry.npmjs.org");
+          const request = async (url, method, token) => {
+            const response = await fetch(url, {
+              method, redirect: "error", signal: AbortSignal.timeout(30000),
+              headers: { authorization: "Bearer " + token }
+            });
+            if (!response.ok) throw Error("OIDC_" + url.host + "_HTTP_" + response.status);
+            return response.json();
+          };
+          const { value } = await request(issuer, "GET", ACTIONS_ID_TOKEN_REQUEST_TOKEN);
+          if (!value) throw Error("OIDC_ID_MISSING");
+          const endpoint = new URL("https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@jeancarloem%2fsitemath");
+          const response = await request(endpoint, "POST", value);
+          if (response.token_type !== "oidc" || !response.token) throw Error("OIDC_EXCHANGE");
+          console.log("OIDC_EXCHANGE_OK Lexenora/sitemath release.yml @jeancarloem/sitemath");
+          NODE
+
+  trigger:
+    runs-on: ubuntu-latest
+    outputs:
+      detected: ${{ steps.detect.outputs.detected }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: detect
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          result="$(node .ia.rules/scenarios/release/scripts/release-workflow.js detect "$BEFORE" "$AFTER")"
+          node -e 'const r=JSON.parse(process.argv[1]); if(r.triggered && r.commit!==process.env.AFTER) throw Error("TRIGGER_HEAD"); console.log("detected="+r.triggered)' "$result" >> "$GITHUB_OUTPUT"
+
   publish:
+    needs: [identity, trigger]
+    if: needs.trigger.outputs.detected == 'true'
+    permissions:
+      contents: write
+      id-token: write
     outputs:
       revision: ${{ steps.primary.outputs.revision }}
     runs-on: ubuntu-latest
@@ -59,27 +110,31 @@ jobs:
         run: |
           node .ia.rules/core/runtime/scripts/repo-tools.js agent:release "$VERSION"
           node .ia.rules/core/runtime/scripts/repo-tools.js agent:verify
-          test -s ".ia.rules/cache/documentation/documentation-v$VERSION.pkzip"
-      - name: Empacotar distribuição validada
-        id: pack
-        shell: bash
-        run: |
-          mkdir -p .tmp/release
-          TARBALL="$(npm pack --foreground-scripts=false --pack-destination .tmp/release)"
-          echo "path=.tmp/release/$TARBALL" >> "$GITHUB_OUTPUT"
-      - name: Publicar no NPM
-        run: npm publish "${{ steps.pack.outputs.path }}" --access public
-      - name: Criar GitHub Release após NPM
+          test -s "dist/releases/v$VERSION/release.json"
+      - name: Publicar o tarball verificado ou confirmar a mesma entrega
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: node .tmp/tools/scripts/npm-delivery.js "$VERSION"
+      - name: Publicar os anexos do manifesto e validar o conteúdo remoto
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.release.outputs.version }}
-          PACKAGE: ${{ steps.pack.outputs.path }}
         run: |
-          DOCS=".ia.rules/cache/documentation/documentation-v$VERSION.pkzip"
-          gh release create "v$VERSION" "$PACKAGE#Pacote NPM" "$DOCS" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
-          gh release download "v$VERSION" --pattern "documentation-v$VERSION.pkzip" --dir .tmp/verified
-          cmp "$DOCS" ".tmp/verified/documentation-v$VERSION.pkzip"
-          node .ia.rules/scenarios/release/scripts/release-hooks.js published "$VERSION" "$PACKAGE"
+          DIR="dist/releases/v$VERSION"
+          mapfile -t NAMES < <(jq -r '.assets[].name' "$DIR/release.json")
+          test "${#NAMES[@]}" -eq 3
+          FILES=()
+          for name in "${NAMES[@]}"; do FILES+=("$DIR/$name"); done
+          if ! gh release view "v$VERSION" --json tagName; then
+            gh release create "v$VERSION" "${FILES[@]}" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$DIR/release-note.txt" --latest
+          fi
+          git fetch origin "refs/tags/v$VERSION"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+          gh release view "v$VERSION" --json assets,isDraft,isPrerelease > .tmp/remote-release.json
+          node -e 'const r=require("./.tmp/remote-release.json");if(r.isDraft||r.isPrerelease)throw Error("RELEASE_STATE");require("./.ia.rules/core/runtime/scripts/release-trigger-policy").assertProductAssets(require("./"+process.argv[1]),r.assets)' "$DIR/release.json"
+          gh release download "v$VERSION" --dir .tmp/verified
+          for name in "${NAMES[@]}"; do cmp "$DIR/$name" ".tmp/verified/$name"; done
+          node .ia.rules/scenarios/release/scripts/release-hooks.js published "$VERSION" "${FILES[0]}"
       - name: Finalizar gatilho e convergir a primária
         shell: bash
         run: |

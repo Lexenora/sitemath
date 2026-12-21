@@ -1,0 +1,2 @@
+# A montagem registra hashes sobre os bytes publicados, inclusive para as notas.
+/dist/releases/** -text

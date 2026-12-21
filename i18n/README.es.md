@@ -75,7 +75,7 @@ Ejecute `npm run check:all` para validar el producto, el paquete, los seis entor
 - `npm run agent:handoff`
 - `npm run agent:status`
 
-`npm run release -- 0.0.2 --dry-run` inspecciona la siguiente versión sin publicarla. La publicación requiere compatibilidad del orquestador con paquetes consumidores y validación del §19.
+Para la versión de ejemplo 0.0.2, ejecute `npm run release:asset -- 0.0.2` para generar el tarball local y después `npm run release -- 0.0.2 --dry-run` para verificar la selección sin publicar. La compilación conserva los adjuntos en `dist/releases` y los excluye del paquete. Antes de publicar, valide los §§19 y 23 y el vínculo OIDC del flujo con el repositorio efectivo.
 
 El desarrollo se realiza en `dev`. El comando de lanzamiento crea el único activador predeterminado `release`. El flujo de trabajo valida, publica el tarball en NPM y solo después crea la GitHub Release. Los lanzamientos automatizados usan Trusted Publishing con OIDC sin `NPM_TOKEN`. Un responsable autenticado publica el primer paquete localmente con `npm publish --access public`. npm puede abrir el navegador para completar la autenticación por clave pública. El manifiesto fija el registro NPM público y el acceso `public`. Después del éxito confirmado en el registro, el paquete se vincula al repositorio y al flujo de trabajo `release.yml` en NPM.
 

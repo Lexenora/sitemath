@@ -1,5 +1,6 @@
 node_modules/
 dist/
+/out/sitemath-*.tgz
 coverage/
 .tmp/
 tests/targets/**/dist/

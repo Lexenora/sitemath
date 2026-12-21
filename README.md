@@ -75,7 +75,7 @@ Rode `npm run check:all` para validar o produto, o pacote, os seis ambientes e o
 - `npm run agent:handoff`
 - `npm run agent:status`
 
-`npm run release -- 0.0.2 --dry-run` inspeciona a próxima versão sem publicá-la. A publicação depende de suporte do orquestrador a pacotes consumidores e da validação do §19.
+Para a versão de exemplo 0.0.2, execute `npm run release:asset -- 0.0.2` para gerar o tarball local, depois `npm run release -- 0.0.2 --dry-run` para verificar a seleção sem publicar. O build preserva os anexos em `dist/releases` e os exclui do pacote. Antes da publicação, valide os §§19 e 23 e o vínculo OIDC do workflow com o repositório efetivo.
 
 O desenvolvimento ocorre em `dev`. O comando de release cria o único gatilho padrão `release`. O workflow valida, publica o tarball no NPM e somente depois cria a GitHub Release. As releases automatizadas usam Trusted Publishing OIDC e não usam `NPM_TOKEN`. O primeiro bootstrap é publicado localmente por mantenedor autenticado com `npm publish --access public`. O npm pode abrir o navegador para concluir a autenticação por chave pública. O manifesto fixa o registro NPM público e o acesso `public`. Depois do êxito confirmado no registro, o pacote é vinculado ao repositório e ao workflow `release.yml` no NPM.
 

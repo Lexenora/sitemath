@@ -5,8 +5,56 @@ import { test } from "node:test";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { resolveDslData } from "@jeancarloem/dslens/browser";
+import { deliver, type RegistryRecord } from "../scripts/npm-delivery";
+import { publicPackage } from "../scripts/release";
 
 const api = require(resolve("dist/sitemath.js")) as typeof import("../src/sitemath");
+
+test("a entrega usa o perfil consumidor e exclui anexos e scripts internos do pacote", () => {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  const output = publicPackage(pkg, "0.0.2");
+  assert.equal(output.version, "0.0.2");
+  assert.equal(pkg.agentsGovernance.repositoryProfile, "consumer");
+  assert.deepEqual(pkg.agentsGovernance.release.assets, [
+    { source: "out/sitemath-{version}.tgz", name: "sitemath-{version}.tgz" }
+  ]);
+  for (const key of ["scripts", "agentsGovernance", "agentsUpstream", "devDependencies"]) assert.ok(!(key in output));
+  assert.deepEqual(output.dependencies, pkg.dependencies);
+  assert.deepEqual(output.exports, pkg.exports);
+  assert.equal(pkg.files.length, 7);
+  assert.ok(pkg.files.every((entry: string) => /^dist\/(extensions|sitemath)\.[a-z.]+$/u.test(entry)));
+  const policy = require(resolve(".ia.rules/core/runtime/scripts/release-trigger-policy.js"));
+  const assets = [{ name: "sitemath-0.0.2.tgz", size: 3, sha256: "a".repeat(64) }];
+  const uploaded = { name: assets[0].name, size: 3, digest: "sha256:" + assets[0].sha256, state: "uploaded" };
+  policy.assertProductAssets({ assets }, [uploaded]);
+  for (const entries of [[], [uploaded, uploaded], [{ ...uploaded, size: 1 }], [{ ...uploaded, digest: "sha256:0" }]])
+    assert.throws(() => policy.assertProductAssets({ assets }, entries), /ASSET/);
+});
+
+test("a confirmação NPM exige o digest e latest sem repetir publicação nem sobrescrever outra versão", async () => {
+  const version = "0.0.2";
+  const integrity = "sha512-test";
+  const record = (hash = "", latest = version): RegistryRecord => ({
+    name: "@jeancarloem/sitemath", "dist-tags": { latest },
+    versions: hash ? { [version]: { dist: { integrity: hash } } } : {}
+  });
+  const immediate = async () => {};
+  let writes = 0;
+  const publish = () => { writes++; };
+  const sequence = [record("", "0.0.1"), record(integrity, "0.0.1"), record(integrity)];
+  await deliver(version, integrity, async () => sequence.shift()!, publish, immediate);
+  assert.equal(writes, 1);
+  assert.equal(sequence.length, 0);
+  await deliver(version, integrity, async () => record(integrity), publish, immediate);
+  await assert.rejects(deliver(version, integrity, async () => record("wrong"), publish, immediate), /VERSION_CONFLICT/);
+  await assert.rejects(deliver(version, integrity, async () => record("", "0.0.3"), publish, immediate), /VERSION_STEP/);
+  await assert.rejects(deliver(version, integrity, async () => record(integrity, "0.0.1"), publish, immediate), /PENDING/);
+  await assert.rejects(deliver(version, integrity, async () => { throw Error("offline"); }, publish, immediate), /offline/);
+  assert.equal(writes, 1);
+  await assert.rejects(deliver(version, integrity, async () => record("", "0.0.1"),
+    () => { writes++; throw Error("refused"); }, immediate), /refused/);
+  assert.equal(writes, 2);
+});
 
 test("inventário de dependências do bundle e integridade dos hooks gerados", () => {
   const manifest = JSON.parse(readFileSync("dist/sitemath.manifest.json", "utf8"));
