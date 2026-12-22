@@ -24,6 +24,19 @@ Após 046ab3d, os oito testes de documentação passaram na base. README, tradu�
 
 Unidade independente para o Localworker em guides/usage.md, limitada aos campos e eventos. Revisar a alteração e exemplos antes de integrar. Faltam a referência do anfitrião e extensões, acesso direto aos guias atuais, suíte completa, CI e publicação. A rota de compactação nativa de conversa N7C não consta do catálogo desta sessão.
 
+## Retificação Q8S de 22/12/2026
+
+Por solicitação do desenvolvedor, o Supervisor retira as duas avaliações da análise de qualidade da FT-020. **Worker não iniciado. Qualidade não aplicável.** As notas originais da revisão 1 documentam um erro de avaliação do Supervisor. Desconsiderar os dois zeros em médias, contagens de entregas e comparações de desempenho.
+
+| Referência na [Issue 4 do RevezorAÍ](https://github.com/Axiotrel/revezorai/issues/4) | Job | Causa atribuída ao Supervisor | Parecer corrigido |
+| --- | --- | --- | --- |
+| `7d62277cc2128ee7` | `692f1d0b` | Omitiu a recuperação exigida pelo histórico de duas escritas sem progresso. | Sem nota |
+| `1a926a3f95cd8de4` | `13f1e292` | Enviou a mudança em `recovery.change` sem incluir o trecho literal em `task`. | Sem nota |
+
+Os pedidos chegaram à fila e foram recusados antes da reserva, sem PID do Worker. Os intervalos de 40 ms e 38 ms são tempos entre criação e término registrados na fila. A conferência do [predicado de admissão](https://github.com/Axiotrel/revezorai/blob/927de8b068b897c7307b71e32176af00e345bfc1/src/localworker/job-store.mjs#L210-L227) em memória confirmou que incluir o trecho exato no segundo pedido satisfazia a guarda. Esta retificação prevalece sobre a interpretação anterior e preserva os registros históricos abaixo.
+
+O [contrato instalado](https://github.com/Axiotrel/revezorai/blob/927de8b068b897c7307b71e32176af00e345bfc1/src/localworker/server.mts#L239-L250) exige nota inteira em cada revisão. Não houve reclassificação numérica, exclusão de recibos ou repetição de jobs. A anulação no painel e nas métricas do provedor permanece pendente na Issue 4.
+
 ## Revisão do repasse e integração em 21/12/2026
 
 O job 692f1d0b-2142-4a72-b405-2df3c6537ab6 retornou NEEDS_SUPERVISOR antes de iniciar qualquer ação. A guarda de escritas estagnadas exigiu recuperação vinculada a 5fd48175-da0b-4513-807b-63dad33ccba9, já examinado em [FT-010](../FT-010/execucao.md). Nenhuma indicação de erro de infraestrutura, duração ou consumo de hardware no retorno. Não havia seção de estado Git determinístico. Verificação direta em e7a1a82, dev limpa e sincronizada, guia com SHA-256 1945f0c45f3f3abdd92c0c0556697644b44d8edf5d68c80aa1ff52c8301a1216, um único exemplo válido. Resultado recebido uma vez, Q8S 0/10 registrada com recibo, revisão 1. Não houve entrega para o objetivo nem execução do verificador.
