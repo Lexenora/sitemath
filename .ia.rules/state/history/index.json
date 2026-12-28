@@ -84,6 +84,13 @@
       "path": ".ia.rules/state/history/FT-020.ia",
       "sha256": "d03d36c129aeae9a07c15f120d4c23d2b5a24631978085908ff29d4b23f5d962",
       "state": "pendente-validacao"
+    },
+    {
+      "id": "FT-021",
+      "name": "Identidade SiteMath e SEO",
+      "path": ".ia.rules/state/history/FT-021.ia",
+      "sha256": "68949a1ccfcfef46ec84171082ba2e90b19a97b20f82ba3e3083fe5c03ecc812",
+      "state": "pendente-validacao"
     }
   ]
 }

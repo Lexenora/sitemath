@@ -14,3 +14,4 @@
 - FT-018 — Site, portal e demo; estado: pendente-validacao; histórico: `history/FT-018.ia`; sha256: `9b3ba78f823b1bdcf284378c43b06ae35dccaad631402a12d61415f31d2cbd38`.
 - FT-019 — Integração de release e publish; estado: pendente-validacao; histórico: `history/FT-019.ia`; sha256: `8ba6efb095647451448656c976bd7fd4aa73248aadb79d93eeabc78754047bb0`.
 - FT-020 — Guia prático e referência da linguagem; estado: pendente-validacao; histórico: `history/FT-020.ia`; sha256: `d03d36c129aeae9a07c15f120d4c23d2b5a24631978085908ff29d4b23f5d962`.
+- FT-021 — Identidade SiteMath e SEO; estado: pendente-validacao; histórico: `history/FT-021.ia`; sha256: `68949a1ccfcfef46ec84171082ba2e90b19a97b20f82ba3e3083fe5c03ecc812`.

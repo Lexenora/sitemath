@@ -113,6 +113,10 @@ verificacoes=FT-020/plano.md. 192 testes aprovados, CI 50831343690, validação 
 pendencias=Validação do desenvolvedor. A implantação de main e a conferência HTTPS são comprovadas separadamente no recibo de entrega.
 historico=.ia.rules/state/history/FT-020.ia|sha256=d03d36c129aeae9a07c15f120d4c23d2b5a24631978085908ff29d4b23f5d962
 
-FT-021|nome=Identidade SiteMath e SEO|escopo=Tecnico|tipo=implementacao_codigo|status=em_andamento|criado_em=2026-12-28T11:13:04.2139923-03:00|autorizacao=humana
+FT-021|nome=Identidade SiteMath e SEO|escopo=Tecnico|tipo=implementacao_codigo|status=concluida|criado_em=2026-12-28T11:13:04.2139923-03:00|autorizacao=humana|conclusao=2026-12-28T14:25:51.925Z|validacao=pendente_desenvolvedor
 objetivo=Aplicar a opção 01, publicar manual, variações, ícones e metadados no site conforme RCF §§14,18,22.
 origem=.ia.rules/state/requests/FT-021/request.md | .ia.rules/state/contexts/FT-021/plano.md
+resultado=089db0a, ebe4986 e 2b00dc1. Marca, manual, site, SEO e testes.
+verificacoes=FT-021/plano.md. 194 testes locais aprovados e CI 52314997266.
+pendencias=Validação humana. Conferência do deploy de main no recibo de entrega.
+historico=.ia.rules/state/history/FT-021.ia|sha256=68949a1ccfcfef46ec84171082ba2e90b19a97b20f82ba3e3083fe5c03ecc812
