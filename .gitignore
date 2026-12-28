@@ -327,3 +327,8 @@ tests/targets/jekyll/_site/
 !/.ia.rules/hooks/
 !/.ia.rules/hooks/publish.js
 !/.ia.rules/hooks/release.js
+!/.ia.rules/state/requests/FT-021/
+!/.ia.rules/state/requests/FT-021/request.md
+!/.ia.rules/state/contexts/FT-021/
+!/.ia.rules/state/contexts/FT-021/plano.md
+!/.ia.rules/state/fronts/FT-021.ia
