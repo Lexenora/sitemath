@@ -1463,7 +1463,7 @@ test("WASM ausente, corrompido ou de outra versão falha sem fallback nem formul
     for (const body of [null, Buffer.from("invalid"), Buffer.from([0,97,115,109,1,0,0,0])]) {
       const page = await browser.newPage();
       try {
-        await page.goto(url + "/docs/");
+        await page.goto(url + "/docs/", { waitUntil: "networkidle" }); // O favicon pode ser solicitado depois de load.
         const requests: string[] = [];
         page.on("request", req => requests.push(req.url()));
         await page.route("**/sitemath.wasm", route => route.fulfill({ status: body ? 200 : 404, body: body ?? "" }));
@@ -1646,7 +1646,7 @@ for (const engine of ["sitemath.js", "sitemath.wasm.mjs"]) test(engine + " prese
   const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
   try {
     const page = await browser.newPage();
-    await page.goto(url + "/docs/");
+    await page.goto(url + "/docs/", { waitUntil: "networkidle" }); // O favicon pode ser solicitado depois de load.
     const requests: string[] = [];
     page.on("request", request => requests.push(request.url()));
     const source = `
