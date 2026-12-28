@@ -3,6 +3,7 @@
 // RCF.md §§14 e 18.
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, posix } from "node:path";
+import { metadata, origin } from "./identity";
 import { strict as assert } from "node:assert";
 
 const root = resolve(__dirname, "../../..");
@@ -86,7 +87,7 @@ function render(page: Page, source: string) {
 function layout(page: Page, body: string, title = page.doc === "README" ? "SiteMath" : "RCF — SiteMath"): string {
   const { doc, lang } = page;
   const variants = pages.filter(p => p.doc === doc);
-  const alternates = variants.map(p => `<link rel="alternate" hreflang="${p.lang.code}" href="${p.output}">`).join("\n");
+  const alternates = variants.map(p => `<link rel="alternate" hreflang="${p.lang.code}" href="${origin}/docs/${p.output === "index.html" ? "" : p.output}">`).join("\n");
   const menu = variants.map(p => `<a lang="${p.lang.code}" hreflang="${p.lang.code}" href="${p.output}"${p === page ? ' aria-current="page"' : ""}>${p.lang.label}</a>`).join("\n");
   const tabs = [...pages.filter(p => p.lang === lang), ...guides].map(p =>
     `<a href="${p.output}"${p === page ? ' aria-current="page"' : ""}>${p.lang === lang ? p.doc : '<span lang="pt-BR">' + p.doc + ' (PT-BR)</span>'}</a>`).join("\n");
@@ -106,14 +107,14 @@ function layout(page: Page, body: string, title = page.doc === "README" ? "SiteM
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SiteMath — ${doc} (${lang.code})</title>
+${metadata("SiteMath — " + doc + " (" + lang.code + ")", "/docs/" + (page.output === "index.html" ? "" : page.output), lang.code, doc)}
 <link rel="stylesheet" href="styles.css">
 ${alternates}
 </head>
 <body id="inicio">
 <a class="skip-link" href="#conteudo">${lang.skip}</a>
 <header>
-<a class="brand" href="index${lang.suffix}.html">Site<span>Math</span></a>
+<a class="brand" href="index${lang.suffix}.html"><img src="../brand/horizontal-dark.svg" width="156" height="36" alt="SiteMath"></a>
 <nav>${tabs}</nav>
 ${menu ? `<nav aria-label="${lang.menu}">${menu}</nav>` : ""}
 </header>

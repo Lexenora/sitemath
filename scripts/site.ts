@@ -3,6 +3,7 @@
 import { copyFileSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { homeHead } from "./identity";
 import { prepareSelectors } from "./portal-history";
 import { verifyReport } from "./suite-report";
 
@@ -26,10 +27,17 @@ async function buildSite(): Promise<void> {
     esbuild: { jsx: "automatic", jsxImportSource: "preact" },
     build: { outDir: out, emptyOutDir: true, target: "es2022" },
     plugins: [{ name: "sitemath-version", transformIndexHtml: html =>
-      html.replace("%VERSION%", publicBuild ? "v" + version : "PREVIEW · " + revision.slice(0, 7))
+      html.replace("%IDENTITY%", homeHead())
+        .replace("%SIGNATURE%", '<img src="./brand/horizontal-light.svg" width="156" height="36" alt="SiteMath">')
+        .replace("%VERSION%", publicBuild ? "v" + version : "PREVIEW · " + revision.slice(0, 7))
         .replace("%DOWNLOAD%", publicBuild && history.releases.some((item: {label: string}) => item.label.startsWith("v"))
           ? '<a href="https://github.com/Lexenora/sitemath/releases">Download</a>' : "") }]
   });
+  const brand = resolve(root, "brand");
+  cpSync(brand, resolve(out, "brand"), { recursive: true });
+  copyFileSync(resolve(brand, "favicon.ico"), resolve(out, "favicon.ico"));
+  const archive = require(resolve(root, ".ia.rules/core/runtime/scripts/archive.js"));
+  archive.createZipFromDirectory(brand, resolve(out, "sitemath-brand.zip"));
   cpSync(history.output, resolve(out, "history"), { recursive: true });
   prepareSelectors(resolve(out, "history"), history);
   cpSync(resolve(root, "docs"), resolve(out, "docs"), { recursive: true });

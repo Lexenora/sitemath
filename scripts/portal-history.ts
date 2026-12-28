@@ -1,7 +1,7 @@
 // SiteMath · JeanCarloEM (https://jeancarloem.com) · https://github.com/Lexenora/sitemath
 // Uso e distribuição conforme MPL-2.0 · https://www.mozilla.org/MPL/2.0/ · RCF §22
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 
 type History = {
   latest: string;
@@ -40,10 +40,14 @@ export function recentSelector(html: string, history: History): string {
 
 /** Opera na cópia estática do SiteMath, sem alterar inventário, fontes ou cache do gerador. */
 export function prepareSelectors(directory: string, history: History) {
-  if (history.states.length <= 10) return;
   for (const path of readdirSync(directory, { recursive: true, encoding: "utf8" })) {
     if (path !== "index.html" && !path.endsWith(".md.html")) continue;
     const target = resolve(directory, path);
-    writeFileSync(target, recentSelector(readFileSync(target, "utf8"), history));
+    const root = relative(dirname(target), dirname(directory)).replaceAll("\\", "/");
+    const html = recentSelector(readFileSync(target, "utf8"), history);
+    writeFileSync(target, html
+      .replace("</title>", '</title><link rel="icon" href="' + root + '/brand/favicon.svg" type="image/svg+xml">')
+      .replace("<header>", '<header><p><a href="' + root + '/"><img src="' + root +
+        '/brand/horizontal-light.svg" alt="SiteMath" width="156" height="36"></a></p>'));
   }
 }

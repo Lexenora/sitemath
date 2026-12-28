@@ -13,7 +13,7 @@ const directory = resolve(root, ".tmp/pages");
 const port = Number(process.env.SITEMATH_PORT ?? 4173);
 const host = "127.0.0.1:" + port;
 const assets = new Map<string, Buffer>();
-const mime: Record<string,string> = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".wasm":"application/wasm", ".css":"text/css", ".json":"application/json" };
+const mime: Record<string,string> = { ".svg":"image/svg+xml", ".png":"image/png", ".ico":"image/x-icon", ".webmanifest":"application/manifest+json", ".pdf":"application/pdf", ".zip":"application/zip", ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript", ".wasm":"application/wasm", ".css":"text/css", ".json":"application/json" };
 const cli = process.env.npm_execpath;
 if (!cli) throw Error("Iniciar com npm run site:preview");
 let running = false;

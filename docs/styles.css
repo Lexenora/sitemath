@@ -25,8 +25,8 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
 header, main, footer { width: min(1120px, 92%); margin: auto }
 header, footer, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem }
 header { padding: 1.3rem 0; border-bottom: 1px solid var(--line); gap: .75rem 3rem }
-.brand { font-size: 1.45rem; font-weight: 800; letter-spacing: -.05em; color: var(--ink); text-decoration: none }
-.brand span, .eyebrow { color: var(--accent) }
+.brand img { display: block }
+.eyebrow { color: var(--accent) }
 header nav:last-child { margin-left: auto }
 nav, footer { font-size: .94rem }
 nav a, footer a { color: var(--muted); text-decoration: none; padding: .35rem 0 }

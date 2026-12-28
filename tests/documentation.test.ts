@@ -157,3 +157,32 @@ test("um limite errado nos três README ainda diverge do manifesto e do RCF", ()
     ? source(file).replace(/maxIterations: \d+/, "maxIterations: -1")
     : source(file)), /diverge de package.json/);
 });
+
+test("a marca tem três composições, cinco variantes e imagens sociais nas dimensões anunciadas", () => {
+  function dimensions(name: string) {
+    const file = readFileSync(resolve(__dirname, "../../../brand", name));
+    assert.equal(file.toString("hex", 0, 8), "89504e470d0a1a0a", name);
+    return [file.readUInt32BE(16), file.readUInt32BE(20)];
+  }
+  for (const layout of ["symbol","horizontal","vertical"]) {
+    for (const color of ["light","dark","black","white","gray"]) {
+      const base = layout + "-" + color;
+      const svg = source("brand/" + base + ".svg");
+      assert.doesNotMatch(svg, /<(?:text|image|script)\b/iu);
+      const [,w,h] = /viewBox="0 0 (\d+) (\d+)"/u.exec(svg)!;
+      const sizes = [128,256,512,1024,2048,4096];
+      if (layout === "symbol") sizes.push(16,32,48,64);
+      for (const n of sizes)
+        assert.deepEqual(dimensions(base + "-" + n + ".png"), [n,Math.round(n * Number(h) / Number(w))]);
+    }
+  }
+  for (const n of [16,32,48,180,192,512])
+    assert.deepEqual(dimensions((n < 100 ? "favicon-" : "icon-") + n + ".png"), [n,n]);
+  for (const n of [1200,2400]) assert.deepEqual(dimensions("share-" + n + ".png"), [n,n*0.525]);
+  for (const { next } of [...prepareDocumentation(), ...prepareGuides()]) {
+    assert.match(next, /rel="canonical" href="https:\/\/sitemath\.jcem\.pro\/docs\//);
+    assert.match(next, /horizontal-dark\.svg/);
+    assert.match(next, /favicon\.svg/);
+    assert.match(next, /share-1200\.png/);
+  }
+});

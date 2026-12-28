@@ -1699,3 +1699,24 @@ for (const engine of ["sitemath.js", "sitemath.wasm.mjs"]) test(engine + " prese
       ? [url + "/" + engine, url + "/sitemath.wasm"] : [url + "/sitemath.js"]);
   } finally { await browser.close(); }
 });
+
+test("marca e manual funcionam sem JavaScript em telas pequenas", async () => {
+  const browser = await chromium.launch({ channel: process.platform === "win32" ? "chrome" : undefined });
+  try {
+    const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+    await page.goto(url + "/");
+    const data = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
+    expect(data.brand.logo).toBe("https://sitemath.jcem.pro/brand/symbol-light-1024.png");
+    expect(data.image).toContain("https://sitemath.jcem.pro/brand/horizontal-light-4096.png");
+    await expect(page.locator("header img[alt=SiteMath]")).toHaveJSProperty("naturalWidth", 1110);
+    await page.getByRole("link", { name: "Brand kit" }).click();
+    await expect(page.locator("h1")).toHaveText("Manual da marca");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    expect(await page.evaluate(() => Array.from(document.images).every(i => i.naturalWidth > 0))).toBe(true);
+    for (const [path, signature] of [["/brand/manual.pdf", "%PDF"], ["/sitemath-brand.zip", "PK"]]) {
+      const response = await page.request.get(url + path);
+      expect(response.ok()).toBe(true);
+      expect((await response.body()).toString("ascii", 0, signature.length)).toBe(signature);
+    }
+  } finally { await browser.close(); }
+});

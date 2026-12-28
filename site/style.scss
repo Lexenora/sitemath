@@ -12,8 +12,7 @@ header,footer {padding:24px 0; flex-wrap:wrap}
 header {border-bottom:1px solid #baced0}
 nav {gap:clamp(14px,3vw,40px);font-size:15px}
 nav a,.brand,.cta,.links a {text-decoration:none;font-weight:600}
-.brand {display:flex;align-items:center;font-size:24px;letter-spacing:-1px;gap:9px}
-.brand b {display:grid;place-items:center;width:36px;height:36px;background:$teal;color:#dafa86;border-radius:10px;font:24px Georgia}
+.brand img {display:block;width:156px;height:auto}
 .hero {padding:clamp(38px,6vw,76px) 0}
 .hero>div:first-child {flex:1.2}
 .graph { flex:1;transform:rotate(-4deg) }
